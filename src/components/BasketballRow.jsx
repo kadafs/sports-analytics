@@ -772,12 +772,16 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                     const aPlayer = formatPlayer(sdiA)
 
                     // Playmaker Dependency (Top-1 Offensive Share: Pts + 2.15*Ast)
-                    const hasPlaymakerData = (sdiH?.avg_top1_off_share != null || sdiA?.avg_top1_off_share != null)
-                    const hPlaymaker = sdiH?.avg_top1_off_share != null ? `${sdiH.avg_top1_off_share}% (${sdiH.playmaker_risk || 'MODERATE'})` : '—'
-                    const aPlaymaker = sdiA?.avg_top1_off_share != null ? `${sdiA.avg_top1_off_share}% (${sdiA.playmaker_risk || 'MODERATE'})` : '—'
+                    const getCreatorShare = (sdi) => sdi?.avg_top1_off_share ?? sdi?.avg_off_share ?? null
+                    const hShare = getCreatorShare(sdiH)
+                    const aShare = getCreatorShare(sdiA)
+                    const hasPlaymakerData = (hShare != null || aShare != null)
+                    const hPlaymaker = hShare != null ? `${hShare}% (${sdiH?.playmaker_risk || 'MODERATE'})` : '—'
+                    const aPlaymaker = aShare != null ? `${aShare}% (${sdiA?.playmaker_risk || 'MODERATE'})` : '—'
                     const formatCreator = (sdi) => {
                       if (!sdi?.top_creator) return null
-                      return `🎯 ${sdi.top_creator} (${sdi.avg_top1_off_share}% creator share)`
+                      const share = getCreatorShare(sdi)
+                      return share != null ? `🎯 ${sdi.top_creator} (${share}% creator share)` : `🎯 ${sdi.top_creator}`
                     }
                     const hCreator = formatCreator(sdiH)
                     const aCreator = formatCreator(sdiA)
