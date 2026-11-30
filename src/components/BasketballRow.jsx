@@ -722,8 +722,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 <div className="stats-body">
                   <StatRow label="Matches Played" home={statsH.played} away={statsA.played} />
                   <StatRow label="Win %" home={statsH.win_pct ? `${(statsH.win_pct * 100).toFixed(0)}%` : '-'} away={statsA.win_pct ? `${(statsA.win_pct * 100).toFixed(0)}%` : '-'} />
-                  <StatRow label="Pts/Game (Model)" home={statsH.scored} away={statsA.scored} highlight="high" />
-                  <StatRow label="Pts Allowed (Model)" home={statsH.conceded} away={statsA.conceded} highlight="low" />
+                  <StatRow label="Off Rating (per 100)" home={statsH.scored} away={statsA.scored} highlight="high" title="Offensive Rating: Points scored per 100 possessions (model rating)" />
+                  <StatRow label="Def Rating (per 100)" home={statsH.conceded} away={statsA.conceded} highlight="low" title="Defensive Rating: Points allowed per 100 possessions (model rating)" />
                   <StatRow label="Scoring Volatility" home={home_team_volatility != null ? home_team_volatility.toFixed(1) : '-'} away={away_team_volatility != null ? away_team_volatility.toFixed(1) : '-'} highlight="low" />
                   {(statsH.sos != null || statsA.sos != null) && (
                     <StatRow
