@@ -2,10 +2,21 @@
   "dates": [
     {
       "date": "2026-12-03_v2",
-      "total": 181,
-      "graded": false,
-      "graded_count": 0,
-      "grade_summary": null
+      "total": 326,
+      "graded": true,
+      "graded_count": 102,
+      "grade_summary": {
+        "[  SRS   ]": {
+          "wins": 24,
+          "total": 32,
+          "pct": 75
+        },
+        "[ADVANCED]": {
+          "wins": 22,
+          "total": 70,
+          "pct": 31.4
+        }
+      }
     },
     {
       "date": "2026-12-02_v2",
