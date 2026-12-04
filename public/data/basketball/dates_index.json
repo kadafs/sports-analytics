@@ -3,9 +3,20 @@
     {
       "date": "2026-12-04_v2",
       "total": 309,
-      "graded": false,
-      "graded_count": 0,
-      "grade_summary": null
+      "graded": true,
+      "graded_count": 169,
+      "grade_summary": {
+        "[  SRS   ]": {
+          "wins": 3,
+          "total": 12,
+          "pct": 25
+        },
+        "[ADVANCED]": {
+          "wins": 110,
+          "total": 157,
+          "pct": 70.1
+        }
+      }
     },
     {
       "date": "2026-12-03_v2",
