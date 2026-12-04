@@ -51,10 +51,16 @@ function isPlayoffGame(stage = '') {
   return s.includes('final') || s.includes('place') || s.includes('playoff') || s.includes('championship')
 }
 
-function getSdiRecord(teamName, sdiIndex) {
+function getSdiRecord(teamName, sdiIndex, isWomen = false) {
   if (!teamName || !sdiIndex) return null
   const key = teamName.toLowerCase().trim()
-  
+
+  // 0. For Women's NCAA / Women's leagues, strictly check "<team> w" first so Men's teams are never matched
+  if (isWomen && !key.endsWith(' w') && !key.endsWith(' (w)')) {
+    const womenRec = sdiIndex[`${key} w`] || sdiIndex[`${key} (w)`]
+    if (womenRec) return womenRec
+  }
+
   // 1. Exact match (includes injected aliases from team_aliases.json)
   let rec = sdiIndex[key]
   if (rec) return rec
@@ -860,8 +866,11 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     }
     // SDI Filter (Basketball only) — live lookup from team_sdi.json index
     if (sport === 'basketball') {
-      const hLive = getSdiRecord(p.home_team, sdiIndex)
-      const aLive = getSdiRecord(p.away_team, sdiIndex)
+      const lidNum = Number(p.league_id || 0)
+      const isWomenNcaa = lidNum === 423 || lidNum === 9423 || (lidNum >= 42300 && lidNum <= 42399)
+      const isWomenRow = isWomenNcaa || isWomensLeague(p.league)
+      const hLive = getSdiRecord(p.home_team, sdiIndex, isWomenRow)
+      const aLive = getSdiRecord(p.away_team, sdiIndex, isWomenRow)
 
       // Ensure prediction and match_center always reflect the live canonical SDI index
       if (hLive) {

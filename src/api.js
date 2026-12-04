@@ -129,15 +129,20 @@ export async function fetchSdiIndex() {
       }
     }
     const index = {}
+    // Pass 1: Register every exact team name first so no shortcut or alias ever overwrites an exact team
     for (const t of teams) {
       const full = t.team.toLowerCase().trim()
-      index[full] = t
+      if (full && !(full in index)) {
+        index[full] = t
+      }
+    }
+    // Pass 2: Register unique first-word & individual-word shortcuts
+    for (const t of teams) {
+      const full = t.team.toLowerCase().trim()
       const cleanTokens = full.replace(/[\-\.\,\/\'\"]/g, ' ').split(/\s+/).filter(Boolean)
-      // Unique first-word shortcut
       if (cleanTokens.length > 0 && firstWordCounts[cleanTokens[0]] === 1 && !(cleanTokens[0] in index)) {
         index[cleanTokens[0]] = t
       }
-      // Unique individual-word shortcuts
       for (const w of cleanTokens) {
         if (w.length >= 4 && !STOP.has(w) && wordCounts[w] === 1 && !(w in index)) {
           index[w] = t
@@ -164,12 +169,13 @@ export async function fetchSdiIndex() {
       }
     }
 
-    // Inject explicit aliases (e.g. "Detroit" -> "Detroit-Mercy Titans")
+    // Inject explicit aliases only when the short name does not already have an exact canonical entry
     for (const [shortName, fullName] of Object.entries(aliases)) {
+      const shortKey = shortName.toLowerCase().trim()
       const targetKey = fullName.toLowerCase().trim()
       const target = index[targetKey]
-      if (target) {
-        index[shortName.toLowerCase().trim()] = target
+      if (target && !(shortKey in index)) {
+        index[shortKey] = target
       }
     }
 

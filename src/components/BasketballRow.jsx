@@ -86,6 +86,7 @@ function formatStatus(s) {
   if (upper.includes('FORFEIT')) return 'FF'
   if (upper.includes('AWARDED')) return 'AW'
   // In-progress
+  if (upper === 'IN PLAY' || upper === 'IN PROGRESS' || upper === 'LIVE') return 'LIVE'
   if (upper === 'HALFTIME' || upper === 'HALF TIME' || upper === 'HT') return 'HT'
   if (upper.startsWith('QUARTER 1') || upper === 'Q1') return 'Q1'
   if (upper.startsWith('QUARTER 2') || upper === 'Q2') return 'Q2'
