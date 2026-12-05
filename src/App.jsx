@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchSdiIndex } from './api'
+import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard } from './api'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -49,74 +49,6 @@ function isPlayoffGame(stage = '') {
   if (!stage) return false
   const s = String(stage).toLowerCase()
   return s.includes('final') || s.includes('place') || s.includes('playoff') || s.includes('championship')
-}
-
-const SDI_RESERVE_TOKS = new Set([
-  '2', 'ii', 'iii', 'b', 'u21', 'u20', 'u19', 'u18', 'u17', 'u16',
-  'espoirs', 'academy', 'youth', 'reserves', 'jr', 'juniors',
-])
-
-function extractReserveTag(name = '') {
-  const toks = String(name || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean)
-  return [...new Set(toks.filter(t => SDI_RESERVE_TOKS.has(t)))].sort().join('|')
-}
-
-function hasWomenMarker(name = '') {
-  return /(?:\s+w|\s+\(w\)|\s+women|\s+woman|\s+ladies)$/i.test(String(name || '').trim())
-}
-
-function isSdiCompatible(rec, queryName, isWomen = null, isNcaa = null) {
-  if (!rec || !rec.team) return false
-  if (extractReserveTag(queryName) !== extractReserveTag(rec.team)) return false
-  const qWomen = Boolean(isWomen) || hasWomenMarker(queryName)
-  const rWomen = rec.gender === 'W' || hasWomenMarker(rec.team)
-  if (qWomen !== rWomen) return false
-  if (isNcaa != null && Boolean(isNcaa) !== (rec.source === 'ncaa-api')) return false
-  return true
-}
-
-function getSdiRecord(teamName, sdiIndex, isWomen = false, isNcaa = null) {
-  if (!teamName || !sdiIndex) return null
-  const key = teamName.toLowerCase().trim()
-
-  // 0. For Women's leagues, strictly check "<team> w" first
-  if (isWomen && !key.endsWith(' w') && !key.endsWith(' (w)')) {
-    const womenRec = sdiIndex[`${key} w`] || sdiIndex[`${key} (w)`]
-    if (isSdiCompatible(womenRec, teamName, isWomen, isNcaa)) return womenRec
-  }
-
-  // 1. Exact match (includes injected aliases from team_aliases.json)
-  let rec = sdiIndex[key]
-  if (isSdiCompatible(rec, teamName, isWomen, isNcaa)) return rec
-
-  // 2. Single-word lookup (unique word shortcuts already indexed)
-  const words = key.split(/\s+/)
-  if (words.length === 1 && isSdiCompatible(sdiIndex[words[0]], teamName, isWomen, isNcaa)) {
-    return sdiIndex[words[0]]
-  }
-
-  // 3. Safe unique prefix match (all compatible matches only)
-  const prefix = key + ' '
-  let prefixMatch = null
-  let prefixCount = 0
-  const seenTeams = new Set()
-  for (const [k, t] of Object.entries(sdiIndex)) {
-    if (k.startsWith(prefix) && isSdiCompatible(t, teamName, isWomen, isNcaa) && !seenTeams.has(t.team)) {
-      seenTeams.add(t.team)
-      prefixMatch = t
-      prefixCount++
-      if (prefixCount > 1) break
-    }
-  }
-  if (prefixCount === 1) return prefixMatch
-
-  // 4. Unique bigram (2-word) matching
-  for (let i = 0; i < words.length - 1; i++) {
-    const bg = `${words[i]} ${words[i + 1]}`
-    if (isSdiCompatible(sdiIndex[bg], teamName, isWomen, isNcaa)) return sdiIndex[bg]
-  }
-
-  return null
 }
 
 function groupByLeague(predictions, sport) {
@@ -621,7 +553,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', sdiIndex = {}, filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all') {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -882,33 +814,14 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     if (sport === 'basketball' && filterShootout) {
       if (!p.is_shootout) return false
     }
-    // SDI Filter (Basketball only) — live lookup from team_sdi.json index
+    // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
     if (sport === 'basketball') {
-      const lidNum = Number(p.league_id || 0)
-      const isNcaaRow = lidNum === 116 || lidNum === 423 || lidNum === 9116 || lidNum === 9423 || (lidNum >= 11600 && lidNum <= 11699) || (lidNum >= 42300 && lidNum <= 42399)
-      const isWomenNcaa = lidNum === 423 || lidNum === 9423 || (lidNum >= 42300 && lidNum <= 42399)
-      const isWomenRow = isWomenNcaa || isWomensLeague(p.league) || hasWomenMarker(p.home_team) || hasWomenMarker(p.away_team)
-      const hLive = getSdiRecord(p.home_team, sdiIndex, isWomenRow, isNcaaRow)
-      const aLive = getSdiRecord(p.away_team, sdiIndex, isWomenRow, isNcaaRow)
-
-      // Ensure prediction and match_center always reflect the live canonical SDI index
-      if (hLive) {
-        p.sdiH = hLive
-        if (p.match_center) p.match_center.sdiH = hLive
-      } else if (!p.sdiH) {
-        p.sdiH = p.match_center?.sdiH || null
-      }
-
-      if (aLive) {
-        p.sdiA = aLive
-        if (p.match_center) p.match_center.sdiA = aLive
-      } else if (!p.sdiA) {
-        p.sdiA = p.match_center?.sdiA || null
-      }
+      const sdiH = p.sdiH || p.match_center?.sdiH || null
+      const sdiA = p.sdiA || p.match_center?.sdiA || null
 
       if (filterSDI !== 'all') {
-        const hRisk = p.sdiH?.risk
-        const aRisk = p.sdiA?.risk
+        const hRisk = sdiH?.risk
+        const aRisk = sdiA?.risk
         if (filterSDI === 'balanced') {
           // Both teams must be GREEN (low scoring concentration)
           if (!hRisk || !aRisk || hRisk !== 'GREEN' || aRisk !== 'GREEN') return false
@@ -928,12 +841,9 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
         }
       }
 
-      // Creator Dependency Filter — uses playmaker_risk from sdiIndex
       if (filterCreator !== 'all') {
-        const hRec = getSdiRecord(p.home_team, sdiIndex)
-        const aRec = getSdiRecord(p.away_team, sdiIndex)
-        const hCR = hRec?.playmaker_risk || null
-        const aCR = aRec?.playmaker_risk || null
+        const hCR = sdiH?.playmaker_risk || null
+        const aCR = sdiA?.playmaker_risk || null
         if (filterCreator === 'low') {
           // Both teams LOW (balanced playmaking)
           if (hCR !== 'LOW' || aCR !== 'LOW') return false
@@ -1051,7 +961,6 @@ export default function App() {
 
   const [leaderboard, setLeaderboard] = useState([])
   const [teamLeaderboard, setTeamLeaderboard] = useState([])
-  const [sdiIndex, setSdiIndex] = useState({}) // team_name -> sdi record
   const [showScrollTop, setShowScrollTop] = useState(false)
 
   useEffect(() => {
@@ -1130,12 +1039,6 @@ export default function App() {
       .then(d => { if (isActive) setTeamLeaderboard(d) })
       .catch(e => console.warn(`Could not fetch ${sport} team leaderboard:`, e))
 
-    if (sport === 'basketball') {
-      fetchSdiIndex()
-        .then(idx => { if (isActive) setSdiIndex(idx) })
-        .catch(() => setSdiIndex({}))
-    }
-
     return () => { isActive = false }
   }, [sport])
 
@@ -1166,9 +1069,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, sdiIndex, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, sdiIndex, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
