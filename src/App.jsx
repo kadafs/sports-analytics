@@ -51,39 +51,57 @@ function isPlayoffGame(stage = '') {
   return s.includes('final') || s.includes('place') || s.includes('playoff') || s.includes('championship')
 }
 
-function getSdiRecord(teamName, sdiIndex, isWomen = false) {
+const SDI_RESERVE_TOKS = new Set([
+  '2', 'ii', 'iii', 'b', 'u21', 'u20', 'u19', 'u18', 'u17', 'u16',
+  'espoirs', 'academy', 'youth', 'reserves', 'jr', 'juniors',
+])
+
+function extractReserveTag(name = '') {
+  const toks = String(name || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean)
+  return [...new Set(toks.filter(t => SDI_RESERVE_TOKS.has(t)))].sort().join('|')
+}
+
+function hasWomenMarker(name = '') {
+  return /(?:\s+w|\s+\(w\)|\s+women|\s+woman|\s+ladies)$/i.test(String(name || '').trim())
+}
+
+function isSdiCompatible(rec, queryName, isWomen = null, isNcaa = null) {
+  if (!rec || !rec.team) return false
+  if (extractReserveTag(queryName) !== extractReserveTag(rec.team)) return false
+  const qWomen = Boolean(isWomen) || hasWomenMarker(queryName)
+  const rWomen = rec.gender === 'W' || hasWomenMarker(rec.team)
+  if (qWomen !== rWomen) return false
+  if (isNcaa != null && Boolean(isNcaa) !== (rec.source === 'ncaa-api')) return false
+  return true
+}
+
+function getSdiRecord(teamName, sdiIndex, isWomen = false, isNcaa = null) {
   if (!teamName || !sdiIndex) return null
   const key = teamName.toLowerCase().trim()
 
-  // 0. For Women's NCAA / Women's leagues, strictly check "<team> w" first so Men's teams are never matched
+  // 0. For Women's leagues, strictly check "<team> w" first
   if (isWomen && !key.endsWith(' w') && !key.endsWith(' (w)')) {
     const womenRec = sdiIndex[`${key} w`] || sdiIndex[`${key} (w)`]
-    if (womenRec) return womenRec
+    if (isSdiCompatible(womenRec, teamName, isWomen, isNcaa)) return womenRec
   }
 
   // 1. Exact match (includes injected aliases from team_aliases.json)
   let rec = sdiIndex[key]
-  if (rec) return rec
+  if (isSdiCompatible(rec, teamName, isWomen, isNcaa)) return rec
 
-  // 2. Women suffix variants
+  // 2. Single-word lookup (unique word shortcuts already indexed)
   const words = key.split(/\s+/)
-  if (key.endsWith(' w') || key.endsWith(' (w)')) {
-    rec = sdiIndex[words[0] + ' w']
-    if (rec) return rec
-  }
-
-  // 3. Single-word lookup (unique word shortcuts already indexed)
-  if (words.length === 1 && sdiIndex[words[0]]) {
+  if (words.length === 1 && isSdiCompatible(sdiIndex[words[0]], teamName, isWomen, isNcaa)) {
     return sdiIndex[words[0]]
   }
 
-  // 4. Safe unique prefix match (e.g. "Virginia Tech" -> "Virginia Tech Hokies", "Oregon State" -> "Oregon State Beavers")
+  // 3. Safe unique prefix match (all compatible matches only)
   const prefix = key + ' '
   let prefixMatch = null
   let prefixCount = 0
   const seenTeams = new Set()
   for (const [k, t] of Object.entries(sdiIndex)) {
-    if (k.startsWith(prefix) && t && t.team && !seenTeams.has(t.team)) {
+    if (k.startsWith(prefix) && isSdiCompatible(t, teamName, isWomen, isNcaa) && !seenTeams.has(t.team)) {
       seenTeams.add(t.team)
       prefixMatch = t
       prefixCount++
@@ -92,10 +110,10 @@ function getSdiRecord(teamName, sdiIndex, isWomen = false) {
   }
   if (prefixCount === 1) return prefixMatch
 
-  // 5. Unique bigram (2-word) matching
+  // 4. Unique bigram (2-word) matching
   for (let i = 0; i < words.length - 1; i++) {
     const bg = `${words[i]} ${words[i + 1]}`
-    if (sdiIndex[bg]) return sdiIndex[bg]
+    if (isSdiCompatible(sdiIndex[bg], teamName, isWomen, isNcaa)) return sdiIndex[bg]
   }
 
   return null
@@ -867,10 +885,11 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     // SDI Filter (Basketball only) — live lookup from team_sdi.json index
     if (sport === 'basketball') {
       const lidNum = Number(p.league_id || 0)
+      const isNcaaRow = lidNum === 116 || lidNum === 423 || lidNum === 9116 || lidNum === 9423 || (lidNum >= 11600 && lidNum <= 11699) || (lidNum >= 42300 && lidNum <= 42399)
       const isWomenNcaa = lidNum === 423 || lidNum === 9423 || (lidNum >= 42300 && lidNum <= 42399)
-      const isWomenRow = isWomenNcaa || isWomensLeague(p.league)
-      const hLive = getSdiRecord(p.home_team, sdiIndex, isWomenRow)
-      const aLive = getSdiRecord(p.away_team, sdiIndex, isWomenRow)
+      const isWomenRow = isWomenNcaa || isWomensLeague(p.league) || hasWomenMarker(p.home_team) || hasWomenMarker(p.away_team)
+      const hLive = getSdiRecord(p.home_team, sdiIndex, isWomenRow, isNcaaRow)
+      const aLive = getSdiRecord(p.away_team, sdiIndex, isWomenRow, isNcaaRow)
 
       // Ensure prediction and match_center always reflect the live canonical SDI index
       if (hLive) {

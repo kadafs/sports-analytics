@@ -114,14 +114,26 @@ export async function fetchSdiIndex() {
       } catch (e) {}
     }
 
-    const STOP = new Set(['de','del','la','le','los','las','el','en','of','and','the','bc','bk','sk','fc','ac','sc','club','basket','basketball','sport','sports'])
+    const STOP = new Set([
+      'de','del','la','le','los','las','el','en','of','and','the',
+      'bc','bk','sk','fc','ac','sc','club','basket','basketball','sport','sports',
+      'elitzur','hapoel','maccabi','dynamo','dinamo','spartak','lokomotiv',
+      'cska','zenit','unics','stade','racing','olympique','real','inter','union',
+    ])
+    const RESERVE_TOKS = new Set(['2','ii','iii','b','u21','u20','u19','u18','u17','u16','espoirs','academy','youth','reserves','jr','juniors'])
+    const isReserveOrWomen = (name = '') => {
+      const low = name.toLowerCase().trim()
+      if (/(?:\s+w|\s+\(w\)|\s+women|\s+woman|\s+ladies)$/.test(low)) return true
+      return low.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).some(t => RESERVE_TOKS.has(t))
+    }
     const teams = d.teams || []
-    // Count first-words and individual words to identify unique shortcuts (split hyphens so "detroit-mercy" shares "detroit")
+    // Count first-words and individual words to identify unique shortcuts (never promote B/U21/Women teams to generic shortcuts)
     const firstWordCounts = {}
     const wordCounts = {}
     for (const t of teams) {
+      if (isReserveOrWomen(t.team)) continue
       const cleanTokens = t.team.toLowerCase().replace(/[\-\.\,\/\'\"]/g, ' ').split(/\s+/).filter(Boolean)
-      if (cleanTokens.length > 0) {
+      if (cleanTokens.length > 0 && !STOP.has(cleanTokens[0])) {
         firstWordCounts[cleanTokens[0]] = (firstWordCounts[cleanTokens[0]] || 0) + 1
       }
       for (const w of cleanTokens) {
@@ -136,11 +148,12 @@ export async function fetchSdiIndex() {
         index[full] = t
       }
     }
-    // Pass 2: Register unique first-word & individual-word shortcuts
+    // Pass 2: Register unique first-word & individual-word shortcuts (non-reserve, non-women only)
     for (const t of teams) {
+      if (isReserveOrWomen(t.team)) continue
       const full = t.team.toLowerCase().trim()
       const cleanTokens = full.replace(/[\-\.\,\/\'\"]/g, ' ').split(/\s+/).filter(Boolean)
-      if (cleanTokens.length > 0 && firstWordCounts[cleanTokens[0]] === 1 && !(cleanTokens[0] in index)) {
+      if (cleanTokens.length > 0 && !STOP.has(cleanTokens[0]) && firstWordCounts[cleanTokens[0]] === 1 && !(cleanTokens[0] in index)) {
         index[cleanTokens[0]] = t
       }
       for (const w of cleanTokens) {
@@ -150,9 +163,10 @@ export async function fetchSdiIndex() {
       }
     }
 
-    // Index 2-word bigrams that uniquely identify a team (e.g. "virginia tech", "kennesaw state", "eastern illinois", "oregon state")
+    // Index 2-word bigrams that uniquely identify a team (never index B/U21/Women bigrams that could collide with senior clubs)
     const bigramCounts = {}
     for (const t of teams) {
+      if (isReserveOrWomen(t.team)) continue
       const cleanTokens = t.team.toLowerCase().replace(/[\-\.\,\/\'\"]/g, ' ').split(/\s+/).filter(Boolean)
       for (let i = 0; i < cleanTokens.length - 1; i++) {
         const bg = `${cleanTokens[i]} ${cleanTokens[i + 1]}`
@@ -160,6 +174,7 @@ export async function fetchSdiIndex() {
       }
     }
     for (const t of teams) {
+      if (isReserveOrWomen(t.team)) continue
       const cleanTokens = t.team.toLowerCase().replace(/[\-\.\,\/\'\"]/g, ' ').split(/\s+/).filter(Boolean)
       for (let i = 0; i < cleanTokens.length - 1; i++) {
         const bg = `${cleanTokens[i]} ${cleanTokens[i + 1]}`
