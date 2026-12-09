@@ -83,11 +83,12 @@ function groupByLeague(predictions, sport) {
         if (game.adv_total != null) consolidated.predictions.adv = game
         if (game.srs_total != null && !consolidated.predictions.srs) consolidated.predictions.srs = game
 
-        // Sync match-level info to top level (status, scores, result)
+        // Sync match-level info to top level (status, scores, result, period_scores)
         if (game.status) consolidated.status = game.status
         if (game.actual_home_score !== undefined) consolidated.actual_home_score = game.actual_home_score
         if (game.actual_away_score !== undefined) consolidated.actual_away_score = game.actual_away_score
         if (game.actual_result) consolidated.actual_result = game.actual_result
+        if (game.period_scores) consolidated.period_scores = game.period_scores
       }
       return { ...group, games: [...consolidatedMap.values()] }
     })

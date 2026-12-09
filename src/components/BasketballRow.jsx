@@ -115,6 +115,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
     actual_home_score: topHomeScore,
     actual_away_score: topAwayScore,
     actual_result: topResult,
+    period_scores: topPeriodScores,
     predictions = {}
   } = consolidatedGame
 
@@ -138,6 +139,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
     actual_home_score: primaryHomeScore,
     actual_away_score: primaryAwayScore,
     actual_result: primaryResult,
+    period_scores: primaryPeriodScores,
     accuracy_tier,
     total_delta,
     home_team_volatility,
@@ -156,6 +158,13 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
   const finalHomeScore = topHomeScore !== undefined ? topHomeScore : primaryHomeScore
   const finalAwayScore = topAwayScore !== undefined ? topAwayScore : primaryAwayScore
   const finalResult = topResult || primaryResult
+  const periodScores = topPeriodScores || primaryPeriodScores
+  const periodColumns = periodScores?.periods?.length
+    ? [
+        ...periodScores.periods,
+        ...(periodScores.overtime ? [{ label: 'OT', home: periodScores.overtime.home, away: periodScores.overtime.away }] : [])
+      ]
+    : []
 
   const isAdvanced = model_architecture?.includes('ADVANCED')
 
@@ -516,6 +525,16 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </span>
             )}
           </div>
+          {isGraded && periodColumns.length > 0 && (
+            <div className="bball-inline-periods">
+              {periodColumns.map(p => (
+                <span key={p.label} className="bball-inline-q">
+                  <span className="bball-inline-q-lbl">{p.label}</span>
+                  <span>{p.home}-{p.away}</span>
+                </span>
+              ))}
+            </div>
+          )}
           <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: '5px' }}>
             {isClash && (
               <span
@@ -1275,6 +1294,33 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </div>
             )}
           </div>
+
+          {isGraded && periodColumns.length > 0 && (
+            <div className="period-box-score">
+              <div
+                className="pbs-grid"
+                style={{ gridTemplateColumns: `minmax(100px, 1.8fr) repeat(${periodColumns.length}, minmax(34px, 1fr)) minmax(40px, 1fr)` }}
+              >
+                <div className="pbs-cell pbs-head pbs-team">PERIOD SCORES</div>
+                {periodColumns.map(p => (
+                  <div key={p.label} className="pbs-cell pbs-head">{p.label}</div>
+                ))}
+                <div className="pbs-cell pbs-head pbs-total">T</div>
+
+                <div className={`pbs-cell pbs-team ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{home_team}</div>
+                {periodColumns.map(p => (
+                  <div key={`${p.label}-h`} className={`pbs-cell ${p.home > p.away ? 'pbs-win' : ''}`}>{p.home}</div>
+                ))}
+                <div className={`pbs-cell pbs-total ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{finalHomeScore}</div>
+
+                <div className={`pbs-cell pbs-team ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{away_team}</div>
+                {periodColumns.map(p => (
+                  <div key={`${p.label}-a`} className={`pbs-cell ${p.away > p.home ? 'pbs-win' : ''}`}>{p.away}</div>
+                ))}
+                <div className={`pbs-cell pbs-total ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{finalAwayScore}</div>
+              </div>
+            </div>
+          )}
 
           {isGraded && (
             <div className="graded-footer" style={{ padding: '8px 12px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', gap: '16px', fontSize: 11, color: '#475569' }}>
