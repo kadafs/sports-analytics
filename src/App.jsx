@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard } from './api'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
@@ -961,9 +961,27 @@ export default function App() {
   // High-level App View Mode 
   const [viewMode, setViewMode] = useState('matches') // 'matches' | 'teams' | 'live'
 
-  const [compactMode, setCompactMode] = useState(true)
+  // Default to Full View on desktop (>768px) and Compact Mode on small/mobile screens (<=768px)
+  const [compactMode, setCompactMode] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  )
+  const userToggledCompactRef = useRef(false)
 
-  const toggleCompact = () => setCompactMode(prev => !prev)
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 768px)')
+    const onChange = (e) => {
+      if (!userToggledCompactRef.current) {
+        setCompactMode(e.matches)
+      }
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  const toggleCompact = () => {
+    userToggledCompactRef.current = true
+    setCompactMode(prev => !prev)
+  }
 
   // ── Night Shift ──────────────────────────────────────────
   const [nightShift, setNightShift] = useState(() => {
