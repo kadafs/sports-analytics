@@ -1485,38 +1485,13 @@
     border-top: 1px solid #e2e8f0;
   }
 
-  /* PERIOD / QUARTER SCORES (GRADED GAMES) */
-  .bball-inline-periods {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    margin-top: 3px;
-  }
-
-  .bball-inline-q {
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-    font-size: 9.5px;
-    font-variant-numeric: tabular-nums;
-    color: var(--text-muted);
+  /* PERIOD / QUARTER SCORES (TEAM STATS TAB FOR GRADED GAMES) */
+  .period-box-score {
+    padding: 8px 12px;
+    margin-bottom: 12px;
     background: var(--bg-row-alt);
     border: 1px solid var(--border);
-    border-radius: 3px;
-    padding: 1px 5px;
-    line-height: 1.25;
-  }
-
-  .bball-inline-q-lbl {
-    font-weight: 700;
-    opacity: 0.75;
-  }
-
-  .period-box-score {
-    padding: 10px 14px;
-    background: var(--bg-row-alt);
-    border-top: 1px solid var(--border);
+    border-radius: 6px;
     overflow-x: auto;
   }
 

@@ -525,16 +525,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </span>
             )}
           </div>
-          {isGraded && periodColumns.length > 0 && (
-            <div className="bball-inline-periods">
-              {periodColumns.map(p => (
-                <span key={p.label} className="bball-inline-q">
-                  <span className="bball-inline-q-lbl">{p.label}</span>
-                  <span>{p.home}-{p.away}</span>
-                </span>
-              ))}
-            </div>
-          )}
           <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: '5px' }}>
             {isClash && (
               <span
@@ -737,6 +727,32 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 {gameStageRaw && (
                   <div style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#3b82f6', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     {gameStageRaw}
+                  </div>
+                )}
+                {isGraded && periodColumns.length > 0 && (
+                  <div className="period-box-score">
+                    <div
+                      className="pbs-grid"
+                      style={{ gridTemplateColumns: `minmax(100px, 1.8fr) repeat(${periodColumns.length}, minmax(34px, 1fr)) minmax(40px, 1fr)` }}
+                    >
+                      <div className="pbs-cell pbs-head pbs-team">PERIOD SCORES</div>
+                      {periodColumns.map(p => (
+                        <div key={p.label} className="pbs-cell pbs-head">{p.label}</div>
+                      ))}
+                      <div className="pbs-cell pbs-head pbs-total">T</div>
+
+                      <div className={`pbs-cell pbs-team ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{home_team}</div>
+                      {periodColumns.map(p => (
+                        <div key={`${p.label}-h`} className={`pbs-cell ${p.home > p.away ? 'pbs-win' : ''}`}>{p.home}</div>
+                      ))}
+                      <div className={`pbs-cell pbs-total ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{finalHomeScore}</div>
+
+                      <div className={`pbs-cell pbs-team ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{away_team}</div>
+                      {periodColumns.map(p => (
+                        <div key={`${p.label}-a`} className={`pbs-cell ${p.away > p.home ? 'pbs-win' : ''}`}>{p.away}</div>
+                      ))}
+                      <div className={`pbs-cell pbs-total ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{finalAwayScore}</div>
+                    </div>
                   </div>
                 )}
                 <div className="stats-body">
@@ -1294,33 +1310,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </div>
             )}
           </div>
-
-          {isGraded && periodColumns.length > 0 && (
-            <div className="period-box-score">
-              <div
-                className="pbs-grid"
-                style={{ gridTemplateColumns: `minmax(100px, 1.8fr) repeat(${periodColumns.length}, minmax(34px, 1fr)) minmax(40px, 1fr)` }}
-              >
-                <div className="pbs-cell pbs-head pbs-team">PERIOD SCORES</div>
-                {periodColumns.map(p => (
-                  <div key={p.label} className="pbs-cell pbs-head">{p.label}</div>
-                ))}
-                <div className="pbs-cell pbs-head pbs-total">T</div>
-
-                <div className={`pbs-cell pbs-team ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{home_team}</div>
-                {periodColumns.map(p => (
-                  <div key={`${p.label}-h`} className={`pbs-cell ${p.home > p.away ? 'pbs-win' : ''}`}>{p.home}</div>
-                ))}
-                <div className={`pbs-cell pbs-total ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{finalHomeScore}</div>
-
-                <div className={`pbs-cell pbs-team ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{away_team}</div>
-                {periodColumns.map(p => (
-                  <div key={`${p.label}-a`} className={`pbs-cell ${p.away > p.home ? 'pbs-win' : ''}`}>{p.away}</div>
-                ))}
-                <div className={`pbs-cell pbs-total ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{finalAwayScore}</div>
-              </div>
-            </div>
-          )}
 
           {isGraded && (
             <div className="graded-footer" style={{ padding: '8px 12px', background: '#f8fafc', borderTop: '1px solid #e2e8f0', display: 'flex', gap: '16px', fontSize: 11, color: '#475569' }}>
