@@ -106,8 +106,69 @@ export default function LeagueGroup({ group, sport, teamLeaderboard }) {
               )
             }
 
+            const renderTierBadge = () => {
+              const tier = stats.league_tier
+              if (!tier) return null
+              const rw = stats.recent_ou_w ?? 0
+              const rl = stats.recent_ou_l ?? 0
+              const useRecent = (rw + rl) >= 5
+              const ouW = useRecent ? rw : (stats.ou_w ?? 0)
+              const ouL = useRecent ? rl : (stats.ou_l ?? 0)
+              const ouN = ouW + ouL
+              const ouWr = useRecent ? stats.recent_ou_win_rate : stats.ou_win_rate
+              const recTxt = ouN > 0 ? `${ouW}-${ouL}${ouWr != null ? ` (${ouWr}%)` : ''}` : null
+
+              const TIER_STYLES = {
+                TIER_S:     { label: '⭐ TIER S', bg: '#f0fdf4', color: '#15803d', border: '#86efac' },
+                TIER_A:     { label: '🟢 TIER A', bg: '#ecfdf5', color: '#047857', border: '#6ee7b7' },
+                TIER_B:     { label: '🟡 TIER B', bg: '#f8fafc', color: '#475569', border: '#cbd5e1' },
+                TIER_C:     { label: '🟠 TIER C', bg: '#fffbeb', color: '#b45309', border: '#fcd34d' },
+                TIER_F:     { label: '⛔ FADE',   bg: '#fef2f2', color: '#b91c1c', border: '#fca5a5' },
+                UNPROVEN:   { label: '🧪 <10G',   bg: '#f8fafc', color: '#64748b', border: '#e2e8f0' },
+                MODEL_ONLY: { label: '📊 NO ODDS', bg: '#f1f5f9', color: '#64748b', border: '#cbd5e1' },
+              }
+              const st = TIER_STYLES[tier]
+              if (!st) return null
+              const tipParts = [
+                stats.shrunk_edge_score != null ? `Shrunk Edge Score: ${stats.shrunk_edge_score}%` : null,
+                (stats.recent_ou_w + stats.recent_ou_l) > 0 ? `45d O/U (|edge|>=3): ${stats.recent_ou_w}-${stats.recent_ou_l} (${stats.recent_ou_win_rate}%)` : null,
+                (stats.ou_w + stats.ou_l) > 0 ? `All-Epoch O/U: ${stats.ou_w}-${stats.ou_l} (${stats.ou_win_rate}%)` : null,
+                stats.mae_edge_vs_market != null ? `MAE vs Market: ${stats.mae_edge_vs_market > 0 ? '+' : ''}${stats.mae_edge_vs_market} (Mkt ${stats.market_mae})` : null,
+              ].filter(Boolean).join(' | ')
+
+              return (
+                <span
+                  className="league-stats-info"
+                  title={tipParts || undefined}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '2px 7px',
+                    background: st.bg,
+                    color: st.color,
+                    border: `1px solid ${st.border}`,
+                    borderRadius: 4,
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    whiteSpace: 'nowrap',
+                    cursor: 'help'
+                  }}
+                >
+                  <span>{st.label}</span>
+                  {recTxt && <span style={{ fontWeight: 700, opacity: 0.9 }}>{recTxt}</span>}
+                  {stats.mae_edge_vs_market != null && (
+                    <span style={{ fontWeight: 700, borderLeft: `1px solid ${st.border}`, paddingLeft: 5 }}>
+                      vs Mkt {stats.mae_edge_vs_market > 0 ? '+' : ''}{stats.mae_edge_vs_market}
+                    </span>
+                  )}
+                </span>
+              )
+            }
+
             return (
-              <div className="league-stats-info" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <div className="league-stats-info" style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                {renderTierBadge()}
                 {stats.adv && stats.adv.graded_totals > 0
                   ? renderStats('ADV', stats.adv)
                   : (stats.srs && renderStats('SRS', stats.srs))

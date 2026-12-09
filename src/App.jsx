@@ -264,12 +264,25 @@ function sortGroups(groups, sortBy, sport = 'football', leaderboard = []) {
     })
   }
 
-  // Basketball / Fallback: Sort by global tier, then alphabetical
+  // Basketball: Rank by Model Edge Tier (TIER_S -> TIER_A -> ... -> TIER_F), then Shrunk Score, then global priority
+  const lbMap = new Map()
+  for (const entry of (leaderboard || [])) {
+    if (entry.league_id != null) lbMap.set(entry.league_id, entry)
+    if (entry.name) lbMap.set(entry.name, entry)
+  }
+  const TIER_RANK = { TIER_S: 0, TIER_A: 1, TIER_B: 2, UNPROVEN: 3, MODEL_ONLY: 4, TIER_C: 5, TIER_F: 6 }
+  const getGroupRank = (g) => {
+    const nameKey = `${(g.country || '').toUpperCase()} — ${(g.league || '').toUpperCase()}`
+    const st = lbMap.get(g.league_id) || lbMap.get(nameKey)
+    const tier = st?.league_tier || g.games?.[0]?.league_tier || 'UNPROVEN'
+    const score = st?.shrunk_edge_score ?? g.games?.[0]?.league_edge_score ?? 0
+    return { rank: TIER_RANK[tier] ?? 3, score }
+  }
   return [...groups].sort((a, b) => {
-    const aIsWorld = (a.country || '').trim().toUpperCase() === 'WORLD'
-    const bIsWorld = (b.country || '').trim().toUpperCase() === 'WORLD'
-    if (aIsWorld && !bIsWorld) return -1
-    if (!aIsWorld && bIsWorld) return 1
+    const ra = getGroupRank(a)
+    const rb = getGroupRank(b)
+    if (ra.rank !== rb.rank) return ra.rank - rb.rank
+    if (rb.score !== ra.score) return rb.score - ra.score
     const aPrio = LEAGUE_PRIORITY[a.league_id] || 999
     const bPrio = LEAGUE_PRIORITY[b.league_id] || 999
     if (aPrio !== bPrio) return aPrio - bPrio
@@ -553,7 +566,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all') {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -754,6 +767,16 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       if (targetStats.mape > maxMape) return false
     }
 
+    // League Edge Tier Filter -- model O/U performance rank (Basketball only)
+    if (sport === 'basketball' && filterLeagueTier !== 'all') {
+      const stats = leaderboard.find(x => (p.league_id && x.league_id === p.league_id) || x.name === `${p.country?.toUpperCase()} — ${p.league?.toUpperCase()}`)
+      const lTier = p.league_tier || stats?.league_tier || 'UNPROVEN'
+      if (filterLeagueTier === 's' && lTier !== 'TIER_S') return false
+      if (filterLeagueTier === 'sa' && !['TIER_S', 'TIER_A'].includes(lTier)) return false
+      if (filterLeagueTier === 'sab' && !['TIER_S', 'TIER_A', 'TIER_B'].includes(lTier)) return false
+      if (filterLeagueTier === 'no_fade' && lTier === 'TIER_F') return false
+    }
+
     // Confidence Band Filter -- per-matchup (Basketball only)
     if (sport === 'basketball' && filterConfidence !== 'all') {
       const band = (p.confidence_score_band || '').trim()
@@ -919,6 +942,7 @@ export default function App() {
   const [filterO25, setFilterO25] = useState(0)    // min Over 2.5 probability percentage
   const [filterHsh, setFilterHsh] = useState('all') // 'all' | 'plays' | '2h' | '1h'
   const [filterMape, setFilterMape] = useState(100)  // max error percentage
+  const [filterLeagueTier, setFilterLeagueTier] = useState('all') // 'all' | 's' | 'sa' | 'sab' | 'no_fade'
   const [filterConfidence, setFilterConfidence] = useState('all') // 'all' | '[HIGH]' | '[MODERATE]+'
   const [filterBuffer, setFilterBuffer] = useState('all') // 'all' | '[STRONG]+' | '[ELITE BUFFER]' | '[STRONG BUFFER]' | '[NEUTRAL]' | '[AVOID]'
   const [filterMinGames, setFilterMinGames] = useState(0)     // 0 = all, 3 = min 3+ games
@@ -1069,9 +1093,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1121,6 +1145,7 @@ export default function App() {
           setFilterO25(0);
           setFilterHsh('all');
           setFilterMape(100);
+          setFilterLeagueTier('all');
           setFilterConfidence('all');
           setFilterBuffer('all');
           setFilterMinGames(0);
@@ -1277,6 +1302,14 @@ export default function App() {
 
           {sport === 'basketball' && (
             <div className="control-group">
+              <select className="filter-select" style={{ width: '165px' }} value={filterLeagueTier} onChange={e => setFilterLeagueTier(e.target.value)} title="Filter leagues by live O/U edge tier">
+                <option value="all">Edge Tier: All</option>
+                <option value="s">⭐ Tier S Only</option>
+                <option value="sa">🟢 Tier S + A (Proven)</option>
+                <option value="sab">🟡 Tier S / A / B</option>
+                <option value="no_fade">🚫 Hide Fade (Tier F)</option>
+              </select>
+
               <select className="filter-select" style={{ width: '130px' }} value={filterMape} onChange={e => setFilterMape(Number(e.target.value))}>
                 <option value={100}>League MAPE</option>
                 <option value={10.0}>&lt; 10.0% MAPE</option>
