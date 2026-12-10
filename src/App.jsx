@@ -567,7 +567,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all') {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -935,6 +935,27 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       }
     }
 
+    // Team Scoring Volatility Shading Filter (Basketball only; < 14.8 Green, <= 16.6 Blue, > 16.6 Volatile)
+    if (sport === 'basketball' && filterVolatility !== 'all') {
+      const vh = p.home_team_volatility
+      const va = p.away_team_volatility
+      if (filterVolatility === 'both_green') {
+        if (vh == null || va == null || Math.max(vh, va) >= 14.8) return false
+      } else if (filterVolatility === 'both_stable') {
+        if (vh == null || va == null || Math.max(vh, va) > 16.6) return false
+      } else if (filterVolatility === 'any_green') {
+        if (!((vh != null && vh < 14.8) || (va != null && va < 14.8))) return false
+      } else if (filterVolatility === 'any_stable') {
+        if (!((vh != null && vh <= 16.6) || (va != null && va <= 16.6))) return false
+      } else if (filterVolatility === 'mixed') {
+        if (vh == null || va == null || Math.min(vh, va) > 16.6 || Math.max(vh, va) <= 16.6) return false
+      } else if (filterVolatility === 'both_volatile') {
+        if (vh == null || va == null || Math.min(vh, va) <= 16.6) return false
+      } else if (filterVolatility === 'high_avg') {
+        if (vh == null || va == null || ((vh + va) / 2.0) <= 18.0) return false
+      }
+    }
+
     return true
   })
 }
@@ -968,6 +989,7 @@ export default function App() {
   const [filterShootout, setFilterShootout] = useState(false) // 🔥 Shootout Over filter
   const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
+  const [filterVolatility, setFilterVolatility] = useState('all') // 🎯 Team scoring volatility shading filter
   const [filterCreator, setFilterCreator] = useState('all') // 🎯 Creator/Playmaker Risk: all | low | low_either | moderate | high | high_both | no_data
   const [filterNormalEdge, setFilterNormalEdge] = useState('all') // 📏 Normal Edge filter: all | 3 | 4 | 5 | 7 | 10 | 15 | over_4 | under_4
   const [filterSegment, setFilterSegment] = useState('all') // 'all' | 'FIBA_CORE' | 'NBA_MEN' | 'NCAA_MEN' | 'NBA_GLEAGUE' | 'ASIA' | 'WOMEN'
@@ -1126,9 +1148,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1189,6 +1211,7 @@ export default function App() {
           setFilterShootout(false);
           setFilterDragDown(false);
           setFilterNormalEdge('all');
+          setFilterVolatility('all');
           setFilterSegment('all');
           setFilterCreator('all');
           setViewMode('matches');
@@ -1456,6 +1479,23 @@ export default function App() {
                 <option value="high">🔴 Any High Creator</option>
                 <option value="high_both">🔴 Both High Creator</option>
                 <option value="no_data">⬜ No Creator Data</option>
+              </select>
+
+              <select
+                className="filter-select"
+                style={{ width: '175px' }}
+                value={filterVolatility}
+                onChange={e => setFilterVolatility(e.target.value)}
+                title="Team Scoring Volatility Shading: Green (< 14.8), Blue (14.8–16.6), Unshaded (> 16.6)"
+              >
+                <option value="all">Volatility: All</option>
+                <option value="both_green">🟢 Both Green (&lt; 14.8)</option>
+                <option value="both_stable">🔵 Both Green/Blue (≤ 16.6)</option>
+                <option value="any_green">🟢 1+ Green (&lt; 14.8)</option>
+                <option value="any_stable">🔵 1+ Green/Blue (≤ 16.6)</option>
+                <option value="mixed">⚖️ 1 Stable + 1 Volatile</option>
+                <option value="both_volatile">⚪ Both Volatile (&gt; 16.6)</option>
+                <option value="high_avg">🔥 High Avg Vol (&gt; 18.0)</option>
               </select>
 
               <select
