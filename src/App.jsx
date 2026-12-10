@@ -900,7 +900,21 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
 
       const absEdge = Math.abs(edge)
 
-      if (filterNormalEdge === 'positive') {
+      if (filterNormalEdge === 'sweet_3_5') {
+        if (absEdge < 3.0 || absEdge >= 5.0) return false
+      } else if (filterNormalEdge === 'sweet_3_8') {
+        if (absEdge < 3.0 || absEdge >= 8.0) return false
+      } else if (filterNormalEdge === 'edge_3') {
+        if (absEdge < 3.0) return false
+      } else if (filterNormalEdge === 'over_3_8') {
+        if (edge < 3.0 || edge >= 8.0) return false
+      } else if (filterNormalEdge === 'under_3_8') {
+        if (edge > -3.0 || edge <= -8.0) return false
+      } else if (filterNormalEdge === 'over_3') {
+        if (edge < 3.0) return false
+      } else if (filterNormalEdge === 'under_3') {
+        if (edge > -3.0) return false
+      } else if (filterNormalEdge === 'positive') {
         if (edge <= 0) return false
       } else if (filterNormalEdge === 'negative') {
         if (edge >= 0) return false
@@ -917,7 +931,7 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       } else if (filterNormalEdge === 'under_5' || filterNormalEdge === 'under_7') {
         if (edge > -5.0) return false
       } else if (filterNormalEdge === 'close_3') {
-        if (absEdge > 3.0) return false
+        if (absEdge >= 3.0) return false
       }
     }
 
@@ -1389,12 +1403,19 @@ export default function App() {
 
               <select
                 className="filter-select"
-                style={{ width: '175px' }}
+                style={{ width: '185px' }}
                 value={filterNormalEdge}
                 onChange={e => setFilterNormalEdge(e.target.value)}
                 title="Normal (Raw) Edge: |Model Total - Market Line|"
               >
                 <option value="all">Normal Edge: All</option>
+                <option value="sweet_3_5">🎯 Sweet Spot (3.0 – 5.0 pts)</option>
+                <option value="sweet_3_8">⭐ Validated Band (3.0 – 8.0 pts)</option>
+                <option value="edge_3">📊 Edge ≥ 3.0 pts</option>
+                <option value="over_3_8">📈 Sweet Spot OVER (3.0 – 8.0)</option>
+                <option value="under_3_8">📉 Sweet Spot UNDER (3.0 – 8.0)</option>
+                <option value="over_3">📈 Normal OVER (≥ 3.0)</option>
+                <option value="under_3">📉 Normal UNDER (≥ 3.0)</option>
                 <option value="positive">📈 All Positive (&gt; 0)</option>
                 <option value="negative">📉 All Negative (&lt; 0)</option>
                 <option value="5">🔥 Edge ≥ 5.0 pts</option>
@@ -1403,7 +1424,7 @@ export default function App() {
                 <option value="15">🏆 Edge ≥ 15.0 pts</option>
                 <option value="over_5">📈 Normal OVER (≥ 5.0)</option>
                 <option value="under_5">📉 Normal UNDER (≥ 5.0)</option>
-                <option value="close_3">🎯 Close to Market (≤ 3.0 pts)</option>
+                <option value="close_3">⚖️ Close to Market (&lt; 3.0 pts)</option>
               </select>
 
               <select
