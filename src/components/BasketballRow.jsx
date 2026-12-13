@@ -102,7 +102,7 @@ function formatStatus(s) {
   return s.trim().substring(0, 2).toUpperCase()
 }
 
-export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {} }) {
+export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [] }) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('stats')
 
@@ -280,6 +280,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
   const seOverMktDelta = seOverData?.avg_market_delta ?? 7.6
 
   const { statsH = {}, statsA = {}, h2h = [], recentH = [], recentA = [], full_standings = [] } = match_center
+  const resolvedStandings = (full_standings && full_standings.length > 0) ? full_standings : leagueStandings
   const sdiH = match_center.sdiH || primary.sdiH || consolidatedGame?.sdiH || null
   const sdiA = match_center.sdiA || primary.sdiA || consolidatedGame?.sdiA || null
 
@@ -923,16 +924,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
 
             {activeTab === 'boxscore' && isGraded && (
               <div className="tab-boxscore">
-                <div className="bs-scoreboard">
-                  <div className={`bs-team-name ${finalHomeScore > finalAwayScore ? 'bs-win' : ''}`}>{home_team}</div>
-                  <div className="bs-final-score">
-                    <span className={finalHomeScore > finalAwayScore ? 'bs-win' : ''}>{finalHomeScore}</span>
-                    <span className="bs-sep">:</span>
-                    <span className={finalAwayScore > finalHomeScore ? 'bs-win' : ''}>{finalAwayScore}</span>
-                  </div>
-                  <div className={`bs-team-name bs-away ${finalAwayScore > finalHomeScore ? 'bs-win' : ''}`}>{away_team}</div>
-                </div>
-
                 {periodColumns.length > 0 && (
                   <div className="period-box-score">
                     <div
@@ -1105,7 +1096,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 {(() => {
                   let hRank = '-'
                   let aRank = '-'
-                  for (const group of full_standings) {
+                  for (const group of resolvedStandings) {
                     for (const st of group) {
                       if (isMatch(st.team.name, home_team)) hRank = `#${st.position}`
                       if (isMatch(st.team.name, away_team)) aRank = `#${st.position}`
@@ -1127,8 +1118,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 })()}
 
                 <div className="standings-table-container">
-                  {full_standings.length === 0 ? <div className="no-data">League offline standings not available.</div> : (
-                    full_standings.map((group, gIdx) => (
+                  {resolvedStandings.length === 0 ? <div className="no-data">League offline standings not available.</div> : (
+                    resolvedStandings.map((group, gIdx) => (
                       <div key={gIdx} className="standings-group">
                         {group[0]?.group?.name && <div className="group-name">{group[0].group.name}</div>}
                         <table className="standings-table">

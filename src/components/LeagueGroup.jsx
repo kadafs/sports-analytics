@@ -2,9 +2,12 @@ import { flagFor } from '../utils'
 import MatchRow from './MatchRow'
 import BasketballRow from './BasketballRow'
 
-export default function LeagueGroup({ group, sport, teamLeaderboard }) {
-  const { league, country, games, stats } = group
+export default function LeagueGroup({ group, sport, teamLeaderboard, standingsByLeague = {} }) {
+  const { league, country, games, stats, league_id } = group
   const isFootball = sport === 'football'
+  const lidNum = Number(league_id)
+  const standingsKey = (lidNum >= 11600 && lidNum <= 11699) ? '116' : ((lidNum >= 42300 && lidNum <= 42399) ? '423' : String(league_id ?? ''))
+  const leagueStandings = standingsByLeague?.[standingsKey] || standingsByLeague?.[String(league_id ?? '')] || []
   // Does any game today in this league have an ADV prediction?
   const leagueHasAdv = !isFootball && games.some(g => {
     const p = g.predictions?.adv || g.predictions?.srs || g
@@ -202,7 +205,7 @@ export default function LeagueGroup({ group, sport, teamLeaderboard }) {
       {games.map((g, i) => (
         isFootball 
           ? <MatchRow key={`${g.home_team}-${g.away_team}-${i}`} game={g} />
-          : <BasketballRow key={`${g.home_team}-${g.away_team}-${i}`} game={g} leagueHasAdv={leagueHasAdv} teamLeaderboard={teamLeaderboard} />
+          : <BasketballRow key={`${g.home_team}-${g.away_team}-${i}`} game={g} leagueHasAdv={leagueHasAdv} teamLeaderboard={teamLeaderboard} leagueStandings={leagueStandings} />
       ))}
     </div>
   )
