@@ -1536,30 +1536,224 @@
     font-weight: 700;
   }
 
-  .game-box-score {
-    padding: 8px 12px;
-    margin-bottom: 12px;
-    background: var(--bg-row-alt);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+  /* DEDICATED BOX SCORE TAB (SPORTRADAR-INSPIRED) */
+  .tab-boxscore {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
   }
 
-  .gbs-title {
-    font-size: 9.5px;
+  .bs-scoreboard {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 14px;
+    background: var(--bg-row-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .bs-team-name {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bs-team-name.bs-away {
+    text-align: right;
+  }
+
+  .bs-team-name.bs-win,
+  .bs-final-score .bs-win {
+    color: var(--text-header);
+    font-weight: 800;
+  }
+
+  .bs-final-score {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 18px;
     font-weight: 700;
-    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
     color: var(--text-muted);
-    opacity: 0.8;
-    margin-bottom: 6px;
-    padding-bottom: 4px;
-    border-bottom: 1px solid var(--border);
+  }
+
+  .bs-final-score .bs-sep {
+    opacity: 0.45;
+  }
+
+  .bs-stats-card {
+    padding: 14px 16px;
+    background: var(--bg-row-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .bs-section-label {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .bs-donut-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 8px;
+  }
+
+  .bs-donut-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bs-donut-svg-box {
+    position: relative;
+    width: 66px;
+    height: 66px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .bs-donut-svg {
+    width: 66px;
+    height: 66px;
+    transform: rotate(-90deg);
+  }
+
+  .bs-donut-track {
+    fill: none;
+    stroke: var(--border);
+    stroke-width: 5;
+  }
+
+  .bs-donut-arc {
+    fill: none;
+    stroke-width: 5;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 0.35s ease;
+  }
+
+  .bs-donut-pct {
+    position: absolute;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-header);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bs-donut-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bs-donut-center {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
     text-align: center;
   }
 
-  .gbs-rows {
+  .bs-bars-group {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    gap: 10px;
+  }
+
+  .bs-counting-group {
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .bs-split-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .bs-split-top {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: baseline;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bs-split-val {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-header);
+  }
+
+  .bs-away-val {
+    text-align: right;
+  }
+
+  .bs-split-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .bs-split-tracks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    height: 4px;
+  }
+
+  .bs-track {
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    display: flex;
+  }
+
+  .bs-track-left {
+    justify-content: flex-end;
+  }
+
+  .bs-track-right {
+    justify-content: flex-start;
+  }
+
+  .bs-fill {
+    height: 100%;
+    border-radius: 99px;
+    transition: width 0.35s ease;
+  }
+
+  .bs-fill-home {
+    background: #84cc16;
+  }
+
+  .bs-fill-away {
+    background: #ef4444;
+  }
+
+  .bs-split-subs {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
   }
 
   /* ---- SCORECARD STRIP ---- */

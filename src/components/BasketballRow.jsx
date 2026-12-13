@@ -714,6 +714,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
         <div className="match-detail-container bball-details">
           <div className="tab-nav">
             <button className={activeTab === 'stats' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('stats') }}>TEAM STATS</button>
+            {isGraded && (periodColumns.length > 0 || (boxscore?.home && boxscore?.away)) && (
+              <button className={activeTab === 'boxscore' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('boxscore') }}>BOX SCORE</button>
+            )}
             <button className={activeTab === 'h2h' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('h2h') }}>LAST 5 H2H</button>
             <button className={activeTab === 'standings' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('standings') }}>STANDINGS</button>
             <button className={activeTab === 'probabilities' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('probabilities') }}>PROBABILITIES</button>
@@ -730,80 +733,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 {gameStageRaw && (
                   <div style={{ textAlign: 'center', fontSize: 11, fontWeight: 700, color: '#3b82f6', marginBottom: 10, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     {gameStageRaw}
-                  </div>
-                )}
-                {isGraded && periodColumns.length > 0 && (
-                  <div className="period-box-score">
-                    <div
-                      className="pbs-grid"
-                      style={{ gridTemplateColumns: `minmax(100px, 1.8fr) repeat(${periodColumns.length}, minmax(34px, 1fr)) minmax(40px, 1fr)` }}
-                    >
-                      <div className="pbs-cell pbs-head pbs-team">PERIOD SCORES</div>
-                      {periodColumns.map(p => (
-                        <div key={p.label} className="pbs-cell pbs-head">{p.label}</div>
-                      ))}
-                      <div className="pbs-cell pbs-head pbs-total">T</div>
-
-                      <div className={`pbs-cell pbs-team ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{home_team}</div>
-                      {periodColumns.map(p => (
-                        <div key={`${p.label}-h`} className={`pbs-cell ${p.home > p.away ? 'pbs-win' : ''}`}>{p.home}</div>
-                      ))}
-                      <div className={`pbs-cell pbs-total ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{finalHomeScore}</div>
-
-                      <div className={`pbs-cell pbs-team ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{away_team}</div>
-                      {periodColumns.map(p => (
-                        <div key={`${p.label}-a`} className={`pbs-cell ${p.away > p.home ? 'pbs-win' : ''}`}>{p.away}</div>
-                      ))}
-                      <div className={`pbs-cell pbs-total ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{finalAwayScore}</div>
-                    </div>
-                  </div>
-                )}
-                {isGraded && boxscore?.home && boxscore?.away && (
-                  <div className="game-box-score">
-                    <div className="gbs-title">MATCH BOX SCORE</div>
-                    <div className="gbs-rows">
-                      {boxscore.home.fg_pct != null && (
-                        <StatRow
-                          label="Field Goals %"
-                          home={`${boxscore.home.fg_pct.toFixed(1)}% (${boxscore.home.fgm}/${boxscore.home.fga})`}
-                          away={`${boxscore.away.fg_pct.toFixed(1)}% (${boxscore.away.fgm}/${boxscore.away.fga})`}
-                        />
-                      )}
-                      {boxscore.home.tp_pct != null && (
-                        <StatRow
-                          label="3-Pointers %"
-                          home={`${boxscore.home.tp_pct.toFixed(1)}% (${boxscore.home.tpm}/${boxscore.home.tpa})`}
-                          away={`${boxscore.away.tp_pct.toFixed(1)}% (${boxscore.away.tpm}/${boxscore.away.tpa})`}
-                        />
-                      )}
-                      {boxscore.home.ft_pct != null && (
-                        <StatRow
-                          label="Free Throws %"
-                          home={`${boxscore.home.ft_pct.toFixed(1)}% (${boxscore.home.ftm}/${boxscore.home.fta})`}
-                          away={`${boxscore.away.ft_pct.toFixed(1)}% (${boxscore.away.ftm}/${boxscore.away.fta})`}
-                        />
-                      )}
-                      {boxscore.home.reb != null && (
-                        <StatRow
-                          label="Rebounds (Off)"
-                          home={boxscore.home.orb != null ? `${boxscore.home.reb} (${boxscore.home.orb})` : boxscore.home.reb}
-                          away={boxscore.away.orb != null ? `${boxscore.away.reb} (${boxscore.away.orb})` : boxscore.away.reb}
-                        />
-                      )}
-                      {boxscore.home.ast != null && (
-                        <StatRow label="Assists" home={boxscore.home.ast} away={boxscore.away.ast} />
-                      )}
-                      {boxscore.home.tov != null && (
-                        <StatRow label="Turnovers" home={boxscore.home.tov} away={boxscore.away.tov} />
-                      )}
-                      {(boxscore.home.stl != null || boxscore.home.blk != null) && (
-                        <StatRow
-                          label="Steals / Blocks"
-                          home={`${boxscore.home.stl ?? '—'} / ${boxscore.home.blk ?? '—'}`}
-                          away={`${boxscore.away.stl ?? '—'} / ${boxscore.away.blk ?? '—'}`}
-                        />
-                      )}
-                    </div>
                   </div>
                 )}
                 <div className="stats-body">
@@ -989,6 +918,158 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                     );
                   })()}
                 </div>
+              </div>
+            )}
+
+            {activeTab === 'boxscore' && isGraded && (
+              <div className="tab-boxscore">
+                <div className="bs-scoreboard">
+                  <div className={`bs-team-name ${finalHomeScore > finalAwayScore ? 'bs-win' : ''}`}>{home_team}</div>
+                  <div className="bs-final-score">
+                    <span className={finalHomeScore > finalAwayScore ? 'bs-win' : ''}>{finalHomeScore}</span>
+                    <span className="bs-sep">:</span>
+                    <span className={finalAwayScore > finalHomeScore ? 'bs-win' : ''}>{finalAwayScore}</span>
+                  </div>
+                  <div className={`bs-team-name bs-away ${finalAwayScore > finalHomeScore ? 'bs-win' : ''}`}>{away_team}</div>
+                </div>
+
+                {periodColumns.length > 0 && (
+                  <div className="period-box-score">
+                    <div
+                      className="pbs-grid"
+                      style={{ gridTemplateColumns: `minmax(100px, 1.8fr) repeat(${periodColumns.length}, minmax(34px, 1fr)) minmax(40px, 1fr)` }}
+                    >
+                      <div className="pbs-cell pbs-head pbs-team">PERIOD SCORES</div>
+                      {periodColumns.map(p => (
+                        <div key={p.label} className="pbs-cell pbs-head">{p.label}</div>
+                      ))}
+                      <div className="pbs-cell pbs-head pbs-total">T</div>
+
+                      <div className={`pbs-cell pbs-team ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{home_team}</div>
+                      {periodColumns.map(p => (
+                        <div key={`${p.label}-h`} className={`pbs-cell ${p.home > p.away ? 'pbs-win' : ''}`}>{p.home}</div>
+                      ))}
+                      <div className={`pbs-cell pbs-total ${finalHomeScore > finalAwayScore ? 'pbs-win' : ''}`}>{finalHomeScore}</div>
+
+                      <div className={`pbs-cell pbs-team ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{away_team}</div>
+                      {periodColumns.map(p => (
+                        <div key={`${p.label}-a`} className={`pbs-cell ${p.away > p.home ? 'pbs-win' : ''}`}>{p.away}</div>
+                      ))}
+                      <div className={`pbs-cell pbs-total ${finalAwayScore > finalHomeScore ? 'pbs-win' : ''}`}>{finalAwayScore}</div>
+                    </div>
+                  </div>
+                )}
+
+                {boxscore?.home && boxscore?.away && (() => {
+                  const bh = boxscore.home
+                  const ba = boxscore.away
+                  const h2m = (bh.fgm != null && bh.tpm != null) ? bh.fgm - bh.tpm : null
+                  const h2a = (bh.fga != null && bh.tpa != null) ? bh.fga - bh.tpa : null
+                  const a2m = (ba.fgm != null && ba.tpm != null) ? ba.fgm - ba.tpm : null
+                  const a2a = (ba.fga != null && ba.tpa != null) ? ba.fga - ba.tpa : null
+                  const h2p = (h2m != null && h2a > 0) ? (h2m / h2a) * 100 : null
+                  const a2p = (a2m != null && a2a > 0) ? (a2m / a2a) * 100 : null
+
+                  return (
+                    <div className="bs-stats-card">
+                      <div className="bs-section-label">STATISTICS</div>
+
+                      {bh.fg_pct != null && ba.fg_pct != null && (
+                        <div className="bs-donut-row">
+                          <ShootingDonut pct={bh.fg_pct} made={bh.fgm} att={bh.fga} color="#84cc16" />
+                          <div className="bs-donut-center">FIELD GOALS</div>
+                          <ShootingDonut pct={ba.fg_pct} made={ba.fgm} att={ba.fga} color="#ef4444" />
+                        </div>
+                      )}
+
+                      <div className="bs-bars-group">
+                        {bh.tp_pct != null && ba.tp_pct != null && (
+                          <SplitBarRow
+                            label="3 POINTS"
+                            homeLabel={`${bh.tp_pct.toFixed(1)}%`}
+                            awayLabel={`${ba.tp_pct.toFixed(1)}%`}
+                            homeSub={`${bh.tpm}/${bh.tpa}`}
+                            awaySub={`${ba.tpm}/${ba.tpa}`}
+                            homeRatio={bh.tp_pct / 100}
+                            awayRatio={ba.tp_pct / 100}
+                          />
+                        )}
+                        {h2p != null && a2p != null && (
+                          <SplitBarRow
+                            label="2 POINTS"
+                            homeLabel={`${h2p.toFixed(1)}%`}
+                            awayLabel={`${a2p.toFixed(1)}%`}
+                            homeSub={`${h2m}/${h2a}`}
+                            awaySub={`${a2m}/${a2a}`}
+                            homeRatio={h2p / 100}
+                            awayRatio={a2p / 100}
+                          />
+                        )}
+                        {bh.ft_pct != null && ba.ft_pct != null && (
+                          <SplitBarRow
+                            label="FREE THROWS"
+                            homeLabel={`${bh.ft_pct.toFixed(1)}%`}
+                            awayLabel={`${ba.ft_pct.toFixed(1)}%`}
+                            homeSub={`${bh.ftm}/${bh.fta}`}
+                            awaySub={`${ba.ftm}/${ba.fta}`}
+                            homeRatio={bh.ft_pct / 100}
+                            awayRatio={ba.ft_pct / 100}
+                          />
+                        )}
+                      </div>
+
+                      <div className="bs-bars-group bs-counting-group">
+                        {bh.reb != null && ba.reb != null && (
+                          <SplitBarRow
+                            label="REBOUNDS"
+                            homeLabel={bh.reb}
+                            awayLabel={ba.reb}
+                            homeSub={bh.orb != null ? `${bh.orb} OFF` : null}
+                            awaySub={ba.orb != null ? `${ba.orb} OFF` : null}
+                            homeRatio={bh.reb / Math.max(1, bh.reb + ba.reb)}
+                            awayRatio={ba.reb / Math.max(1, bh.reb + ba.reb)}
+                          />
+                        )}
+                        {bh.ast != null && ba.ast != null && (
+                          <SplitBarRow
+                            label="ASSISTS"
+                            homeLabel={bh.ast}
+                            awayLabel={ba.ast}
+                            homeRatio={bh.ast / Math.max(1, bh.ast + ba.ast)}
+                            awayRatio={ba.ast / Math.max(1, bh.ast + ba.ast)}
+                          />
+                        )}
+                        {bh.tov != null && ba.tov != null && (
+                          <SplitBarRow
+                            label="TURNOVERS"
+                            homeLabel={bh.tov}
+                            awayLabel={ba.tov}
+                            homeRatio={bh.tov / Math.max(1, bh.tov + ba.tov)}
+                            awayRatio={ba.tov / Math.max(1, bh.tov + ba.tov)}
+                          />
+                        )}
+                        {bh.stl != null && ba.stl != null && (
+                          <SplitBarRow
+                            label="STEALS"
+                            homeLabel={bh.stl}
+                            awayLabel={ba.stl}
+                            homeRatio={bh.stl / Math.max(1, bh.stl + ba.stl)}
+                            awayRatio={ba.stl / Math.max(1, bh.stl + ba.stl)}
+                          />
+                        )}
+                        {bh.blk != null && ba.blk != null && (
+                          <SplitBarRow
+                            label="BLOCKS"
+                            homeLabel={bh.blk}
+                            awayLabel={ba.blk}
+                            homeRatio={bh.blk / Math.max(1, bh.blk + ba.blk)}
+                            awayRatio={ba.blk / Math.max(1, bh.blk + ba.blk)}
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
             )}
 
@@ -1469,6 +1550,61 @@ function ProbabilityItem({ label, value, color }) {
       <div className="pi-bar-bg">
         <div className={`pi-bar-fill ${color}`} style={{ width: `${Math.min(100, Math.max(0, val))}%` }}></div>
       </div>
+    </div>
+  )
+}
+
+function ShootingDonut({ pct, made, att, color }) {
+  const val = Math.min(100, Math.max(0, Number(pct) || 0))
+  const r = 25
+  const c = 2 * Math.PI * r
+  const offset = c - (val / 100) * c
+  return (
+    <div className="bs-donut-wrap">
+      <div className="bs-donut-svg-box">
+        <svg viewBox="0 0 64 64" className="bs-donut-svg">
+          <circle cx="32" cy="32" r={r} className="bs-donut-track" />
+          <circle
+            cx="32"
+            cy="32"
+            r={r}
+            className="bs-donut-arc"
+            style={{ stroke: color, strokeDasharray: c, strokeDashoffset: offset }}
+          />
+        </svg>
+        <div className="bs-donut-pct">{val.toFixed(1)}%</div>
+      </div>
+      {made != null && att != null && (
+        <div className="bs-donut-sub">{made}/{att}</div>
+      )}
+    </div>
+  )
+}
+
+function SplitBarRow({ label, homeLabel, awayLabel, homeSub, awaySub, homeRatio = 0, awayRatio = 0 }) {
+  const hW = `${Math.min(100, Math.max(0, homeRatio * 100)).toFixed(1)}%`
+  const aW = `${Math.min(100, Math.max(0, awayRatio * 100)).toFixed(1)}%`
+  return (
+    <div className="bs-split-row">
+      <div className="bs-split-top">
+        <span className="bs-split-val bs-home-val">{homeLabel}</span>
+        <span className="bs-split-label">{label}</span>
+        <span className="bs-split-val bs-away-val">{awayLabel}</span>
+      </div>
+      <div className="bs-split-tracks">
+        <div className="bs-track bs-track-left">
+          <div className="bs-fill bs-fill-home" style={{ width: hW }} />
+        </div>
+        <div className="bs-track bs-track-right">
+          <div className="bs-fill bs-fill-away" style={{ width: aW }} />
+        </div>
+      </div>
+      {(homeSub || awaySub) && (
+        <div className="bs-split-subs">
+          <span>{homeSub || ''}</span>
+          <span>{awaySub || ''}</span>
+        </div>
+      )}
     </div>
   )
 }
