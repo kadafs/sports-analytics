@@ -116,6 +116,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
     actual_away_score: topAwayScore,
     actual_result: topResult,
     period_scores: topPeriodScores,
+    boxscore: topBoxscore,
     predictions = {}
   } = consolidatedGame
 
@@ -140,6 +141,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
     actual_away_score: primaryAwayScore,
     actual_result: primaryResult,
     period_scores: primaryPeriodScores,
+    boxscore: primaryBoxscore,
     accuracy_tier,
     total_delta,
     home_team_volatility,
@@ -159,6 +161,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
   const finalAwayScore = topAwayScore !== undefined ? topAwayScore : primaryAwayScore
   const finalResult = topResult || primaryResult
   const periodScores = topPeriodScores || primaryPeriodScores
+  const boxscore = topBoxscore || primaryBoxscore
   const periodColumns = periodScores?.periods?.length
     ? [
         ...periodScores.periods,
@@ -755,12 +758,100 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                     </div>
                   </div>
                 )}
+                {isGraded && boxscore?.home && boxscore?.away && (
+                  <div className="game-box-score">
+                    <div className="gbs-title">MATCH BOX SCORE</div>
+                    <div className="gbs-rows">
+                      {boxscore.home.fg_pct != null && (
+                        <StatRow
+                          label="Field Goals %"
+                          home={`${boxscore.home.fg_pct.toFixed(1)}% (${boxscore.home.fgm}/${boxscore.home.fga})`}
+                          away={`${boxscore.away.fg_pct.toFixed(1)}% (${boxscore.away.fgm}/${boxscore.away.fga})`}
+                        />
+                      )}
+                      {boxscore.home.tp_pct != null && (
+                        <StatRow
+                          label="3-Pointers %"
+                          home={`${boxscore.home.tp_pct.toFixed(1)}% (${boxscore.home.tpm}/${boxscore.home.tpa})`}
+                          away={`${boxscore.away.tp_pct.toFixed(1)}% (${boxscore.away.tpm}/${boxscore.away.tpa})`}
+                        />
+                      )}
+                      {boxscore.home.ft_pct != null && (
+                        <StatRow
+                          label="Free Throws %"
+                          home={`${boxscore.home.ft_pct.toFixed(1)}% (${boxscore.home.ftm}/${boxscore.home.fta})`}
+                          away={`${boxscore.away.ft_pct.toFixed(1)}% (${boxscore.away.ftm}/${boxscore.away.fta})`}
+                        />
+                      )}
+                      {boxscore.home.reb != null && (
+                        <StatRow
+                          label="Rebounds (Off)"
+                          home={boxscore.home.orb != null ? `${boxscore.home.reb} (${boxscore.home.orb})` : boxscore.home.reb}
+                          away={boxscore.away.orb != null ? `${boxscore.away.reb} (${boxscore.away.orb})` : boxscore.away.reb}
+                        />
+                      )}
+                      {boxscore.home.ast != null && (
+                        <StatRow label="Assists" home={boxscore.home.ast} away={boxscore.away.ast} />
+                      )}
+                      {boxscore.home.tov != null && (
+                        <StatRow label="Turnovers" home={boxscore.home.tov} away={boxscore.away.tov} />
+                      )}
+                      {(boxscore.home.stl != null || boxscore.home.blk != null) && (
+                        <StatRow
+                          label="Steals / Blocks"
+                          home={`${boxscore.home.stl ?? '—'} / ${boxscore.home.blk ?? '—'}`}
+                          away={`${boxscore.away.stl ?? '—'} / ${boxscore.away.blk ?? '—'}`}
+                        />
+                      )}
+                    </div>
+                  </div>
+                )}
                 <div className="stats-body">
                   <StatRow label="Matches Played" home={statsH.played} away={statsA.played} />
                   <StatRow label="Win %" home={statsH.win_pct ? `${(statsH.win_pct * 100).toFixed(0)}%` : '-'} away={statsA.win_pct ? `${(statsA.win_pct * 100).toFixed(0)}%` : '-'} />
                   <StatRow label="Off Rating (per 100)" home={statsH.scored} away={statsA.scored} highlight="high" title="Offensive Rating: Points scored per 100 possessions (model rating)" />
                   <StatRow label="Def Rating (per 100)" home={statsH.conceded} away={statsA.conceded} highlight="low" title="Defensive Rating: Points allowed per 100 possessions (model rating)" />
                   <StatRow label="Scoring Volatility" home={home_team_volatility != null ? home_team_volatility.toFixed(1) : '-'} away={away_team_volatility != null ? away_team_volatility.toFixed(1) : '-'} highlight="low" />
+                  {(statsH.adj_t != null || statsA.adj_t != null) && (
+                    <StatRow
+                      label="Tempo (Adj. Pace)"
+                      home={statsH.adj_t != null ? statsH.adj_t.toFixed(1) : '-'}
+                      away={statsA.adj_t != null ? statsA.adj_t.toFixed(1) : '-'}
+                      title="Adjusted Pace: Possessions per game"
+                    />
+                  )}
+                  {(statsH.ts_pct != null || statsA.ts_pct != null) && (
+                    <StatRow
+                      label="True Shooting %"
+                      home={statsH.ts_pct != null ? `${(statsH.ts_pct <= 1 ? statsH.ts_pct * 100 : statsH.ts_pct).toFixed(1)}%` : '-'}
+                      away={statsA.ts_pct != null ? `${(statsA.ts_pct <= 1 ? statsA.ts_pct * 100 : statsA.ts_pct).toFixed(1)}%` : '-'}
+                      highlight="high"
+                    />
+                  )}
+                  {(statsH.opp_ts_pct != null || statsA.opp_ts_pct != null) && (
+                    <StatRow
+                      label="Opp TS% Allowed"
+                      home={statsH.opp_ts_pct != null ? `${(statsH.opp_ts_pct <= 1 ? statsH.opp_ts_pct * 100 : statsH.opp_ts_pct).toFixed(1)}%` : '-'}
+                      away={statsA.opp_ts_pct != null ? `${(statsA.opp_ts_pct <= 1 ? statsA.opp_ts_pct * 100 : statsA.opp_ts_pct).toFixed(1)}%` : '-'}
+                      highlight="low"
+                    />
+                  )}
+                  {(statsH.orb_rate != null || statsA.orb_rate != null) && (
+                    <StatRow
+                      label="Off Rebound %"
+                      home={statsH.orb_rate != null ? `${(statsH.orb_rate <= 1 ? statsH.orb_rate * 100 : statsH.orb_rate).toFixed(1)}%` : '-'}
+                      away={statsA.orb_rate != null ? `${(statsA.orb_rate <= 1 ? statsA.orb_rate * 100 : statsA.orb_rate).toFixed(1)}%` : '-'}
+                      highlight="high"
+                    />
+                  )}
+                  {(statsH.tov_rate != null || statsA.tov_rate != null) && (
+                    <StatRow
+                      label="Turnover %"
+                      home={statsH.tov_rate != null ? `${(statsH.tov_rate <= 1 ? statsH.tov_rate * 100 : statsH.tov_rate).toFixed(1)}%` : '-'}
+                      away={statsA.tov_rate != null ? `${(statsA.tov_rate <= 1 ? statsA.tov_rate * 100 : statsA.tov_rate).toFixed(1)}%` : '-'}
+                      highlight="low"
+                    />
+                  )}
                   {(statsH.sos != null || statsA.sos != null) && (
                     <StatRow
                       label="Strength of Sched."
