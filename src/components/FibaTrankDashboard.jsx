@@ -154,9 +154,9 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     return null
   }
 
-  const filteredTeams = useMemo(() => {
+  const { filteredTeams, activeRankMap } = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const list = rawTeams.filter(t => {
+    const baseList = rawTeams.filter(t => {
       if (poolFilter !== 'all' && t.pool && t.pool !== poolFilter) return false
       if (genderFilter !== 'all' && t.gender && t.gender !== genderFilter) return false
       if (dateFilter !== 'all') {
@@ -180,14 +180,10 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
       if (minGames > 0 && (t.games || 0) < minGames) return false
-      if (q) {
-        const hay = `${t.team || ''} ${t.league || ''} ${t.country || ''}`.toLowerCase()
-        if (!hay.includes(q)) return false
-      }
       return true
     })
 
-    const sorted = [...list].sort((a, b) => {
+    const sortedBase = [...baseList].sort((a, b) => {
       const av = a[sortCol]
       const bv = b[sortCol]
       if (av == null && bv == null) return 0
@@ -198,7 +194,17 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       }
       return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
     })
-    return sorted
+
+    const rankMap = new Map()
+    sortedBase.forEach((t, i) => {
+      rankMap.set(`${t.league_id}::${t.team}`, i + 1)
+    })
+
+    const searched = q
+      ? sortedBase.filter(t => `${t.team || ''} ${t.league || ''} ${t.country || ''}`.toLowerCase().includes(q))
+      : sortedBase
+
+    return { filteredTeams: searched, activeRankMap: rankMap }
   }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, search, sortCol, sortDir])
 
   if (loading) {
@@ -380,12 +386,14 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
           </thead>
           <tbody>
             {filteredTeams.slice(0, 250).map((t, idx) => {
-              const displayRank = leagueFilter !== 'all' ? t.league_rank : idx + 1
+              const displayRank = activeRankMap.get(`${t.league_id}::${t.team}`) ?? (idx + 1)
               const netColor = t.net_rtg >= 8 ? 'trank-pos-hi' : (t.net_rtg > 0 ? 'trank-pos' : (t.net_rtg <= -8 ? 'trank-neg-hi' : 'trank-neg'))
               const sdiColor = t.sdi_risk === 'RED' ? '#ef4444' : (t.sdi_risk === 'AMBER' ? '#eab308' : '#22c55e')
               const bufColor = t.buffer_floor_pct >= 65 ? '#22c55e' : (t.buffer_floor_pct >= 50 ? '#38bdf8' : undefined)
               const matchup = dateFilter !== 'all' ? getDateMatchup(t.league_id, t.team) : null
-              const oppRank = matchup?.opp?.league_rank
+              const oppRank = matchup?.opp
+                ? (activeRankMap.get(`${matchup.opp.league_id}::${matchup.opp.team}`) ?? matchup.opp.league_rank)
+                : null
               const oppExtra = tab === 'smart_over' && matchup?.opp?.over_score != null
                 ? ` · OVR ${Number(matchup.opp.over_score).toFixed(1)}`
                 : (tab === 'smart_under' && matchup?.opp?.under_score != null
