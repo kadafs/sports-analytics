@@ -95,23 +95,64 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   }, [allLeagues, poolFilter, genderFilter])
   const rawTeams = payload?.teams || []
 
-  const dateTeamMap = useMemo(() => {
-    const byLid = new Map() // canonLid -> Set(normTeam)
+  const teamLookupByLid = useMemo(() => {
+    const byLid = new Map()
+    for (const t of rawTeams) {
+      const lid = String(t.league_id)
+      if (!byLid.has(lid)) byLid.set(lid, new Map())
+      byLid.get(lid).set(normTeam(t.team), t)
+    }
+    return byLid
+  }, [rawTeams])
+
+  const dateMatchupMap = useMemo(() => {
+    const byLid = new Map() // canonLid -> Map(normTeam -> { isHome, oppName, opp })
+    const findInLid = (lid, rawName) => {
+      const m = teamLookupByLid.get(lid)
+      if (!m) return null
+      const nk = normTeam(rawName)
+      if (m.has(nk)) return m.get(nk)
+      if (nk.length >= 4) {
+        for (const [k, v] of m.entries()) {
+          if (k.length >= 4 && (k.includes(nk) || nk.includes(k))) return v
+        }
+      }
+      return null
+    }
     for (const p of activeDatePreds) {
       const lidNum = Number(p.league_id)
       const canonLid = (lidNum >= 11600 && lidNum <= 11699)
         ? '116'
         : ((lidNum >= 42300 && lidNum <= 42399) ? '423' : (p.league_id != null ? String(p.league_id) : ''))
       if (!canonLid) continue
-      if (!byLid.has(canonLid)) byLid.set(canonLid, new Set())
-      const set = byLid.get(canonLid)
-      for (const t of [p.home_team, p.away_team]) {
-        const nt = normTeam(t)
-        if (nt) set.add(nt)
+      if (!byLid.has(canonLid)) byLid.set(canonLid, new Map())
+      const map = byLid.get(canonLid)
+      const hName = p.home_team || ''
+      const aName = p.away_team || ''
+      const nh = normTeam(hName)
+      const na = normTeam(aName)
+      if (nh && !map.has(nh)) {
+        map.set(nh, { isHome: true, oppName: aName, opp: findInLid(canonLid, aName) })
+      }
+      if (na && !map.has(na)) {
+        map.set(na, { isHome: false, oppName: hName, opp: findInLid(canonLid, hName) })
       }
     }
     return byLid
-  }, [activeDatePreds])
+  }, [activeDatePreds, teamLookupByLid])
+
+  const getDateMatchup = (lid, teamName) => {
+    const map = dateMatchupMap.get(String(lid))
+    if (!map) return null
+    const nt = normTeam(teamName)
+    if (map.has(nt)) return map.get(nt)
+    if (nt.length >= 4) {
+      for (const [pn, val] of map.entries()) {
+        if (pn.length >= 4 && (nt.includes(pn) || pn.includes(nt))) return val
+      }
+    }
+    return null
+  }
 
   const filteredTeams = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -120,13 +161,13 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       if (genderFilter !== 'all' && t.gender && t.gender !== genderFilter) return false
       if (dateFilter !== 'all') {
         if (dateLoading) return false
-        const lidSet = dateTeamMap.get(String(t.league_id))
-        if (!lidSet) return false
+        const map = dateMatchupMap.get(String(t.league_id))
+        if (!map) return false
         const nt = normTeam(t.team)
-        if (!lidSet.has(nt)) {
+        if (!map.has(nt)) {
           let subMatch = false
           if (nt.length >= 4) {
-            for (const pn of lidSet) {
+            for (const pn of map.keys()) {
               if (pn.length >= 4 && (nt.includes(pn) || pn.includes(nt))) {
                 subMatch = true
                 break
@@ -158,7 +199,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
     })
     return sorted
-  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateTeamMap, search, sortCol, sortDir])
+  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading Blowrout Index Ratings…</div>
@@ -343,12 +384,24 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               const netColor = t.net_rtg >= 8 ? 'trank-pos-hi' : (t.net_rtg > 0 ? 'trank-pos' : (t.net_rtg <= -8 ? 'trank-neg-hi' : 'trank-neg'))
               const sdiColor = t.sdi_risk === 'RED' ? '#ef4444' : (t.sdi_risk === 'AMBER' ? '#eab308' : '#22c55e')
               const bufColor = t.buffer_floor_pct >= 65 ? '#22c55e' : (t.buffer_floor_pct >= 50 ? '#38bdf8' : undefined)
+              const matchup = dateFilter !== 'all' ? getDateMatchup(t.league_id, t.team) : null
+              const oppRank = matchup?.opp?.league_rank
+              const oppExtra = tab === 'smart_over' && matchup?.opp?.over_score != null
+                ? ` · OVR ${Number(matchup.opp.over_score).toFixed(1)}`
+                : (tab === 'smart_under' && matchup?.opp?.under_score != null
+                  ? ` · UND ${Number(matchup.opp.under_score).toFixed(1)}`
+                  : '')
 
               return (
                 <tr key={`${t.league_id}-${t.team}`} className="trank-row">
                   <td className="trank-td trank-rk">{displayRank}</td>
                   <td className="trank-td trank-team-cell">
                     <div className="trank-team-name">{t.team}</div>
+                    {matchup && (
+                      <div className="trank-opp-sub">
+                        {matchup.isHome ? 'vs' : '@'} {matchup.oppName}{oppRank ? ` (#${oppRank}${oppExtra})` : ''}
+                      </div>
+                    )}
                     <div className="trank-league-sub">
                       {t.league_tier && t.league_tier !== 'MODEL_ONLY' && (
                         <span className={`trank-tier-pill ${tierBadgeClass(t.league_tier)}`}>

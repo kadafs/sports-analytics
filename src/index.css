@@ -3392,6 +3392,14 @@
     font-size: 12px;
   }
 
+  .trank-opp-sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    opacity: 0.72;
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+  }
+
   .trank-league-sub {
     display: flex;
     align-items: center;
