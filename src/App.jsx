@@ -1611,9 +1611,9 @@ export default function App() {
                     fontWeight: 700,
                     border: viewMode === 'trank' ? '1px solid #38bdf8' : ''
                   }}
-                  title="FIBA Core T-Rank Team Efficiency & Four Factors"
+                  title="Blowrout Index: Team Efficiency, Four Factors & O/U Ratings"
                 >
-                  📊 T-RANK
+                  📊 B-INDEX
                 </button>
                 <button
                   className={`control-btn ${viewMode === 'props' ? 'active' : ''}`}

@@ -161,14 +161,14 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateTeamMap, search, sortCol, sortDir])
 
   if (loading) {
-    return <div className="loading">📊 Loading FIBA Core T-Rank Ratings…</div>
+    return <div className="loading">📊 Loading Blowrout Index Ratings…</div>
   }
 
   if (!payload || !rawTeams.length) {
     return (
       <div className="empty-state">
         <div className="icon">📊</div>
-        <p>FIBA Core T-Rank ratings not generated yet. Run <code>python scripts/build_fiba_trank.py</code>.</p>
+        <p>Blowrout Index ratings not generated yet. Run <code>python scripts/build_fiba_trank.py</code>.</p>
       </div>
     )
   }
@@ -209,7 +209,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     <div className="trank-wrapper">
       <div className="trank-header-card">
         <div className="trank-title-block">
-          <h2>📊 T-Rank Team Efficiency & Four Factors</h2>
+          <h2>📊 BLOWROUT INDEX — Team Efficiency & Four Factors</h2>
           <p>
             {filteredTeams.length} of {payload.total_teams} teams across {leagues.length} leagues
             {poolFilter === 'FIBA' && leagueFilter === 'all' && ' · Select a league for apples-to-apples intra-league comparison'}
@@ -276,7 +276,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
             className="filter-select"
             value={dateFilter}
             onChange={e => setDateFilter(e.target.value)}
-            title="Filter T-Rank teams to those playing on a specific date"
+            title="Filter teams to those playing on a specific date"
           >
             <option value="all">Date: All Teams</option>
             {availableDates.map(d => {
