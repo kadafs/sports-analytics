@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react'
-import { fetchFibaTrankRatings } from '../api'
+import { fetchFibaTrankRatings, fetchPredictions } from '../api'
 
 const DEFAULT_ASC_COLS = new Set(['rank', 'league_rank', 'adj_d', 'opp_ts_pct', 'tov_pct', 'vol', 'team_mae'])
 
@@ -19,13 +19,15 @@ function normTeam(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
-export default function FibaTrankDashboard({ todayPredictions = [], selectedDate = '' }) {
+export default function FibaTrankDashboard({ todayPredictions = [], selectedDate = '', availableDates = [] }) {
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
   const [leagueFilter, setLeagueFilter] = useState('all')
   const [tierFilter, setTierFilter] = useState('all')
   const [minGames, setMinGames] = useState(5)
-  const [todayOnly, setTodayOnly] = useState(false)
+  const [dateFilter, setDateFilter] = useState('all')
+  const [datePredsCache, setDatePredsCache] = useState({})
+  const [dateLoading, setDateLoading] = useState(false)
   const [search, setSearch] = useState('')
   const [sortCol, setSortCol] = useState('net_rtg')
   const [sortDir, setSortDir] = useState('desc')
@@ -55,13 +57,39 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     }
   }
 
+  useEffect(() => {
+    if (dateFilter === 'all') return
+    if (dateFilter === selectedDate && todayPredictions.length > 0) return
+    if (datePredsCache[dateFilter]) return
+    let alive = true
+    setDateLoading(true)
+    fetchPredictions(dateFilter, 'basketball')
+      .then(res => {
+        if (!alive) return
+        setDatePredsCache(prev => ({ ...prev, [dateFilter]: res?.predictions || [] }))
+        setDateLoading(false)
+      })
+      .catch(() => {
+        if (!alive) return
+        setDatePredsCache(prev => ({ ...prev, [dateFilter]: [] }))
+        setDateLoading(false)
+      })
+    return () => { alive = false }
+  }, [dateFilter, selectedDate, todayPredictions.length, datePredsCache])
+
+  const activeDatePreds = useMemo(() => {
+    if (dateFilter === 'all') return []
+    if (dateFilter === selectedDate && todayPredictions.length > 0) return todayPredictions
+    return datePredsCache[dateFilter] || []
+  }, [dateFilter, selectedDate, todayPredictions, datePredsCache])
+
   const leagues = payload?.leagues || []
   const rawTeams = payload?.teams || []
 
-  const todayTeamKeys = useMemo(() => {
+  const dateTeamKeys = useMemo(() => {
     const byLid = new Set()
     const byName = new Set()
-    for (const p of todayPredictions) {
+    for (const p of activeDatePreds) {
       const lid = p.league_id != null ? String(p.league_id) : ''
       for (const t of [p.home_team, p.away_team]) {
         const nt = normTeam(t)
@@ -71,15 +99,15 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       }
     }
     return { byLid, byName }
-  }, [todayPredictions])
+  }, [activeDatePreds])
 
   const filteredTeams = useMemo(() => {
     const q = search.trim().toLowerCase()
     const list = rawTeams.filter(t => {
-      if (todayOnly && todayPredictions.length > 0) {
+      if (dateFilter !== 'all' && !dateLoading) {
         const nt = normTeam(t.team)
         const lidKey = `${t.league_id}::${nt}`
-        if (!todayTeamKeys.byLid.has(lidKey) && !todayTeamKeys.byName.has(nt)) return false
+        if (!dateTeamKeys.byLid.has(lidKey) && !dateTeamKeys.byName.has(nt)) return false
       }
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
@@ -103,7 +131,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
     })
     return sorted
-  }, [rawTeams, leagueFilter, tierFilter, minGames, todayOnly, todayPredictions.length, todayTeamKeys, search, sortCol, sortDir])
+  }, [rawTeams, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateTeamKeys, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading FIBA Core T-Rank Ratings…</div>
@@ -184,14 +212,20 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
           <option value={10}>Min 10 Games</option>
         </select>
 
-        {todayPredictions.length > 0 && (
-          <button
-            className={`trank-tab ${todayOnly ? 'active' : ''}`}
-            onClick={() => setTodayOnly(v => !v)}
-            title={`Show only FIBA Core teams playing on ${selectedDate || 'today'}`}
+        {availableDates.length > 0 && (
+          <select
+            className="filter-select"
+            value={dateFilter}
+            onChange={e => setDateFilter(e.target.value)}
+            title="Filter T-Rank teams to those playing on a specific date"
           >
-            🏀 Today&apos;s Games Only
-          </button>
+            <option value="all">Date: All Teams</option>
+            {availableDates.map(d => (
+              <option key={d.date} value={d.date}>
+                {d.date}{d.date === selectedDate ? ' (Selected)' : ''}{d.graded ? ' ✓' : ''}
+              </option>
+            ))}
+          </select>
         )}
       </div>
 

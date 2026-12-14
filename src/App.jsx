@@ -1668,7 +1668,11 @@ export default function App() {
         )}
 
         {viewMode === 'trank' && sport === 'basketball' && (
-          <FibaTrankDashboard todayPredictions={data?.predictions || []} selectedDate={selectedDate} />
+          <FibaTrankDashboard
+            todayPredictions={data?.predictions || []}
+            selectedDate={selectedDate}
+            availableDates={dates}
+          />
         )}
 
         {!loading && !error && viewMode === 'matches' && groups.length > 0 && (
