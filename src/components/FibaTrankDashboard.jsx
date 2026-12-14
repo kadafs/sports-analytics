@@ -22,6 +22,8 @@ function normTeam(s) {
 export default function FibaTrankDashboard({ todayPredictions = [], selectedDate = '', availableDates = [] }) {
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [poolFilter, setPoolFilter] = useState('FIBA') // 'FIBA' | 'NCAA_D1' | 'NCAA_D2' | 'all'
+  const [genderFilter, setGenderFilter] = useState('all') // 'all' | 'men' | 'women'
   const [leagueFilter, setLeagueFilter] = useState('all')
   const [tierFilter, setTierFilter] = useState('all')
   const [minGames, setMinGames] = useState(5)
@@ -83,19 +85,29 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     return datePredsCache[dateFilter] || []
   }, [dateFilter, selectedDate, todayPredictions, datePredsCache])
 
-  const leagues = payload?.leagues || []
+  const allLeagues = payload?.leagues || []
+  const leagues = useMemo(() => {
+    return allLeagues.filter(l => {
+      if (poolFilter !== 'all' && l.pool && l.pool !== poolFilter) return false
+      if (genderFilter !== 'all' && l.gender && l.gender !== genderFilter) return false
+      return true
+    })
+  }, [allLeagues, poolFilter, genderFilter])
   const rawTeams = payload?.teams || []
 
   const dateTeamKeys = useMemo(() => {
     const byLid = new Set()
     const byName = new Set()
     for (const p of activeDatePreds) {
-      const lid = p.league_id != null ? String(p.league_id) : ''
+      const lidNum = Number(p.league_id)
+      const canonLid = (lidNum >= 11600 && lidNum <= 11699)
+        ? '116'
+        : ((lidNum >= 42300 && lidNum <= 42399) ? '423' : (p.league_id != null ? String(p.league_id) : ''))
       for (const t of [p.home_team, p.away_team]) {
         const nt = normTeam(t)
         if (!nt) continue
         byName.add(nt)
-        if (lid) byLid.add(`${lid}::${nt}`)
+        if (canonLid) byLid.add(`${canonLid}::${nt}`)
       }
     }
     return { byLid, byName }
@@ -104,6 +116,8 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   const filteredTeams = useMemo(() => {
     const q = search.trim().toLowerCase()
     const list = rawTeams.filter(t => {
+      if (poolFilter !== 'all' && t.pool && t.pool !== poolFilter) return false
+      if (genderFilter !== 'all' && t.gender && t.gender !== genderFilter) return false
       if (dateFilter !== 'all' && !dateLoading) {
         const nt = normTeam(t.team)
         const lidKey = `${t.league_id}::${nt}`
@@ -131,7 +145,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
     })
     return sorted
-  }, [rawTeams, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateTeamKeys, search, sortCol, sortDir])
+  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateTeamKeys, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading FIBA Core T-Rank Ratings…</div>
@@ -165,11 +179,18 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     <div className="trank-wrapper">
       <div className="trank-header-card">
         <div className="trank-title-block">
-          <h2>🌍 FIBA Core T-Rank Efficiency & Four Factors</h2>
+          <h2>📊 T-Rank Team Efficiency & Four Factors</h2>
           <p>
-            {filteredTeams.length} of {payload.total_teams} teams across {payload.total_leagues} FIBA Core (40m) leagues
-            {leagueFilter === 'all' && ' · Select a league for apples-to-apples intra-league comparison'}
+            {filteredTeams.length} of {payload.total_teams} teams across {leagues.length} leagues
+            {poolFilter === 'FIBA' && leagueFilter === 'all' && ' · Select a league for apples-to-apples intra-league comparison'}
           </p>
+        </div>
+
+        <div className="trank-tabs">
+          <button className={`trank-tab ${poolFilter === 'FIBA' ? 'active' : ''}`} onClick={() => { setPoolFilter('FIBA'); setLeagueFilter('all') }}>🌍 FIBA Core</button>
+          <button className={`trank-tab ${poolFilter === 'NCAA_D1' ? 'active' : ''}`} onClick={() => { setPoolFilter('NCAA_D1'); setLeagueFilter('all') }}>🏀 NCAA D1</button>
+          <button className={`trank-tab ${poolFilter === 'NCAA_D2' ? 'active' : ''}`} onClick={() => { setPoolFilter('NCAA_D2'); setLeagueFilter('all') }}>🎓 NCAA D2</button>
+          <button className={`trank-tab ${poolFilter === 'all' ? 'active' : ''}`} onClick={() => { setPoolFilter('all'); setLeagueFilter('all') }}>All Pools</button>
         </div>
 
         <div className="trank-tabs">
@@ -181,6 +202,12 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       </div>
 
       <div className="trank-filters">
+        <div className="gender-toggle" style={{ display: 'inline-flex', gap: 2 }}>
+          <button className={`trank-tab ${genderFilter === 'all' ? 'active' : ''}`} onClick={() => { setGenderFilter('all'); setLeagueFilter('all') }}>All</button>
+          <button className={`trank-tab ${genderFilter === 'men' ? 'active' : ''}`} onClick={() => { setGenderFilter('men'); setLeagueFilter('all') }}>♂ Men</button>
+          <button className={`trank-tab ${genderFilter === 'women' ? 'active' : ''}`} onClick={() => { setGenderFilter('women'); setLeagueFilter('all') }}>♀ Women</button>
+        </div>
+
         <input
           type="text"
           className="trank-search"
@@ -190,7 +217,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
         />
 
         <select className="filter-select" value={leagueFilter} onChange={e => setLeagueFilter(e.target.value)}>
-          <option value="all">All FIBA Core Leagues ({leagues.length})</option>
+          <option value="all">All Leagues ({leagues.length})</option>
           {leagues.map(l => (
             <option key={l.league_id} value={String(l.league_id)}>
               {l.name} ({l.team_count})
