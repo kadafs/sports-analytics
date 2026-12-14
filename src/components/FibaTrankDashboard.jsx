@@ -157,8 +157,8 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   const { filteredTeams, globalRankMap } = useMemo(() => {
     const q = search.trim().toLowerCase()
 
-    // Anchor global numbering on (pool, gender, minGames) sorted by Net Rating,
-    // unaffected by date, league, edge tier, search, Smart Over/Under, or column sorts.
+    // Compute global rank for the ACTIVE metric/sort across (pool, gender, minGames),
+    // unaffected by date, league, edge tier, or text search filters.
     const cohort = rawTeams
       .filter(t => {
         if (poolFilter !== 'all' && t.pool && t.pool !== poolFilter) return false
@@ -167,10 +167,15 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
         return true
       })
       .sort((a, b) => {
-        const an = a.net_rtg != null ? Number(a.net_rtg) : -999
-        const bn = b.net_rtg != null ? Number(b.net_rtg) : -999
-        if (bn !== an) return bn - an
-        return (b.win_pct || 0) - (a.win_pct || 0)
+        const av = a[sortCol]
+        const bv = b[sortCol]
+        if (av == null && bv == null) return 0
+        if (av == null) return 1
+        if (bv == null) return -1
+        if (typeof av === 'string' && typeof bv === 'string') {
+          return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
+        }
+        return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
       })
 
     const rankMap = new Map()
@@ -178,7 +183,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       rankMap.set(`${t.league_id}::${t.team}`, i + 1)
     })
 
-    const baseList = cohort.filter(t => {
+    const filtered = cohort.filter(t => {
       if (dateFilter !== 'all') {
         if (dateLoading) return false
         const map = dateMatchupMap.get(String(t.league_id))
@@ -199,26 +204,14 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       }
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
+      if (q) {
+        const hay = `${t.team || ''} ${t.league || ''} ${t.country || ''}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
       return true
     })
 
-    const sortedBase = [...baseList].sort((a, b) => {
-      const av = a[sortCol]
-      const bv = b[sortCol]
-      if (av == null && bv == null) return 0
-      if (av == null) return 1
-      if (bv == null) return -1
-      if (typeof av === 'string' && typeof bv === 'string') {
-        return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
-      }
-      return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
-    })
-
-    const searched = q
-      ? sortedBase.filter(t => `${t.team || ''} ${t.league || ''} ${t.country || ''}`.toLowerCase().includes(q))
-      : sortedBase
-
-    return { filteredTeams: searched, globalRankMap: rankMap }
+    return { filteredTeams: filtered, globalRankMap: rankMap }
   }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, search, sortCol, sortDir])
 
   if (loading) {
