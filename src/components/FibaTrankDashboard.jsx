@@ -95,22 +95,22 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   }, [allLeagues, poolFilter, genderFilter])
   const rawTeams = payload?.teams || []
 
-  const dateTeamKeys = useMemo(() => {
-    const byLid = new Set()
-    const byName = new Set()
+  const dateTeamMap = useMemo(() => {
+    const byLid = new Map() // canonLid -> Set(normTeam)
     for (const p of activeDatePreds) {
       const lidNum = Number(p.league_id)
       const canonLid = (lidNum >= 11600 && lidNum <= 11699)
         ? '116'
         : ((lidNum >= 42300 && lidNum <= 42399) ? '423' : (p.league_id != null ? String(p.league_id) : ''))
+      if (!canonLid) continue
+      if (!byLid.has(canonLid)) byLid.set(canonLid, new Set())
+      const set = byLid.get(canonLid)
       for (const t of [p.home_team, p.away_team]) {
         const nt = normTeam(t)
-        if (!nt) continue
-        byName.add(nt)
-        if (canonLid) byLid.add(`${canonLid}::${nt}`)
+        if (nt) set.add(nt)
       }
     }
-    return { byLid, byName }
+    return byLid
   }, [activeDatePreds])
 
   const filteredTeams = useMemo(() => {
@@ -118,10 +118,23 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     const list = rawTeams.filter(t => {
       if (poolFilter !== 'all' && t.pool && t.pool !== poolFilter) return false
       if (genderFilter !== 'all' && t.gender && t.gender !== genderFilter) return false
-      if (dateFilter !== 'all' && !dateLoading) {
+      if (dateFilter !== 'all') {
+        if (dateLoading) return false
+        const lidSet = dateTeamMap.get(String(t.league_id))
+        if (!lidSet) return false
         const nt = normTeam(t.team)
-        const lidKey = `${t.league_id}::${nt}`
-        if (!dateTeamKeys.byLid.has(lidKey) && !dateTeamKeys.byName.has(nt)) return false
+        if (!lidSet.has(nt)) {
+          let subMatch = false
+          if (nt.length >= 4) {
+            for (const pn of lidSet) {
+              if (pn.length >= 4 && (nt.includes(pn) || pn.includes(nt))) {
+                subMatch = true
+                break
+              }
+            }
+          }
+          if (!subMatch) return false
+        }
       }
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
@@ -145,7 +158,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
     })
     return sorted
-  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateTeamKeys, search, sortCol, sortDir])
+  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateTeamMap, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading FIBA Core T-Rank Ratings…</div>
@@ -266,15 +279,21 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
             title="Filter T-Rank teams to those playing on a specific date"
           >
             <option value="all">Date: All Teams</option>
-            {availableDates.map(d => (
-              <option key={d.date} value={d.date}>
-                {d.date}{d.date === selectedDate ? ' (Selected)' : ''}{d.graded ? ' ✓' : ''}
-              </option>
-            ))}
+            {availableDates.map(d => {
+              const cleanDate = String(d.date || '').replace(/_v2$/i, '')
+              return (
+                <option key={d.date} value={d.date}>
+                  {cleanDate}{d.date === selectedDate ? ' (Active)' : ''}{d.graded ? ' ✓' : ''}
+                </option>
+              )
+            })}
           </select>
         )}
       </div>
 
+      {dateLoading ? (
+        <div className="loading">📅 Loading teams for {String(dateFilter).replace(/_v2$/i, '')}…</div>
+      ) : (
       <div className="trank-table-scroll">
         <table className="trank-table">
           <thead>
@@ -394,6 +413,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
           </tbody>
         </table>
       </div>
+      )}
       {filteredTeams.length > 250 && (
         <div className="trank-footer-note">
           Showing top 250 of {filteredTeams.length} matching teams. Filter by league or search to narrow results.
