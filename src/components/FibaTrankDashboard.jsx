@@ -1,0 +1,273 @@
+import { useState, useEffect, useMemo } from 'react'
+import { fetchFibaTrankRatings } from '../api'
+
+const DEFAULT_ASC_COLS = new Set(['rank', 'league_rank', 'adj_d', 'opp_ts_pct', 'tov_pct', 'vol', 'team_mae'])
+
+function tierBadgeClass(tier) {
+  if (tier === 'TIER_S') return 'trank-tier-s'
+  if (tier === 'TIER_A') return 'trank-tier-a'
+  if (tier === 'TIER_B') return 'trank-tier-b'
+  return ''
+}
+
+function fmtNum(v, d = 1, suffix = '') {
+  if (v == null || Number.isNaN(Number(v))) return '—'
+  return `${Number(v).toFixed(d)}${suffix}`
+}
+
+export default function FibaTrankDashboard() {
+  const [payload, setPayload] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [leagueFilter, setLeagueFilter] = useState('all')
+  const [tierFilter, setTierFilter] = useState('all')
+  const [minGames, setMinGames] = useState(5)
+  const [search, setSearch] = useState('')
+  const [sortCol, setSortCol] = useState('net_rtg')
+  const [sortDir, setSortDir] = useState('desc')
+  const [tab, setTab] = useState('all') // 'all' | 'efficiency' | 'four_factors' | 'betting'
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    fetchFibaTrankRatings()
+      .then(data => {
+        if (!alive) return
+        setPayload(data)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (alive) setLoading(false)
+      })
+    return () => { alive = false }
+  }, [])
+
+  const handleSort = (col) => {
+    if (sortCol === col) {
+      setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'))
+    } else {
+      setSortCol(col)
+      setSortDir(DEFAULT_ASC_COLS.has(col) ? 'asc' : 'desc')
+    }
+  }
+
+  const leagues = payload?.leagues || []
+  const rawTeams = payload?.teams || []
+
+  const filteredTeams = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const list = rawTeams.filter(t => {
+      if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
+      if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
+      if (minGames > 0 && (t.games || 0) < minGames) return false
+      if (q) {
+        const hay = `${t.team || ''} ${t.league || ''} ${t.country || ''}`.toLowerCase()
+        if (!hay.includes(q)) return false
+      }
+      return true
+    })
+
+    const sorted = [...list].sort((a, b) => {
+      const av = a[sortCol]
+      const bv = b[sortCol]
+      if (av == null && bv == null) return 0
+      if (av == null) return 1
+      if (bv == null) return -1
+      if (typeof av === 'string' && typeof bv === 'string') {
+        return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av)
+      }
+      return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
+    })
+    return sorted
+  }, [rawTeams, leagueFilter, tierFilter, minGames, search, sortCol, sortDir])
+
+  if (loading) {
+    return <div className="loading">📊 Loading FIBA Core T-Rank Ratings…</div>
+  }
+
+  if (!payload || !rawTeams.length) {
+    return (
+      <div className="empty-state">
+        <div className="icon">📊</div>
+        <p>FIBA Core T-Rank ratings not generated yet. Run <code>python scripts/build_fiba_trank.py</code>.</p>
+      </div>
+    )
+  }
+
+  const Th = ({ col, label, title }) => (
+    <th
+      className={`trank-th ${sortCol === col ? 'sorted' : ''}`}
+      onClick={() => handleSort(col)}
+      title={title}
+    >
+      <span>{label}</span>
+      {sortCol === col && <span className="trank-arrow">{sortDir === 'asc' ? '▲' : '▼'}</span>}
+    </th>
+  )
+
+  const showEff = tab === 'all' || tab === 'efficiency'
+  const showFF = tab === 'all' || tab === 'four_factors'
+  const showBet = tab === 'all' || tab === 'betting'
+
+  return (
+    <div className="trank-wrapper">
+      <div className="trank-header-card">
+        <div className="trank-title-block">
+          <h2>🌍 FIBA Core T-Rank Efficiency & Four Factors</h2>
+          <p>
+            {filteredTeams.length} of {payload.total_teams} teams across {payload.total_leagues} FIBA Core (40m) leagues
+            {leagueFilter === 'all' && ' · Select a league for apples-to-apples intra-league comparison'}
+          </p>
+        </div>
+
+        <div className="trank-tabs">
+          <button className={`trank-tab ${tab === 'all' ? 'active' : ''}`} onClick={() => setTab('all')}>All Metrics</button>
+          <button className={`trank-tab ${tab === 'efficiency' ? 'active' : ''}`} onClick={() => setTab('efficiency')}>Efficiency</button>
+          <button className={`trank-tab ${tab === 'four_factors' ? 'active' : ''}`} onClick={() => setTab('four_factors')}>Four Factors</button>
+          <button className={`trank-tab ${tab === 'betting' ? 'active' : ''}`} onClick={() => setTab('betting')}>Betting & SDI</button>
+        </div>
+      </div>
+
+      <div className="trank-filters">
+        <input
+          type="text"
+          className="trank-search"
+          placeholder="Search team, country, or league..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+
+        <select className="filter-select" value={leagueFilter} onChange={e => setLeagueFilter(e.target.value)}>
+          <option value="all">All FIBA Core Leagues ({leagues.length})</option>
+          {leagues.map(l => (
+            <option key={l.league_id} value={String(l.league_id)}>
+              {l.name} ({l.team_count})
+            </option>
+          ))}
+        </select>
+
+        <select className="filter-select" value={tierFilter} onChange={e => setTierFilter(e.target.value)}>
+          <option value="all">Edge Tier: All</option>
+          <option value="TIER_S">⭐ TIER S Only</option>
+          <option value="TIER_A">🟢 TIER A Only</option>
+          <option value="TIER_B">🟡 TIER B Only</option>
+        </select>
+
+        <select className="filter-select" value={minGames} onChange={e => setMinGames(Number(e.target.value))}>
+          <option value={0}>Min Games: All</option>
+          <option value={5}>Min 5 Games</option>
+          <option value={8}>Min 8 Games</option>
+          <option value={10}>Min 10 Games</option>
+        </select>
+      </div>
+
+      <div className="trank-table-scroll">
+        <table className="trank-table">
+          <thead>
+            <tr>
+              <th className="trank-th">#</th>
+              <Th col="team" label="TEAM" title="Team Name & Competition" />
+              <Th col="win_pct" label="REC" title="Current Season Win-Loss & Win %" />
+              {showEff && (
+                <>
+                  <Th col="adj_o" label="ADJO" title="Adjusted Offensive Efficiency (pts / 100 poss)" />
+                  <Th col="adj_d" label="ADJD" title="Adjusted Defensive Efficiency (pts allowed / 100 poss)" />
+                  <Th col="net_rtg" label="NET" title="Net Efficiency Margin (AdjO - AdjD)" />
+                  <Th col="adj_t" label="ADJT" title="Adjusted Tempo (possessions per game)" />
+                  <Th col="sos" label="SOS" title="Strength of Schedule" />
+                  <Th col="vol" label="VOL" title="Scoring Volatility (Total Points Std Dev)" />
+                </>
+              )}
+              {showFF && (
+                <>
+                  <Th col="ts_pct" label="TS%" title="True Shooting % = PTS / (2 * (FGA + 0.44 * FTA))" />
+                  <Th col="opp_ts_pct" label="OPP TS%" title="Opponent True Shooting % Allowed" />
+                  <Th col="efg_pct" label="EFG%" title="Effective Field Goal %" />
+                  <Th col="tp_pct" label="3P%" title="3-Point Shooting %" />
+                  <Th col="orb_pct" label="ORB%" title="Offensive Rebound % = ORB / (ORB + Opp DRB)" />
+                  <Th col="tov_pct" label="TOV%" title="Turnover % per possession" />
+                </>
+              )}
+              {showBet && (
+                <>
+                  <Th col="buffer_floor_pct" label="BUF%" title="45-Day Rolling Buffer Floor Hit Rate (Actual >= Model - 5)" />
+                  <Th col="team_bias" label="±Δ BIAS" title="Mean Signed Delta (Actual - Model)" />
+                  <Th col="sdi_pct" label="SDI%" title="Star Dependency Index (Top-2 scorers share %)" />
+                  <Th col="creator_pct" label="CREATOR%" title="Top-1 Playmaker Offensive Share (Pts + 2.15*Ast)" />
+                </>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {filteredTeams.slice(0, 250).map((t, idx) => {
+              const displayRank = leagueFilter !== 'all' ? t.league_rank : idx + 1
+              const netColor = t.net_rtg >= 8 ? 'trank-pos-hi' : (t.net_rtg > 0 ? 'trank-pos' : (t.net_rtg <= -8 ? 'trank-neg-hi' : 'trank-neg'))
+              const sdiColor = t.sdi_risk === 'RED' ? '#ef4444' : (t.sdi_risk === 'AMBER' ? '#eab308' : '#22c55e')
+              const bufColor = t.buffer_floor_pct >= 65 ? '#22c55e' : (t.buffer_floor_pct >= 50 ? '#38bdf8' : undefined)
+
+              return (
+                <tr key={`${t.league_id}-${t.team}`} className="trank-row">
+                  <td className="trank-td trank-rk">{displayRank}</td>
+                  <td className="trank-td trank-team-cell">
+                    <div className="trank-team-name">{t.team}</div>
+                    <div className="trank-league-sub">
+                      {t.league_tier && t.league_tier !== 'MODEL_ONLY' && (
+                        <span className={`trank-tier-pill ${tierBadgeClass(t.league_tier)}`}>
+                          {t.league_tier.replace('TIER_', 'T')}
+                        </span>
+                      )}
+                      <span>{t.league}</span>
+                    </div>
+                  </td>
+                  <td className="trank-td trank-mono">
+                    {t.wins}-{t.losses} <span className="trank-subpct">({t.win_pct.toFixed(0)}%)</span>
+                  </td>
+                  {showEff && (
+                    <>
+                      <td className="trank-td trank-mono trank-bold">{fmtNum(t.adj_o)}</td>
+                      <td className="trank-td trank-mono">{fmtNum(t.adj_d)}</td>
+                      <td className={`trank-td trank-mono trank-bold ${netColor}`}>
+                        {t.net_rtg != null ? `${t.net_rtg > 0 ? '+' : ''}${t.net_rtg.toFixed(1)}` : '—'}
+                      </td>
+                      <td className="trank-td trank-mono">{fmtNum(t.adj_t)}</td>
+                      <td className="trank-td trank-mono">{t.sos != null ? `${t.sos > 0 ? '+' : ''}${t.sos.toFixed(1)}` : '—'}</td>
+                      <td className="trank-td trank-mono">{fmtNum(t.vol)}</td>
+                    </>
+                  )}
+                  {showFF && (
+                    <>
+                      <td className="trank-td trank-mono">{fmtNum(t.ts_pct, 1, '%')}</td>
+                      <td className="trank-td trank-mono">{fmtNum(t.opp_ts_pct, 1, '%')}</td>
+                      <td className="trank-td trank-mono">{fmtNum(t.efg_pct, 1, '%')}</td>
+                      <td className="trank-td trank-mono">{fmtNum(t.tp_pct, 1, '%')}</td>
+                      <td className="trank-td trank-mono">{fmtNum(t.orb_pct, 1, '%')}</td>
+                      <td className="trank-td trank-mono">{fmtNum(t.tov_pct, 1, '%')}</td>
+                    </>
+                  )}
+                  {showBet && (
+                    <>
+                      <td className="trank-td trank-mono trank-bold" style={bufColor ? { color: bufColor } : {}}>
+                        {fmtNum(t.buffer_floor_pct, 0, '%')}
+                      </td>
+                      <td className="trank-td trank-mono">
+                        {t.team_bias != null ? `${t.team_bias > 0 ? '+' : ''}${Number(t.team_bias).toFixed(1)}` : '—'}
+                      </td>
+                      <td className="trank-td trank-mono" style={t.sdi_pct != null ? { color: sdiColor } : {}}>
+                        {fmtNum(t.sdi_pct, 1, '%')}
+                      </td>
+                      <td className="trank-td trank-mono">{fmtNum(t.creator_pct, 1, '%')}</td>
+                    </>
+                  )}
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+      {filteredTeams.length > 250 && (
+        <div className="trank-footer-note">
+          Showing top 250 of {filteredTeams.length} matching teams. Filter by league or search to narrow results.
+        </div>
+      )}
+    </div>
+  )
+}

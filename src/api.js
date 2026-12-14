@@ -72,6 +72,14 @@ export async function fetchBasketballSignalStats() {
   return null
 }
 
+export async function fetchFibaTrankRatings() {
+  try {
+    const r = await fetch(`${DATA}/basketball/fiba_trank_ratings.json?t=${Date.now()}`)
+    if (r.ok) return r.json()
+  } catch (e) {}
+  return null
+}
+
 export async function fetchPlayerProps(date = 'latest') {
   try {
     // Strip _v2 or v2_ suffix from date (e.g. '2026-11-26_v2' -> '2026-11-26')

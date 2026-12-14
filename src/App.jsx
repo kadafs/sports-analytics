@@ -6,6 +6,7 @@ import LeagueGroup from './components/LeagueGroup'
 import TeamTracker from './components/TeamTracker'
 import LiveDashboard from './components/LiveDashboard'
 import PlayerPropsDashboard from './components/PlayerPropsDashboard'
+import FibaTrankDashboard from './components/FibaTrankDashboard'
 
 function isWomensLeague(league = '') {
   const l = league.toLowerCase()
@@ -1598,21 +1599,36 @@ export default function App() {
 
 
 
-            {/* Props, Live & Night Shift Toggles */}
+            {/* Props, T-Rank, Live & Night Shift Toggles */}
             {sport === 'basketball' && (
-              <button
-                className={`control-btn ${viewMode === 'props' ? 'active' : ''}`}
-                onClick={() => setViewMode(viewMode === 'props' ? 'matches' : 'props')}
-                style={{
-                  background: viewMode === 'props' ? '#7c3aed' : '',
-                  color: viewMode === 'props' ? '#fff' : '',
-                  fontWeight: 700,
-                  border: viewMode === 'props' ? '1px solid #a855f7' : ''
-                }}
-                title="NBA Player Props Quantitative Engine"
-              >
-                🎯 PLAYER PROPS
-              </button>
+              <>
+                <button
+                  className={`control-btn ${viewMode === 'trank' ? 'active' : ''}`}
+                  onClick={() => setViewMode(viewMode === 'trank' ? 'matches' : 'trank')}
+                  style={{
+                    background: viewMode === 'trank' ? '#0284c7' : '',
+                    color: viewMode === 'trank' ? '#fff' : '',
+                    fontWeight: 700,
+                    border: viewMode === 'trank' ? '1px solid #38bdf8' : ''
+                  }}
+                  title="FIBA Core T-Rank Team Efficiency & Four Factors"
+                >
+                  📊 T-RANK
+                </button>
+                <button
+                  className={`control-btn ${viewMode === 'props' ? 'active' : ''}`}
+                  onClick={() => setViewMode(viewMode === 'props' ? 'matches' : 'props')}
+                  style={{
+                    background: viewMode === 'props' ? '#7c3aed' : '',
+                    color: viewMode === 'props' ? '#fff' : '',
+                    fontWeight: 700,
+                    border: viewMode === 'props' ? '1px solid #a855f7' : ''
+                  }}
+                  title="NBA Player Props Quantitative Engine"
+                >
+                  🎯 PLAYER PROPS
+                </button>
+              </>
             )}
             <button
               className={`control-btn ${viewMode === 'live' ? 'active' : ''}`}
@@ -1649,6 +1665,10 @@ export default function App() {
 
         {viewMode === 'props' && (
           <PlayerPropsDashboard selectedDate={selectedDate} />
+        )}
+
+        {viewMode === 'trank' && sport === 'basketball' && (
+          <FibaTrankDashboard />
         )}
 
         {!loading && !error && viewMode === 'matches' && groups.length > 0 && (
