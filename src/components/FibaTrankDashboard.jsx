@@ -154,11 +154,31 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     return null
   }
 
-  const { filteredTeams, activeRankMap } = useMemo(() => {
+  const { filteredTeams, globalRankMap } = useMemo(() => {
     const q = search.trim().toLowerCase()
-    const baseList = rawTeams.filter(t => {
-      if (poolFilter !== 'all' && t.pool && t.pool !== poolFilter) return false
-      if (genderFilter !== 'all' && t.gender && t.gender !== genderFilter) return false
+
+    // Anchor global numbering on (pool, gender, minGames) sorted by Net Rating,
+    // unaffected by date, league, edge tier, search, Smart Over/Under, or column sorts.
+    const cohort = rawTeams
+      .filter(t => {
+        if (poolFilter !== 'all' && t.pool && t.pool !== poolFilter) return false
+        if (genderFilter !== 'all' && t.gender && t.gender !== genderFilter) return false
+        if (minGames > 0 && (t.games || 0) < minGames) return false
+        return true
+      })
+      .sort((a, b) => {
+        const an = a.net_rtg != null ? Number(a.net_rtg) : -999
+        const bn = b.net_rtg != null ? Number(b.net_rtg) : -999
+        if (bn !== an) return bn - an
+        return (b.win_pct || 0) - (a.win_pct || 0)
+      })
+
+    const rankMap = new Map()
+    cohort.forEach((t, i) => {
+      rankMap.set(`${t.league_id}::${t.team}`, i + 1)
+    })
+
+    const baseList = cohort.filter(t => {
       if (dateFilter !== 'all') {
         if (dateLoading) return false
         const map = dateMatchupMap.get(String(t.league_id))
@@ -179,7 +199,6 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       }
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
-      if (minGames > 0 && (t.games || 0) < minGames) return false
       return true
     })
 
@@ -195,16 +214,11 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
     })
 
-    const rankMap = new Map()
-    sortedBase.forEach((t, i) => {
-      rankMap.set(`${t.league_id}::${t.team}`, i + 1)
-    })
-
     const searched = q
       ? sortedBase.filter(t => `${t.team || ''} ${t.league || ''} ${t.country || ''}`.toLowerCase().includes(q))
       : sortedBase
 
-    return { filteredTeams: searched, activeRankMap: rankMap }
+    return { filteredTeams: searched, globalRankMap: rankMap }
   }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, search, sortCol, sortDir])
 
   if (loading) {
@@ -385,14 +399,14 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
             </tr>
           </thead>
           <tbody>
-            {filteredTeams.slice(0, 250).map((t, idx) => {
-              const displayRank = activeRankMap.get(`${t.league_id}::${t.team}`) ?? (idx + 1)
+            {filteredTeams.slice(0, 250).map((t) => {
+              const displayRank = globalRankMap.get(`${t.league_id}::${t.team}`) ?? t.rank
               const netColor = t.net_rtg >= 8 ? 'trank-pos-hi' : (t.net_rtg > 0 ? 'trank-pos' : (t.net_rtg <= -8 ? 'trank-neg-hi' : 'trank-neg'))
               const sdiColor = t.sdi_risk === 'RED' ? '#ef4444' : (t.sdi_risk === 'AMBER' ? '#eab308' : '#22c55e')
               const bufColor = t.buffer_floor_pct >= 65 ? '#22c55e' : (t.buffer_floor_pct >= 50 ? '#38bdf8' : undefined)
               const matchup = dateFilter !== 'all' ? getDateMatchup(t.league_id, t.team) : null
               const oppRank = matchup?.opp
-                ? (activeRankMap.get(`${matchup.opp.league_id}::${matchup.opp.team}`) ?? matchup.opp.league_rank)
+                ? (globalRankMap.get(`${matchup.opp.league_id}::${matchup.opp.team}`) ?? matchup.opp.rank)
                 : null
               const oppExtra = tab === 'smart_over' && matchup?.opp?.over_score != null
                 ? ` · OVR ${Number(matchup.opp.over_score).toFixed(1)}`
