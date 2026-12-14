@@ -39,26 +39,50 @@ function normalizeTeam(s) {
     .trim()
 }
 
-function isMatch(t1, t2) {
-  const n1 = normalizeTeam(t1)
-  const n2 = normalizeTeam(t2)
-  if (!n1 || !n2) return false
-  if (n1 === n2) return true
-  if (n1.includes(n2) || n2.includes(n1)) return true
-
+function standingScore(rowName, targetName) {
+  const n1 = normalizeTeam(rowName)
+  const n2 = normalizeTeam(targetName)
+  if (!n1 || !n2) return 0
+  if (n1 === n2) return 1000
+  if ((n1.includes(n2) || n2.includes(n1)) && Math.min(n1.length, n2.length) >= 4) {
+    return 500 + Math.min(n1.length, n2.length)
+  }
   const stopWords = new Set(['the', 'club', 'team', 'basket', 'basketball', 'bc', 'kc', 'kk', 'sk', 'fc'])
-  const words1 = n1.split(' ').filter(w => w.length >= 3 && !stopWords.has(w))
-  const words2 = n2.split(' ').filter(w => w.length >= 3 && !stopWords.has(w))
+  const w1 = n1.split(' ').filter(w => w.length >= 2 && !stopWords.has(w))
+  const w2 = n2.split(' ').filter(w => w.length >= 2 && !stopWords.has(w))
+  if (!w1.length || !w2.length) return 0
+  const s1 = new Set(w1)
+  const s2 = new Set(w2)
+  let shared = 0
+  for (const w of s1) {
+    if (s2.has(w)) shared++
+  }
+  if (shared === 0) return 0
+  const union = new Set([...s1, ...s2]).size
+  const jaccard = shared / union
+  return jaccard >= 0.45 ? Math.round(jaccard * 300) : 0
+}
 
-  for (const w1 of words1) {
-    for (const w2 of words2) {
-      if (w1 === w2) return true
-      if (w1.length >= 5 && w2.length >= 5) {
-        if (w1.startsWith(w2) || w2.startsWith(w1)) return true
+function resolveStandingsTargets(groups, homeTeam, awayTeam) {
+  let bestHome = null, bestHomeScore = 0
+  let bestAway = null, bestAwayScore = 0
+  for (const group of groups || []) {
+    for (const st of group) {
+      const name = st?.team?.name
+      if (!name) continue
+      const hs = standingScore(name, homeTeam)
+      if (hs > bestHomeScore) {
+        bestHomeScore = hs
+        bestHome = st
+      }
+      const as = standingScore(name, awayTeam)
+      if (as > bestAwayScore) {
+        bestAwayScore = as
+        bestAway = st
       }
     }
   }
-  return false
+  return { bestHome, bestAway }
 }
 
 const FINISHED_STATUSES = new Set([
@@ -1103,79 +1127,76 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
             {activeTab === 'standings' && (
               <div className="tab-standings" style={{ maxWidth: '600px', margin: '0 auto' }}>
                 {(() => {
-                  let hRank = '-'
-                  let aRank = '-'
-                  for (const group of resolvedStandings) {
-                    for (const st of group) {
-                      if (isMatch(st.team.name, home_team)) hRank = `#${st.position}`
-                      if (isMatch(st.team.name, away_team)) aRank = `#${st.position}`
-                    }
-                  }
+                  const { bestHome, bestAway } = resolveStandingsTargets(resolvedStandings, home_team, away_team)
+                  const hRank = bestHome ? `#${bestHome.position}` : '-'
+                  const aRank = bestAway ? `#${bestAway.position}` : '-'
                   return (
-                    <div className="standings-cards" style={{ marginBottom: 20 }}>
-                      <div className="s-card">
-                        <div className="s-rank">{hRank}</div>
-                        <div className="s-name">{home_team}</div>
+                    <>
+                      <div className="standings-cards" style={{ marginBottom: 20 }}>
+                        <div className="s-card">
+                          <div className="s-rank">{hRank}</div>
+                          <div className="s-name">{home_team}</div>
+                        </div>
+                        <div className="s-vs">VS</div>
+                        <div className="s-card">
+                          <div className="s-rank">{aRank}</div>
+                          <div className="s-name">{away_team}</div>
+                        </div>
                       </div>
-                      <div className="s-vs">VS</div>
-                      <div className="s-card">
-                        <div className="s-rank">{aRank}</div>
-                        <div className="s-name">{away_team}</div>
+
+                      <div className="standings-table-container">
+                        {resolvedStandings.length === 0 ? <div className="no-data">League offline standings not available.</div> : (
+                          resolvedStandings.map((group, gIdx) => (
+                            <div key={gIdx} className="standings-group">
+                              {group[0]?.group?.name && <div className="group-name">{group[0].group.name}</div>}
+                              <table className="standings-table">
+                                <thead>
+                                  <tr>
+                                    <th>#</th>
+                                    <th>Team</th>
+                                    <th style={{ textAlign: 'center' }}>P</th>
+                                    <th style={{ textAlign: 'center' }}>W</th>
+                                    <th style={{ textAlign: 'center' }}>L</th>
+                                    <th style={{ textAlign: 'center' }}>%</th>
+                                    <th style={{ textAlign: 'center' }}>Pts</th>
+                                    <th>Form</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {group.map((st, i) => {
+                                    const isTargetHome = bestHome === st
+                                    const isTargetAway = bestAway === st
+                                    return (
+                                      <tr key={i} className={isTargetHome || isTargetAway ? 'highlight' : ''}>
+                                        <td className="st-rank">{st.position}</td>
+                                        <td className="st-team">
+                                          {st.team.logo && <img src={st.team.logo} className="st-logo" alt="" style={{ width: 16, height: 16, marginRight: 6, verticalAlign: 'middle' }} />}
+                                          {st.team.name}
+                                        </td>
+                                        <td className="st-val">{st.games.played}</td>
+                                        <td className="st-val">{st.games.win.total}</td>
+                                        <td className="st-val">{st.games.lose.total}</td>
+                                        <td className="st-val">{st.games.win.percentage}</td>
+                                        <td className="st-val st-pts">{st.points.for}-{st.points.against}</td>
+                                        <td>
+                                          <div className="st-form" style={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
+                                            {(st.form || '').split('').map((f, fi) => (
+                                              <div key={fi} className={`st-f fm-res ${f}`}>{f}</div>
+                                            ))}
+                                          </div>
+                                        </td>
+                                      </tr>
+                                    )
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          ))
+                        )}
                       </div>
-                    </div>
+                    </>
                   )
                 })()}
-
-                <div className="standings-table-container">
-                  {resolvedStandings.length === 0 ? <div className="no-data">League offline standings not available.</div> : (
-                    resolvedStandings.map((group, gIdx) => (
-                      <div key={gIdx} className="standings-group">
-                        {group[0]?.group?.name && <div className="group-name">{group[0].group.name}</div>}
-                        <table className="standings-table">
-                          <thead>
-                            <tr>
-                              <th>#</th>
-                              <th>Team</th>
-                              <th style={{ textAlign: 'center' }}>P</th>
-                              <th style={{ textAlign: 'center' }}>W</th>
-                              <th style={{ textAlign: 'center' }}>L</th>
-                              <th style={{ textAlign: 'center' }}>%</th>
-                              <th style={{ textAlign: 'center' }}>Pts</th>
-                              <th>Form</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {group.map((st, i) => {
-                              const isTargetHome = isMatch(st.team.name, home_team)
-                              const isTargetAway = isMatch(st.team.name, away_team)
-                              return (
-                                <tr key={i} className={isTargetHome || isTargetAway ? 'highlight' : ''}>
-                                  <td className="st-rank">{st.position}</td>
-                                  <td className="st-team">
-                                    {st.team.logo && <img src={st.team.logo} className="st-logo" alt="" style={{ width: 16, height: 16, marginRight: 6, verticalAlign: 'middle' }} />}
-                                    {st.team.name}
-                                  </td>
-                                  <td className="st-val">{st.games.played}</td>
-                                  <td className="st-val">{st.games.win.total}</td>
-                                  <td className="st-val">{st.games.lose.total}</td>
-                                  <td className="st-val">{st.games.win.percentage}</td>
-                                  <td className="st-val st-pts">{st.points.for}-{st.points.against}</td>
-                                  <td>
-                                    <div className="st-form" style={{ display: 'flex', gap: 2, justifyContent: 'flex-end' }}>
-                                      {(st.form || '').split('').map((f, fi) => (
-                                        <div key={fi} className={`st-f fm-res ${f}`}>{f}</div>
-                                      ))}
-                                    </div>
-                                  </td>
-                                </tr>
-                              )
-                            })}
-                          </tbody>
-                        </table>
-                      </div>
-                    ))
-                  )}
-                </div>
               </div>
             )}
 
