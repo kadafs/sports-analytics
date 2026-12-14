@@ -162,6 +162,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
   const finalResult = topResult || primaryResult
   const periodScores = topPeriodScores || primaryPeriodScores
   const boxscore = topBoxscore || primaryBoxscore
+  const seasonBoxscore = match_center.season_boxscore || primary.season_boxscore || consolidatedGame?.season_boxscore || null
   const periodColumns = periodScores?.periods?.length
     ? [
         ...periodScores.periods,
@@ -715,7 +716,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
         <div className="match-detail-container bball-details">
           <div className="tab-nav">
             <button className={activeTab === 'stats' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('stats') }}>TEAM STATS</button>
-            {isGraded && (periodColumns.length > 0 || (boxscore?.home && boxscore?.away)) && (
+            {((isGraded && (periodColumns.length > 0 || (boxscore?.home && boxscore?.away))) || (seasonBoxscore?.home && seasonBoxscore?.away)) && (
               <button className={activeTab === 'boxscore' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('boxscore') }}>BOX SCORE</button>
             )}
             <button className={activeTab === 'h2h' ? 'active' : ''} onClick={(e) => { e.stopPropagation(); setActiveTab('h2h') }}>LAST 5 H2H</button>
@@ -922,9 +923,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </div>
             )}
 
-            {activeTab === 'boxscore' && isGraded && (
+            {activeTab === 'boxscore' && (
               <div className="tab-boxscore">
-                {periodColumns.length > 0 && (
+                {isGraded && periodColumns.length > 0 && (
                   <div className="period-box-score">
                     <div
                       className="pbs-grid"
@@ -951,25 +952,33 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                   </div>
                 )}
 
-                {boxscore?.home && boxscore?.away && (() => {
-                  const bh = boxscore.home
-                  const ba = boxscore.away
-                  const h2m = (bh.fgm != null && bh.tpm != null) ? bh.fgm - bh.tpm : null
-                  const h2a = (bh.fga != null && bh.tpa != null) ? bh.fga - bh.tpa : null
-                  const a2m = (ba.fgm != null && ba.tpm != null) ? ba.fgm - ba.tpm : null
-                  const a2a = (ba.fga != null && ba.tpa != null) ? ba.fga - ba.tpa : null
+                {(() => {
+                  const activeBox = (isGraded && boxscore?.home && boxscore?.away)
+                    ? boxscore
+                    : ((seasonBoxscore?.home && seasonBoxscore?.away) ? seasonBoxscore : null)
+                  if (!activeBox) return null
+                  const isMatchStats = activeBox === boxscore
+                  const bh = activeBox.home
+                  const ba = activeBox.away
+                  const fmtCnt = (v) => (v == null ? null : (Number.isInteger(v) ? v : Number(v).toFixed(1)))
+                  const h2m = (bh.fgm != null && bh.tpm != null) ? Math.max(0, bh.fgm - bh.tpm) : null
+                  const h2a = (bh.fga != null && bh.tpa != null) ? Math.max(0, bh.fga - bh.tpa) : null
+                  const a2m = (ba.fgm != null && ba.tpm != null) ? Math.max(0, ba.fgm - ba.tpm) : null
+                  const a2a = (ba.fga != null && ba.tpa != null) ? Math.max(0, ba.fga - ba.tpa) : null
                   const h2p = (h2m != null && h2a > 0) ? (h2m / h2a) * 100 : null
                   const a2p = (a2m != null && a2a > 0) ? (a2m / a2a) * 100 : null
 
                   return (
                     <div className="bs-stats-card">
-                      <div className="bs-section-label">STATISTICS</div>
+                      <div className="bs-section-label">
+                        {isMatchStats ? 'STATISTICS' : `SEASON AVERAGES (${bh.games ?? '—'}G vs ${ba.games ?? '—'}G)`}
+                      </div>
 
                       {bh.fg_pct != null && ba.fg_pct != null && (
                         <div className="bs-donut-row">
-                          <ShootingDonut pct={bh.fg_pct} made={bh.fgm} att={bh.fga} color="#84cc16" />
+                          <ShootingDonut pct={bh.fg_pct} made={fmtCnt(bh.fgm)} att={fmtCnt(bh.fga)} color="#84cc16" />
                           <div className="bs-donut-center">FIELD GOALS</div>
-                          <ShootingDonut pct={ba.fg_pct} made={ba.fgm} att={ba.fga} color="#ef4444" />
+                          <ShootingDonut pct={ba.fg_pct} made={fmtCnt(ba.fgm)} att={fmtCnt(ba.fga)} color="#ef4444" />
                         </div>
                       )}
 
@@ -979,8 +988,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                             label="3 POINTS"
                             homeLabel={`${bh.tp_pct.toFixed(1)}%`}
                             awayLabel={`${ba.tp_pct.toFixed(1)}%`}
-                            homeSub={`${bh.tpm}/${bh.tpa}`}
-                            awaySub={`${ba.tpm}/${ba.tpa}`}
+                            homeSub={`${fmtCnt(bh.tpm)}/${fmtCnt(bh.tpa)}`}
+                            awaySub={`${fmtCnt(ba.tpm)}/${fmtCnt(ba.tpa)}`}
                             homeRatio={bh.tp_pct / 100}
                             awayRatio={ba.tp_pct / 100}
                           />
@@ -990,8 +999,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                             label="2 POINTS"
                             homeLabel={`${h2p.toFixed(1)}%`}
                             awayLabel={`${a2p.toFixed(1)}%`}
-                            homeSub={`${h2m}/${h2a}`}
-                            awaySub={`${a2m}/${a2a}`}
+                            homeSub={`${fmtCnt(h2m)}/${fmtCnt(h2a)}`}
+                            awaySub={`${fmtCnt(a2m)}/${fmtCnt(a2a)}`}
                             homeRatio={h2p / 100}
                             awayRatio={a2p / 100}
                           />
@@ -1001,8 +1010,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                             label="FREE THROWS"
                             homeLabel={`${bh.ft_pct.toFixed(1)}%`}
                             awayLabel={`${ba.ft_pct.toFixed(1)}%`}
-                            homeSub={`${bh.ftm}/${bh.fta}`}
-                            awaySub={`${ba.ftm}/${ba.fta}`}
+                            homeSub={`${fmtCnt(bh.ftm)}/${fmtCnt(bh.fta)}`}
+                            awaySub={`${fmtCnt(ba.ftm)}/${fmtCnt(ba.fta)}`}
                             homeRatio={bh.ft_pct / 100}
                             awayRatio={ba.ft_pct / 100}
                           />
@@ -1013,10 +1022,10 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                         {bh.reb != null && ba.reb != null && (
                           <SplitBarRow
                             label="REBOUNDS"
-                            homeLabel={bh.reb}
-                            awayLabel={ba.reb}
-                            homeSub={bh.orb != null ? `${bh.orb} OFF` : null}
-                            awaySub={ba.orb != null ? `${ba.orb} OFF` : null}
+                            homeLabel={fmtCnt(bh.reb)}
+                            awayLabel={fmtCnt(ba.reb)}
+                            homeSub={bh.orb != null ? `${fmtCnt(bh.orb)} OFF` : null}
+                            awaySub={ba.orb != null ? `${fmtCnt(ba.orb)} OFF` : null}
                             homeRatio={bh.reb / Math.max(1, bh.reb + ba.reb)}
                             awayRatio={ba.reb / Math.max(1, bh.reb + ba.reb)}
                           />
@@ -1024,8 +1033,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                         {bh.ast != null && ba.ast != null && (
                           <SplitBarRow
                             label="ASSISTS"
-                            homeLabel={bh.ast}
-                            awayLabel={ba.ast}
+                            homeLabel={fmtCnt(bh.ast)}
+                            awayLabel={fmtCnt(ba.ast)}
                             homeRatio={bh.ast / Math.max(1, bh.ast + ba.ast)}
                             awayRatio={ba.ast / Math.max(1, bh.ast + ba.ast)}
                           />
@@ -1033,8 +1042,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                         {bh.tov != null && ba.tov != null && (
                           <SplitBarRow
                             label="TURNOVERS"
-                            homeLabel={bh.tov}
-                            awayLabel={ba.tov}
+                            homeLabel={fmtCnt(bh.tov)}
+                            awayLabel={fmtCnt(ba.tov)}
                             homeRatio={bh.tov / Math.max(1, bh.tov + ba.tov)}
                             awayRatio={ba.tov / Math.max(1, bh.tov + ba.tov)}
                           />
@@ -1042,8 +1051,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                         {bh.stl != null && ba.stl != null && (
                           <SplitBarRow
                             label="STEALS"
-                            homeLabel={bh.stl}
-                            awayLabel={ba.stl}
+                            homeLabel={fmtCnt(bh.stl)}
+                            awayLabel={fmtCnt(ba.stl)}
                             homeRatio={bh.stl / Math.max(1, bh.stl + ba.stl)}
                             awayRatio={ba.stl / Math.max(1, bh.stl + ba.stl)}
                           />
@@ -1051,8 +1060,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                         {bh.blk != null && ba.blk != null && (
                           <SplitBarRow
                             label="BLOCKS"
-                            homeLabel={bh.blk}
-                            awayLabel={ba.blk}
+                            homeLabel={fmtCnt(bh.blk)}
+                            awayLabel={fmtCnt(ba.blk)}
                             homeRatio={bh.blk / Math.max(1, bh.blk + ba.blk)}
                             awayRatio={ba.blk / Math.max(1, bh.blk + ba.blk)}
                           />
