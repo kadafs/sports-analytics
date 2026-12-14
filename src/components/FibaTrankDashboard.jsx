@@ -171,9 +171,26 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     </th>
   )
 
-  const showEff = tab === 'all' || tab === 'efficiency'
-  const showFF = tab === 'all' || tab === 'four_factors'
+  const showEff = tab === 'all' || tab === 'efficiency' || tab === 'smart_over' || tab === 'smart_under'
+  const showFF = tab === 'all' || tab === 'four_factors' || tab === 'smart_over' || tab === 'smart_under'
   const showBet = tab === 'all' || tab === 'betting'
+  const showOU = tab === 'all' || tab === 'smart_over' || tab === 'smart_under'
+
+  const selectTab = (nextTab) => {
+    setTab(nextTab)
+    if (nextTab === 'smart_over') {
+      setSortCol('over_score')
+      setSortDir('desc')
+    } else if (nextTab === 'smart_under') {
+      setSortCol('under_score')
+      setSortDir('desc')
+    } else if (nextTab === 'efficiency' || nextTab === 'all') {
+      if (sortCol === 'over_score' || sortCol === 'under_score') {
+        setSortCol('net_rtg')
+        setSortDir('desc')
+      }
+    }
+  }
 
   return (
     <div className="trank-wrapper">
@@ -194,10 +211,12 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
         </div>
 
         <div className="trank-tabs">
-          <button className={`trank-tab ${tab === 'all' ? 'active' : ''}`} onClick={() => setTab('all')}>All Metrics</button>
-          <button className={`trank-tab ${tab === 'efficiency' ? 'active' : ''}`} onClick={() => setTab('efficiency')}>Efficiency</button>
-          <button className={`trank-tab ${tab === 'four_factors' ? 'active' : ''}`} onClick={() => setTab('four_factors')}>Four Factors</button>
-          <button className={`trank-tab ${tab === 'betting' ? 'active' : ''}`} onClick={() => setTab('betting')}>Betting & SDI</button>
+          <button className={`trank-tab ${tab === 'all' ? 'active' : ''}`} onClick={() => selectTab('all')}>All Metrics</button>
+          <button className={`trank-tab ${tab === 'smart_over' ? 'active' : ''}`} onClick={() => selectTab('smart_over')}>📈 Smart Over</button>
+          <button className={`trank-tab ${tab === 'smart_under' ? 'active' : ''}`} onClick={() => selectTab('smart_under')}>📉 Smart Under</button>
+          <button className={`trank-tab ${tab === 'efficiency' ? 'active' : ''}`} onClick={() => selectTab('efficiency')}>Efficiency</button>
+          <button className={`trank-tab ${tab === 'four_factors' ? 'active' : ''}`} onClick={() => selectTab('four_factors')}>Four Factors</button>
+          <button className={`trank-tab ${tab === 'betting' ? 'active' : ''}`} onClick={() => selectTab('betting')}>Betting & SDI</button>
         </div>
       </div>
 
@@ -263,6 +282,12 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               <th className="trank-th">#</th>
               <Th col="team" label="TEAM" title="Team Name & Competition" />
               <Th col="win_pct" label="REC" title="Current Season Win-Loss & Win %" />
+              {showOU && (
+                <>
+                  <Th col="over_score" label="OVR IDX" title="Smart Over Index (0-100): Weighted by backtest OVER drivers (30% AdjD + 25% AdjO + 18% TS% + 15% Tempo + 12% 3P%/OppTS)" />
+                  <Th col="under_score" label="UND IDX" title="Smart Under Index (0-100): Weighted by backtest UNDER drivers (30% Low AdjD + 22% Low AdjO + 15% Slow Tempo + 12% Low TS% + 21% TOV/3P Rate/OppTS)" />
+                </>
+              )}
               {showEff && (
                 <>
                   <Th col="adj_o" label="ADJO" title="Adjusted Offensive Efficiency (pts / 100 poss)" />
@@ -317,6 +342,16 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                   <td className="trank-td trank-mono">
                     {t.wins}-{t.losses} <span className="trank-subpct">({t.win_pct.toFixed(0)}%)</span>
                   </td>
+                  {showOU && (
+                    <>
+                      <td className="trank-td trank-mono trank-bold" style={t.over_score >= 75 ? { color: '#22c55e' } : (t.over_score >= 60 ? { color: '#86efac' } : {})}>
+                        {fmtNum(t.over_score)}
+                      </td>
+                      <td className="trank-td trank-mono trank-bold" style={t.under_score >= 75 ? { color: '#38bdf8' } : (t.under_score >= 60 ? { color: '#7dd3fc' } : {})}>
+                        {fmtNum(t.under_score)}
+                      </td>
+                    </>
+                  )}
                   {showEff && (
                     <>
                       <td className="trank-td trank-mono trank-bold">{fmtNum(t.adj_o)}</td>
