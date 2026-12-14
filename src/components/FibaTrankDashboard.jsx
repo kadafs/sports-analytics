@@ -15,12 +15,17 @@ function fmtNum(v, d = 1, suffix = '') {
   return `${Number(v).toFixed(d)}${suffix}`
 }
 
-export default function FibaTrankDashboard() {
+function normTeam(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
+
+export default function FibaTrankDashboard({ todayPredictions = [], selectedDate = '' }) {
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
   const [leagueFilter, setLeagueFilter] = useState('all')
   const [tierFilter, setTierFilter] = useState('all')
   const [minGames, setMinGames] = useState(5)
+  const [todayOnly, setTodayOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [sortCol, setSortCol] = useState('net_rtg')
   const [sortDir, setSortDir] = useState('desc')
@@ -53,9 +58,29 @@ export default function FibaTrankDashboard() {
   const leagues = payload?.leagues || []
   const rawTeams = payload?.teams || []
 
+  const todayTeamKeys = useMemo(() => {
+    const byLid = new Set()
+    const byName = new Set()
+    for (const p of todayPredictions) {
+      const lid = p.league_id != null ? String(p.league_id) : ''
+      for (const t of [p.home_team, p.away_team]) {
+        const nt = normTeam(t)
+        if (!nt) continue
+        byName.add(nt)
+        if (lid) byLid.add(`${lid}::${nt}`)
+      }
+    }
+    return { byLid, byName }
+  }, [todayPredictions])
+
   const filteredTeams = useMemo(() => {
     const q = search.trim().toLowerCase()
     const list = rawTeams.filter(t => {
+      if (todayOnly && todayPredictions.length > 0) {
+        const nt = normTeam(t.team)
+        const lidKey = `${t.league_id}::${nt}`
+        if (!todayTeamKeys.byLid.has(lidKey) && !todayTeamKeys.byName.has(nt)) return false
+      }
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
       if (minGames > 0 && (t.games || 0) < minGames) return false
@@ -78,7 +103,7 @@ export default function FibaTrankDashboard() {
       return sortDir === 'asc' ? Number(av) - Number(bv) : Number(bv) - Number(av)
     })
     return sorted
-  }, [rawTeams, leagueFilter, tierFilter, minGames, search, sortCol, sortDir])
+  }, [rawTeams, leagueFilter, tierFilter, minGames, todayOnly, todayPredictions.length, todayTeamKeys, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading FIBA Core T-Rank Ratings…</div>
@@ -158,6 +183,16 @@ export default function FibaTrankDashboard() {
           <option value={8}>Min 8 Games</option>
           <option value={10}>Min 10 Games</option>
         </select>
+
+        {todayPredictions.length > 0 && (
+          <button
+            className={`trank-tab ${todayOnly ? 'active' : ''}`}
+            onClick={() => setTodayOnly(v => !v)}
+            title={`Show only FIBA Core teams playing on ${selectedDate || 'today'}`}
+          >
+            🏀 Today&apos;s Games Only
+          </button>
+        )}
       </div>
 
       <div className="trank-table-scroll">
