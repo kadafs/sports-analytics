@@ -307,8 +307,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
 
   const { statsH = {}, statsA = {}, h2h = [], recentH = [], recentA = [], full_standings = [] } = match_center
   const resolvedStandings = (full_standings && full_standings.length > 0) ? full_standings : leagueStandings
-  const bIdxH = lookupBIndexTeam(bIndexMap, league_id, home_team)
-  const bIdxA = lookupBIndexTeam(bIndexMap, league_id, away_team)
+  const resolvedLeagueId = consolidatedGame.league_id ?? primary.league_id
+  const bIdxH = lookupBIndexTeam(bIndexMap, resolvedLeagueId, home_team)
+  const bIdxA = lookupBIndexTeam(bIndexMap, resolvedLeagueId, away_team)
   const ovrLowTovInfo = evalOvrLowTov(bIdxH, bIdxA)
   const bothOvr70Info = evalBothOvr70(bIdxH, bIdxA)
   const sdiH = match_center.sdiH || primary.sdiH || consolidatedGame?.sdiH || null
