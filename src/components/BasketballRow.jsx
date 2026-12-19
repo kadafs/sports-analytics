@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { computeBufferHitRateRating, getSmartEdgeInfo } from '../App'
 import { fetchBasketballSignalStats } from '../api'
-import { lookupBIndexTeam, evalOvrLowTov } from '../utils'
 
 // Module-level shared cache so only one network call happens across all rendered rows
 let _cachedSignalStats = null
@@ -307,10 +306,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
 
   const { statsH = {}, statsA = {}, h2h = [], recentH = [], recentA = [], full_standings = [] } = match_center
   const resolvedStandings = (full_standings && full_standings.length > 0) ? full_standings : leagueStandings
-  const resolvedLeagueId = consolidatedGame.league_id ?? primary.league_id
-  const bIdxH = lookupBIndexTeam(bIndexMap, resolvedLeagueId, home_team)
-  const bIdxA = lookupBIndexTeam(bIndexMap, resolvedLeagueId, away_team)
-  const ovrLowTovInfo = evalOvrLowTov(bIdxH, bIdxA)
   const sdiH = match_center.sdiH || primary.sdiH || consolidatedGame?.sdiH || null
   const sdiA = match_center.sdiA || primary.sdiA || consolidatedGame?.sdiA || null
 
@@ -698,24 +693,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 title={`High Altitude Venue (${altitudeFt ? `${altitudeFt.toLocaleString()} ft` : '≥4,000 ft'}): Empirical audit shows extreme scoring volatility (+4.6 pts avg) & market mispricing. ${isAltitudeAvoid ? 'Model Unders and high-total Overs have negative ROI. Default policy: PASS / AVOID.' : 'Market total ≤ 145.5 qualifies for model OVER.'}`}
               >
                 {isAltitudeAvoid ? '🏔️ [AVOID - ALTITUDE]' : '🏔️ [ALTITUDE - OVER]'}
-              </span>
-            )}
-            {ovrLowTovInfo?.match && (
-              <span
-                style={{
-                  fontSize: '9.5px',
-                  lineHeight: 1,
-                  fontWeight: 800,
-                  background: 'rgba(16, 185, 129, 0.18)',
-                  color: '#34d399',
-                  border: '1px solid rgba(16, 185, 129, 0.45)',
-                  borderRadius: '3px',
-                  padding: '1px 4px',
-                  cursor: 'help'
-                }}
-                title={`B-INDEX Over Sniper: Both OVR IDX >= 60 (${ovrLowTovInfo.homeOvr.toFixed(1)} / ${ovrLowTovInfo.awayOvr.toFixed(1)}) & Avg TOV% <= 14.3% (${ovrLowTovInfo.avgTov.toFixed(1)}%)`}
-              >
-                💎 OVR60+LowTOV
               </span>
             )}
 
