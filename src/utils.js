@@ -74,3 +74,18 @@ export function evalBothOvr70(th, ta) {
     awayOvr,
   }
 }
+
+export function evalLowTovOnly(th, ta) {
+  if (!th || !ta) return null
+  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
+  if (th.tov_pct == null || ta.tov_pct == null) return null
+  const homeTov = Number(th.tov_pct)
+  const awayTov = Number(ta.tov_pct)
+  const avgTov = (homeTov + awayTov) / 2
+  return {
+    match: avgTov <= 14.3,
+    avgTov,
+    homeTov,
+    awayTov,
+  }
+}

@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { fetchFibaTrankRatings, fetchPredictions } from '../api'
-import { evalOvrLowTov, evalBothOvr70 } from '../utils'
+import { evalOvrLowTov, evalBothOvr70, evalLowTovOnly } from '../utils'
 
 const DEFAULT_ASC_COLS = new Set(['rank', 'league_rank', 'adj_d', 'opp_ts_pct', 'tov_pct', 'vol', 'team_mae'])
 
@@ -33,6 +33,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   const [dateLoading, setDateLoading] = useState(false)
   const [ovrLowTovOnly, setOvrLowTovOnly] = useState(false)
   const [bothOvr70Only, setBothOvr70Only] = useState(false)
+  const [lowTovOnly, setLowTovOnly] = useState(false)
   const [search, setSearch] = useState('')
   const [sortCol, setSortCol] = useState('net_rtg')
   const [sortDir, setSortDir] = useState('desc')
@@ -225,6 +226,15 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
           if ((t.games || 0) < 5 || t.over_score == null || t.over_score <= 70) return false
         }
       }
+      if (lowTovOnly) {
+        if (dateFilter !== 'all') {
+          const m = getDateMatchup(t.league_id, t.team)
+          const check = evalLowTovOnly(t, m?.opp)
+          if (!check?.match) return false
+        } else {
+          if ((t.games || 0) < 5 || t.tov_pct == null || t.tov_pct > 14.3) return false
+        }
+      }
       if (q) {
         const hay = `${t.team || ''} ${t.league || ''} ${t.country || ''}`.toLowerCase()
         if (!hay.includes(q)) return false
@@ -233,7 +243,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     })
 
     return { filteredTeams: filtered, globalRankMap: rankMap }
-  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, ovrLowTovOnly, bothOvr70Only, search, sortCol, sortDir])
+  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, ovrLowTovOnly, bothOvr70Only, lowTovOnly, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading Blowrout Index Ratings…</div>
@@ -385,6 +395,17 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
             : 'Show only teams with OVR IDX > 70'}
         >
           🚀 Both OVR &gt; 70
+        </button>
+
+        <button
+          className={`trank-tab ${lowTovOnly ? 'active' : ''}`}
+          onClick={() => setLowTovOnly(v => !v)}
+          style={lowTovOnly ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' } : {}}
+          title={dateFilter !== 'all'
+            ? 'Show only date matchups where avg TOV% <= 14.3% (min 5 games)'
+            : 'Show only teams with TOV% <= 14.3% (min 5 games)'}
+        >
+          ⚡ Low TOV (&le;14.3%)
         </button>
       </div>
 
