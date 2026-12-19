@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { computeBufferHitRateRating, getSmartEdgeInfo } from '../App'
 import { fetchBasketballSignalStats } from '../api'
-import { lookupBIndexTeam, evalOvrLowTov, evalBothOvr70 } from '../utils'
+import { lookupBIndexTeam, evalOvrLowTov } from '../utils'
 
 // Module-level shared cache so only one network call happens across all rendered rows
 let _cachedSignalStats = null
@@ -311,7 +311,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
   const bIdxH = lookupBIndexTeam(bIndexMap, resolvedLeagueId, home_team)
   const bIdxA = lookupBIndexTeam(bIndexMap, resolvedLeagueId, away_team)
   const ovrLowTovInfo = evalOvrLowTov(bIdxH, bIdxA)
-  const bothOvr70Info = evalBothOvr70(bIdxH, bIdxA)
   const sdiH = match_center.sdiH || primary.sdiH || consolidatedGame?.sdiH || null
   const sdiA = match_center.sdiA || primary.sdiA || consolidatedGame?.sdiA || null
 
@@ -717,24 +716,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 title={`B-INDEX Over Sniper: Both OVR IDX >= 60 (${ovrLowTovInfo.homeOvr.toFixed(1)} / ${ovrLowTovInfo.awayOvr.toFixed(1)}) & Avg TOV% <= 14.3% (${ovrLowTovInfo.avgTov.toFixed(1)}%)`}
               >
                 💎 OVR60+LowTOV
-              </span>
-            )}
-            {bothOvr70Info?.match && (
-              <span
-                style={{
-                  fontSize: '9.5px',
-                  lineHeight: 1,
-                  fontWeight: 800,
-                  background: 'rgba(34, 197, 94, 0.18)',
-                  color: '#4ade80',
-                  border: '1px solid rgba(34, 197, 94, 0.45)',
-                  borderRadius: '3px',
-                  padding: '1px 4px',
-                  cursor: 'help'
-                }}
-                title={`B-INDEX Dual Shootout: Both teams OVR IDX > 70 (${bothOvr70Info.homeOvr.toFixed(1)} / ${bothOvr70Info.awayOvr.toFixed(1)})`}
-              >
-                🚀 OVR 70+
               </span>
             )}
 
