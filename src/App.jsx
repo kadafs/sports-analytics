@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
-import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard } from './api'
+import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings } from './api'
+import { buildBIndexMap, lookupBIndexTeam, evalOvrLowTov } from './utils'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -568,7 +569,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all') {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOvrLowTov = false, bIndexMap = null) {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -839,6 +840,13 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     if (sport === 'basketball' && filterShootout) {
       if (!p.is_shootout) return false
     }
+    // B-INDEX OVR >= 60 + Avg TOV% <= 14.3% Filter (Basketball only)
+    if (sport === 'basketball' && filterOvrLowTov) {
+      const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
+      const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
+      const check = evalOvrLowTov(th, ta)
+      if (!check?.match) return false
+    }
     // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
     if (sport === 'basketball') {
       const sdiH = p.sdiH || p.match_center?.sdiH || null
@@ -988,6 +996,8 @@ export default function App() {
   const [smartEdgeFilter, setSmartEdgeFilter] = useState(false) // 🎯 Smart Edge filter
   const [filterClash, setFilterClash] = useState(false) // ⚡ Clash Under filter
   const [filterShootout, setFilterShootout] = useState(false) // 🔥 Shootout Over filter
+  const [filterOvrLowTov, setFilterOvrLowTov] = useState(false) // 🎯 Both OVR>=60 + Avg TOV%<=14.3%
+  const [bIndexTeams, setBIndexTeams] = useState([])
   const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
   const [filterVolatility, setFilterVolatility] = useState('all') // 🎯 Team scoring volatility shading filter
@@ -1119,6 +1129,12 @@ export default function App() {
       .then(d => { if (isActive) setTeamLeaderboard(d) })
       .catch(e => console.warn(`Could not fetch ${sport} team leaderboard:`, e))
 
+    if (sport === 'basketball') {
+      fetchFibaTrankRatings()
+        .then(d => { if (isActive && d?.teams) setBIndexTeams(d.teams) })
+        .catch(() => {})
+    }
+
     return () => { isActive = false }
   }, [sport])
 
@@ -1147,11 +1163,13 @@ export default function App() {
     return ['all', ...list]
   }, [data])
 
+  const bIndexMap = useMemo(() => buildBIndexMap(bIndexTeams), [bIndexTeams])
+
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOvrLowTov, bIndexMap
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOvrLowTov, bIndexMap])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1210,6 +1228,7 @@ export default function App() {
           setSmartEdgeFilter(false);
           setFilterClash(false);
           setFilterShootout(false);
+          setFilterOvrLowTov(false);
           setFilterDragDown(false);
           setFilterNormalEdge('all');
           setFilterVolatility('all');
@@ -1572,6 +1591,24 @@ export default function App() {
                 {filterShootout ? '🔥 Shootout Over: ON' : '🔥 Shootout Signals'}
               </button>
 
+              <button
+                onClick={() => setFilterOvrLowTov(!filterOvrLowTov)}
+                style={{
+                  padding: '4px 10px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  borderRadius: 6,
+                  border: `1px solid ${filterOvrLowTov ? '#10b981' : '#e2e8f0'}`,
+                  cursor: 'pointer',
+                  background: filterOvrLowTov ? '#d1fae5' : '#f8fafc',
+                  color: filterOvrLowTov ? '#065f46' : '#64748b',
+                  transition: 'all 0.15s'
+                }}
+                title="B-INDEX Over Sniper: Both teams OVR IDX >= 60 AND matchup avg TOV% <= 14.3% (65.2% OOS / 63.0% Full Season)"
+              >
+                {filterOvrLowTov ? '💎 OVR60 + Low TOV: ON' : '💎 OVR60 + Low TOV'}
+              </button>
+
             </div>
           )}
 
@@ -1679,7 +1716,7 @@ export default function App() {
           <div className="predictions-table">
             {groups.map(g => {
               const stats = leaderboard.find(x => (g.league_id && x.league_id === g.league_id) || x.name === `${g.country?.toUpperCase()} — ${g.league?.toUpperCase()}`)
-              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} />
+              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} />
             })}
           </div>
         )}

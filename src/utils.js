@@ -17,3 +17,47 @@ const FLAG_MAP = {
 export function flagFor(country) {
   return FLAG_MAP[country] ?? '🌐'
 }
+
+export function normBIndexTeam(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+}
+
+export function canonicalBIndexLid(lid) {
+  const n = Number(lid)
+  if (n >= 11600 && n <= 11699) return '116'
+  if (n >= 42300 && n <= 42399) return '423'
+  return lid != null ? String(lid) : ''
+}
+
+export function buildBIndexMap(teams = []) {
+  const map = new Map()
+  for (const t of teams) {
+    const lid = canonicalBIndexLid(t.league_id)
+    const nk = normBIndexTeam(t.team)
+    if (lid && nk) map.set(`${lid}::${nk}`, t)
+  }
+  return map
+}
+
+export function lookupBIndexTeam(map, leagueId, teamName) {
+  if (!map || !map.size || !teamName) return null
+  const lid = canonicalBIndexLid(leagueId)
+  const nk = normBIndexTeam(teamName)
+  if (!lid || !nk) return null
+  return map.get(`${lid}::${nk}`) || null
+}
+
+export function evalOvrLowTov(th, ta) {
+  if (!th || !ta) return null
+  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
+  if (th.over_score == null || ta.over_score == null) return null
+  if (th.tov_pct == null || ta.tov_pct == null) return null
+  const avgTov = (Number(th.tov_pct) + Number(ta.tov_pct)) / 2
+  const match = Number(th.over_score) >= 60 && Number(ta.over_score) >= 60 && avgTov <= 14.3
+  return {
+    match,
+    avgTov,
+    homeOvr: Number(th.over_score),
+    awayOvr: Number(ta.over_score),
+  }
+}
