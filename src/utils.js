@@ -61,3 +61,16 @@ export function evalOvrLowTov(th, ta) {
     awayOvr: Number(ta.over_score),
   }
 }
+
+export function evalBothOvr70(th, ta) {
+  if (!th || !ta) return null
+  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
+  if (th.over_score == null || ta.over_score == null) return null
+  const homeOvr = Number(th.over_score)
+  const awayOvr = Number(ta.over_score)
+  return {
+    match: homeOvr > 70 && awayOvr > 70,
+    homeOvr,
+    awayOvr,
+  }
+}
