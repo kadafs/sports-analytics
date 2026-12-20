@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { fetchFibaTrankRatings, fetchPredictions } from '../api'
-import { evalOvrLowTov, evalBothOvr70, evalLowTovOnly, evalBothUnd } from '../utils'
+import { evalOverPreset, evalBothUnd } from '../utils'
 
 const DEFAULT_ASC_COLS = new Set(['rank', 'league_rank', 'adj_d', 'opp_ts_pct', 'tov_pct', 'vol', 'team_mae'])
 
@@ -210,16 +210,13 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       if (overPreset !== 'all') {
         if (dateFilter !== 'all') {
           const m = getDateMatchup(t.league_id, t.team)
-          const check = overPreset === 'ovr_low_tov'
-            ? evalOvrLowTov(t, m?.opp)
-            : overPreset === 'both_ovr_70'
-              ? evalBothOvr70(t, m?.opp)
-              : evalLowTovOnly(t, m?.opp)
+          const check = evalOverPreset(t, m?.opp, overPreset)
           if (!check?.match) return false
         } else {
           if ((t.games || 0) < 5) return false
           if (overPreset === 'ovr_low_tov' && (t.over_score == null || t.over_score < 60 || t.tov_pct == null || t.tov_pct > 14.3)) return false
-          if (overPreset === 'both_ovr_70' && (t.over_score == null || t.over_score <= 70)) return false
+          if (overPreset === 'ovr70_low_tov' && (t.over_score == null || t.over_score < 70 || t.tov_pct == null || t.tov_pct > 14.3)) return false
+          if (overPreset === 'both_ovr_70' && (t.over_score == null || t.over_score < 70)) return false
           if (overPreset === 'low_tov' && (t.tov_pct == null || t.tov_pct > 14.3)) return false
         }
       }
@@ -375,23 +372,27 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
 
         <button
           className={`trank-tab ${overPreset !== 'all' ? 'active' : ''}`}
-          onClick={() => setOverPreset(v => v === 'all' ? 'ovr_low_tov' : v === 'ovr_low_tov' ? 'both_ovr_70' : v === 'both_ovr_70' ? 'low_tov' : 'all')}
+          onClick={() => setOverPreset(v => v === 'all' ? 'ovr_low_tov' : v === 'ovr_low_tov' ? 'ovr70_low_tov' : v === 'ovr70_low_tov' ? 'both_ovr_70' : v === 'both_ovr_70' ? 'low_tov' : 'all')}
           style={overPreset === 'ovr_low_tov'
             ? { background: '#059669', borderColor: '#34d399', color: '#fff' }
-            : overPreset === 'both_ovr_70'
-              ? { background: '#16a34a', borderColor: '#4ade80', color: '#fff' }
-              : overPreset === 'low_tov'
-                ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' }
-                : {}}
-          title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🚀 Both OVR > 70 -> ⚡ Low TOV (<=14.3%) -> Off"
+            : overPreset === 'ovr70_low_tov'
+              ? { background: '#0284c7', borderColor: '#38bdf8', color: '#fff' }
+              : overPreset === 'both_ovr_70'
+                ? { background: '#16a34a', borderColor: '#4ade80', color: '#fff' }
+                : overPreset === 'low_tov'
+                  ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' }
+                  : {}}
+          title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🔥 OVR70 + Low TOV -> 🚀 Both OVR >= 70 -> ⚡ Low TOV (<=14.3%) -> Off"
         >
           {overPreset === 'ovr_low_tov'
             ? '💎 OVR60 + Low TOV'
-            : overPreset === 'both_ovr_70'
-              ? '🚀 Both OVR > 70'
-              : overPreset === 'low_tov'
-                ? '⚡ Low TOV (≤14.3%)'
-                : '📈 Over Filters'}
+            : overPreset === 'ovr70_low_tov'
+              ? '🔥 OVR70 + Low TOV'
+              : overPreset === 'both_ovr_70'
+                ? '🚀 Both OVR ≥ 70'
+                : overPreset === 'low_tov'
+                  ? '⚡ Low TOV (≤14.3%)'
+                  : '📈 Over Filters'}
         </button>
 
         <button

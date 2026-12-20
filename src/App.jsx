@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings } from './api'
-import { buildBIndexMap, lookupBIndexTeam, evalOvrLowTov, evalBothOvr70, evalLowTovOnly, evalBothUnd } from './utils'
+import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd } from './utils'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -842,11 +842,7 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     if (sport === 'basketball' && filterOverPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
-      const check = filterOverPreset === 'ovr_low_tov'
-        ? evalOvrLowTov(th, ta)
-        : filterOverPreset === 'both_ovr_70'
-          ? evalBothOvr70(th, ta)
-          : evalLowTovOnly(th, ta)
+      const check = evalOverPreset(th, ta, filterOverPreset)
       if (!check?.match) return false
     }
     // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60 or Both UND >= 70)
@@ -1583,27 +1579,29 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setFilterOverPreset(s => s === 'all' ? 'ovr_low_tov' : s === 'ovr_low_tov' ? 'both_ovr_70' : s === 'both_ovr_70' ? 'low_tov' : 'all')}
+                onClick={() => setFilterOverPreset(s => s === 'all' ? 'ovr_low_tov' : s === 'ovr_low_tov' ? 'ovr70_low_tov' : s === 'ovr70_low_tov' ? 'both_ovr_70' : s === 'both_ovr_70' ? 'low_tov' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterOverPreset === 'ovr_low_tov' ? '#10b981' : filterOverPreset === 'both_ovr_70' ? '#22c55e' : filterOverPreset === 'low_tov' ? '#f59e0b' : '#e2e8f0'}`,
+                  border: `1px solid ${filterOverPreset === 'ovr_low_tov' ? '#10b981' : filterOverPreset === 'ovr70_low_tov' ? '#0ea5e9' : filterOverPreset === 'both_ovr_70' ? '#22c55e' : filterOverPreset === 'low_tov' ? '#f59e0b' : '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterOverPreset === 'ovr_low_tov' ? '#d1fae5' : filterOverPreset === 'both_ovr_70' ? '#dcfce7' : filterOverPreset === 'low_tov' ? '#fef3c7' : '#f8fafc',
-                  color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : '#64748b',
+                  background: filterOverPreset === 'ovr_low_tov' ? '#d1fae5' : filterOverPreset === 'ovr70_low_tov' ? '#e0f2fe' : filterOverPreset === 'both_ovr_70' ? '#dcfce7' : filterOverPreset === 'low_tov' ? '#fef3c7' : '#f8fafc',
+                  color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🚀 Both OVR > 70 -> ⚡ Low TOV Only (avg <= 14.3%) -> Off"
+                title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🔥 OVR70 + Low TOV -> 🚀 Both OVR >= 70 -> ⚡ Low TOV Only (avg <= 14.3%) -> Off"
               >
                 {filterOverPreset === 'ovr_low_tov'
                   ? '💎 OVR60 + Low TOV: ON'
-                  : filterOverPreset === 'both_ovr_70'
-                    ? '🚀 Both OVR > 70: ON'
-                    : filterOverPreset === 'low_tov'
-                      ? '⚡ Low TOV Only: ON'
-                      : '📈 Over Filters'}
+                  : filterOverPreset === 'ovr70_low_tov'
+                    ? '🔥 OVR70 + Low TOV: ON'
+                    : filterOverPreset === 'both_ovr_70'
+                      ? '🚀 Both OVR >= 70: ON'
+                      : filterOverPreset === 'low_tov'
+                        ? '⚡ Low TOV Only: ON'
+                        : '📈 Over Filters'}
               </button>
 
               <button

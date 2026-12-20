@@ -47,18 +47,20 @@ export function lookupBIndexTeam(map, leagueId, teamName) {
   return map.get(`${lid}::${nk}`) || null
 }
 
-export function evalOvrLowTov(th, ta) {
+export function evalOvrLowTov(th, ta, minOvr = 60) {
   if (!th || !ta) return null
   if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
   if (th.over_score == null || ta.over_score == null) return null
   if (th.tov_pct == null || ta.tov_pct == null) return null
   const avgTov = (Number(th.tov_pct) + Number(ta.tov_pct)) / 2
-  const match = Number(th.over_score) >= 60 && Number(ta.over_score) >= 60 && avgTov <= 14.3
+  const homeOvr = Number(th.over_score)
+  const awayOvr = Number(ta.over_score)
+  const match = homeOvr >= minOvr && awayOvr >= minOvr && avgTov <= 14.3
   return {
     match,
     avgTov,
-    homeOvr: Number(th.over_score),
-    awayOvr: Number(ta.over_score),
+    homeOvr,
+    awayOvr,
   }
 }
 
@@ -69,7 +71,7 @@ export function evalBothOvr70(th, ta) {
   const homeOvr = Number(th.over_score)
   const awayOvr = Number(ta.over_score)
   return {
-    match: homeOvr > 70 && awayOvr > 70,
+    match: homeOvr >= 70 && awayOvr >= 70,
     homeOvr,
     awayOvr,
   }
@@ -88,6 +90,14 @@ export function evalLowTovOnly(th, ta) {
     homeTov,
     awayTov,
   }
+}
+
+export function evalOverPreset(th, ta, preset) {
+  if (preset === 'ovr_low_tov') return evalOvrLowTov(th, ta, 60)
+  if (preset === 'ovr70_low_tov') return evalOvrLowTov(th, ta, 70)
+  if (preset === 'both_ovr_70') return evalBothOvr70(th, ta)
+  if (preset === 'low_tov') return evalLowTovOnly(th, ta)
+  return null
 }
 
 export function evalBothUnd(th, ta, minScore = 60) {
