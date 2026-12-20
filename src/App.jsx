@@ -925,9 +925,9 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       } else if (filterNormalEdge === '15') {
         if (absEdge < 15.0) return false
       } else if (filterNormalEdge === 'close_6') {
-        if (absEdge >= 6.0) return false
+        if (absEdge > 6.0) return false
       } else if (filterNormalEdge === 'close_3') {
-        if (absEdge >= 3.0) return false
+        if (absEdge > 3.0) return false
       }
     }
 
@@ -1444,8 +1444,8 @@ export default function App() {
                 <option value="5">🔥 Edge ≥ 5.0 pts</option>
                 <option value="10">🚀 Edge ≥ 10.0 pts</option>
                 <option value="15">🏆 Edge ≥ 15.0 pts</option>
-                <option value="close_6">📏 Edge &lt; 6.0 pts</option>
-                <option value="close_3">⚖️ Close to Market (&lt; 3.0 pts)</option>
+                <option value="close_6">📏 Edge ≤ 6.0 pts</option>
+                <option value="close_3">⚖️ Close to Market (≤ 3.0 pts)</option>
               </select>
 
               <select
