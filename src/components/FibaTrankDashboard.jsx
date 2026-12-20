@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { fetchFibaTrankRatings, fetchPredictions } from '../api'
-import { evalOvrLowTov, evalBothOvr70, evalLowTovOnly } from '../utils'
+import { evalOvrLowTov, evalBothOvr70, evalLowTovOnly, evalBothUnd } from '../utils'
 
 const DEFAULT_ASC_COLS = new Set(['rank', 'league_rank', 'adj_d', 'opp_ts_pct', 'tov_pct', 'vol', 'team_mae'])
 
@@ -31,9 +31,8 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   const [dateFilter, setDateFilter] = useState('all')
   const [datePredsCache, setDatePredsCache] = useState({})
   const [dateLoading, setDateLoading] = useState(false)
-  const [ovrLowTovOnly, setOvrLowTovOnly] = useState(false)
-  const [bothOvr70Only, setBothOvr70Only] = useState(false)
-  const [lowTovOnly, setLowTovOnly] = useState(false)
+  const [overPreset, setOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
+  const [underPreset, setUnderPreset] = useState('all') // 'all' | '60' | '70'
   const [search, setSearch] = useState('')
   const [sortCol, setSortCol] = useState('net_rtg')
   const [sortDir, setSortDir] = useState('desc')
@@ -208,31 +207,30 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       }
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
-      if (ovrLowTovOnly) {
+      if (overPreset !== 'all') {
         if (dateFilter !== 'all') {
           const m = getDateMatchup(t.league_id, t.team)
-          const check = evalOvrLowTov(t, m?.opp)
+          const check = overPreset === 'ovr_low_tov'
+            ? evalOvrLowTov(t, m?.opp)
+            : overPreset === 'both_ovr_70'
+              ? evalBothOvr70(t, m?.opp)
+              : evalLowTovOnly(t, m?.opp)
           if (!check?.match) return false
         } else {
-          if ((t.games || 0) < 5 || t.over_score == null || t.over_score < 60 || t.tov_pct == null || t.tov_pct > 14.3) return false
+          if ((t.games || 0) < 5) return false
+          if (overPreset === 'ovr_low_tov' && (t.over_score == null || t.over_score < 60 || t.tov_pct == null || t.tov_pct > 14.3)) return false
+          if (overPreset === 'both_ovr_70' && (t.over_score == null || t.over_score <= 70)) return false
+          if (overPreset === 'low_tov' && (t.tov_pct == null || t.tov_pct > 14.3)) return false
         }
       }
-      if (bothOvr70Only) {
+      if (underPreset !== 'all') {
+        const minUnd = Number(underPreset)
         if (dateFilter !== 'all') {
           const m = getDateMatchup(t.league_id, t.team)
-          const check = evalBothOvr70(t, m?.opp)
+          const check = evalBothUnd(t, m?.opp, minUnd)
           if (!check?.match) return false
         } else {
-          if ((t.games || 0) < 5 || t.over_score == null || t.over_score <= 70) return false
-        }
-      }
-      if (lowTovOnly) {
-        if (dateFilter !== 'all') {
-          const m = getDateMatchup(t.league_id, t.team)
-          const check = evalLowTovOnly(t, m?.opp)
-          if (!check?.match) return false
-        } else {
-          if ((t.games || 0) < 5 || t.tov_pct == null || t.tov_pct > 14.3) return false
+          if ((t.games || 0) < 5 || t.under_score == null || Number(t.under_score) < minUnd) return false
         }
       }
       if (q) {
@@ -243,7 +241,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     })
 
     return { filteredTeams: filtered, globalRankMap: rankMap }
-  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, ovrLowTovOnly, bothOvr70Only, lowTovOnly, search, sortCol, sortDir])
+  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, overPreset, underPreset, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading Blowrout Index Ratings…</div>
@@ -376,36 +374,43 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
         )}
 
         <button
-          className={`trank-tab ${ovrLowTovOnly ? 'active' : ''}`}
-          onClick={() => setOvrLowTovOnly(v => !v)}
-          style={ovrLowTovOnly ? { background: '#059669', borderColor: '#34d399', color: '#fff' } : {}}
-          title={dateFilter !== 'all'
-            ? 'Show only date matchups where BOTH teams have OVR >= 60 & avg TOV% <= 14.3%'
-            : 'Show only teams with OVR >= 60 & TOV% <= 14.3%'}
+          className={`trank-tab ${overPreset !== 'all' ? 'active' : ''}`}
+          onClick={() => setOverPreset(v => v === 'all' ? 'ovr_low_tov' : v === 'ovr_low_tov' ? 'both_ovr_70' : v === 'both_ovr_70' ? 'low_tov' : 'all')}
+          style={overPreset === 'ovr_low_tov'
+            ? { background: '#059669', borderColor: '#34d399', color: '#fff' }
+            : overPreset === 'both_ovr_70'
+              ? { background: '#16a34a', borderColor: '#4ade80', color: '#fff' }
+              : overPreset === 'low_tov'
+                ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' }
+                : {}}
+          title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🚀 Both OVR > 70 -> ⚡ Low TOV (<=14.3%) -> Off"
         >
-          💎 OVR60 + Low TOV
+          {overPreset === 'ovr_low_tov'
+            ? '💎 OVR60 + Low TOV'
+            : overPreset === 'both_ovr_70'
+              ? '🚀 Both OVR > 70'
+              : overPreset === 'low_tov'
+                ? '⚡ Low TOV (≤14.3%)'
+                : '📈 Over Filters'}
         </button>
 
         <button
-          className={`trank-tab ${bothOvr70Only ? 'active' : ''}`}
-          onClick={() => setBothOvr70Only(v => !v)}
-          style={bothOvr70Only ? { background: '#16a34a', borderColor: '#4ade80', color: '#fff' } : {}}
+          className={`trank-tab ${underPreset !== 'all' ? 'active' : ''}`}
+          onClick={() => setUnderPreset(v => v === 'all' ? '60' : v === '60' ? '70' : 'all')}
+          style={underPreset === '60'
+            ? { background: '#2563eb', borderColor: '#60a5fa', color: '#fff' }
+            : underPreset === '70'
+              ? { background: '#7c3aed', borderColor: '#a78bfa', color: '#fff' }
+              : {}}
           title={dateFilter !== 'all'
-            ? 'Show only date matchups where BOTH teams have OVR IDX > 70'
-            : 'Show only teams with OVR IDX > 70'}
+            ? 'Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> Off'
+            : 'Cycle Under Filters: 📉 UND >= 60 -> 🔒 UND >= 70 -> Off'}
         >
-          🚀 Both OVR &gt; 70
-        </button>
-
-        <button
-          className={`trank-tab ${lowTovOnly ? 'active' : ''}`}
-          onClick={() => setLowTovOnly(v => !v)}
-          style={lowTovOnly ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' } : {}}
-          title={dateFilter !== 'all'
-            ? 'Show only date matchups where avg TOV% <= 14.3% (min 5 games)'
-            : 'Show only teams with TOV% <= 14.3% (min 5 games)'}
-        >
-          ⚡ Low TOV (&le;14.3%)
+          {underPreset === '60'
+            ? (dateFilter !== 'all' ? '📉 Both UND ≥ 60' : '📉 UND ≥ 60')
+            : underPreset === '70'
+              ? (dateFilter !== 'all' ? '🔒 Both UND ≥ 70' : '🔒 UND ≥ 70')
+              : '📉 Both UND'}
         </button>
       </div>
 

@@ -89,3 +89,16 @@ export function evalLowTovOnly(th, ta) {
     awayTov,
   }
 }
+
+export function evalBothUnd(th, ta, minScore = 60) {
+  if (!th || !ta) return null
+  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
+  if (th.under_score == null || ta.under_score == null) return null
+  const homeUnd = Number(th.under_score)
+  const awayUnd = Number(ta.under_score)
+  return {
+    match: homeUnd >= minScore && awayUnd >= minScore,
+    homeUnd,
+    awayUnd,
+  }
+}

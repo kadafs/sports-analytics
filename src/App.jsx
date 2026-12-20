@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings } from './api'
-import { buildBIndexMap, lookupBIndexTeam, evalOvrLowTov, evalBothOvr70, evalLowTovOnly } from './utils'
+import { buildBIndexMap, lookupBIndexTeam, evalOvrLowTov, evalBothOvr70, evalLowTovOnly, evalBothUnd } from './utils'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -569,7 +569,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterClash = false, filterShootout = false, filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOvrLowTov = false, bIndexMap = null, filterBothOvr70 = false, filterLowTov = false) {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterSignal = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -832,33 +832,28 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       if (smartEdgeFilter === 'under' && se.signal !== 'UNDER') return false
       if (smartEdgeFilter === 'over' && se.signal !== 'OVER') return false
     }
-    // Clash Filter (Basketball only: 65.2% Under rate)
-    if (sport === 'basketball' && filterClash) {
+    // Clash / Shootout Signal Filter (Basketball only)
+    if (sport === 'basketball' && filterSignal === 'clash') {
       if (!p.is_clash) return false
-    }
-    // Shootout Filter (Basketball only: 61.1% Over model / 77.8% Over market)
-    if (sport === 'basketball' && filterShootout) {
+    } else if (sport === 'basketball' && filterSignal === 'shootout') {
       if (!p.is_shootout) return false
     }
-    // B-INDEX OVR >= 60 + Avg TOV% <= 14.3% Filter (Basketball only)
-    if (sport === 'basketball' && filterOvrLowTov) {
+    // B-INDEX Over Preset Filter (Basketball only)
+    if (sport === 'basketball' && filterOverPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
-      const check = evalOvrLowTov(th, ta)
+      const check = filterOverPreset === 'ovr_low_tov'
+        ? evalOvrLowTov(th, ta)
+        : filterOverPreset === 'both_ovr_70'
+          ? evalBothOvr70(th, ta)
+          : evalLowTovOnly(th, ta)
       if (!check?.match) return false
     }
-    // B-INDEX Both OVR > 70 Filter (Basketball only)
-    if (sport === 'basketball' && filterBothOvr70) {
+    // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60 or Both UND >= 70)
+    if (sport === 'basketball' && filterUnderPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
-      const check = evalBothOvr70(th, ta)
-      if (!check?.match) return false
-    }
-    // B-INDEX Low TOV Only Filter (Basketball only: avg TOV% <= 14.3%)
-    if (sport === 'basketball' && filterLowTov) {
-      const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
-      const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
-      const check = evalLowTovOnly(th, ta)
+      const check = evalBothUnd(th, ta, Number(filterUnderPreset))
       if (!check?.match) return false
     }
     // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
@@ -1008,11 +1003,9 @@ export default function App() {
   const [filterWomen, setFilterWomen] = useState('all') // 'all' | 'women' | 'men'
   const [hidePlayoffs, setHidePlayoffs] = useState(false) // true = hide playoff games
   const [smartEdgeFilter, setSmartEdgeFilter] = useState(false) // 🎯 Smart Edge filter
-  const [filterClash, setFilterClash] = useState(false) // ⚡ Clash Under filter
-  const [filterShootout, setFilterShootout] = useState(false) // 🔥 Shootout Over filter
-  const [filterOvrLowTov, setFilterOvrLowTov] = useState(false) // 🎯 Both OVR>=60 + Avg TOV%<=14.3%
-  const [filterBothOvr70, setFilterBothOvr70] = useState(false) // 🚀 Both OVR > 70
-  const [filterLowTov, setFilterLowTov] = useState(false) // ⚡ Low TOV Only (Avg TOV% <= 14.3%)
+  const [filterSignal, setFilterSignal] = useState('all') // 'all' | 'clash' | 'shootout'
+  const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
+  const [filterUnderPreset, setFilterUnderPreset] = useState('all') // 'all' | '60' | '70'
   const [bIndexTeams, setBIndexTeams] = useState([])
   const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
@@ -1183,9 +1176,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOvrLowTov, bIndexMap, filterBothOvr70, filterLowTov
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterClash, filterShootout, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOvrLowTov, bIndexMap, filterBothOvr70, filterLowTov])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1242,11 +1235,9 @@ export default function App() {
           setFilterWomen('all');
           setHidePlayoffs(false);
           setSmartEdgeFilter(false);
-          setFilterClash(false);
-          setFilterShootout(false);
-          setFilterOvrLowTov(false);
-          setFilterBothOvr70(false);
-          setFilterLowTov(false);
+          setFilterSignal('all');
+          setFilterOverPreset('all');
+          setFilterUnderPreset('all');
           setFilterDragDown(false);
           setFilterNormalEdge('all');
           setFilterVolatility('all');
@@ -1574,93 +1565,63 @@ export default function App() {
 
 
               <button
-                onClick={() => setFilterClash(!filterClash)}
+                onClick={() => setFilterSignal(s => s === 'all' ? 'clash' : s === 'clash' ? 'shootout' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterClash ? '#f59e0b' : '#e2e8f0'}`,
+                  border: `1px solid ${filterSignal === 'clash' ? '#f59e0b' : filterSignal === 'shootout' ? '#ef4444' : '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterClash ? '#fef3c7' : '#f8fafc',
-                  color: filterClash ? '#b45309' : '#64748b',
+                  background: filterSignal === 'clash' ? '#fef3c7' : filterSignal === 'shootout' ? '#fee2e2' : '#f8fafc',
+                  color: filterSignal === 'clash' ? '#b45309' : filterSignal === 'shootout' ? '#b91c1c' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Filter games flagged with Clash of the Inefficient (Empirical Under signal — 70.8% hit on Sharp Over)"
+                title="Cycle: All -> ⚡ Clash Signals (Under) -> 🔥 Shootout Signals (Over) -> Off"
               >
-                {filterClash ? '⚡ Clash Under: ON' : '⚡ Clash Signals'}
+                {filterSignal === 'clash' ? '⚡ Clash Under: ON' : filterSignal === 'shootout' ? '🔥 Shootout Over: ON' : '⚡🔥 Signals'}
               </button>
 
               <button
-                onClick={() => setFilterShootout(!filterShootout)}
+                onClick={() => setFilterOverPreset(s => s === 'all' ? 'ovr_low_tov' : s === 'ovr_low_tov' ? 'both_ovr_70' : s === 'both_ovr_70' ? 'low_tov' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterShootout ? '#ef4444' : '#e2e8f0'}`,
+                  border: `1px solid ${filterOverPreset === 'ovr_low_tov' ? '#10b981' : filterOverPreset === 'both_ovr_70' ? '#22c55e' : filterOverPreset === 'low_tov' ? '#f59e0b' : '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterShootout ? '#fee2e2' : '#f8fafc',
-                  color: filterShootout ? '#b91c1c' : '#64748b',
+                  background: filterOverPreset === 'ovr_low_tov' ? '#d1fae5' : filterOverPreset === 'both_ovr_70' ? '#dcfce7' : filterOverPreset === 'low_tov' ? '#fef3c7' : '#f8fafc',
+                  color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Filter games flagged with Shootout / Glass Cannons (72.6% Over market hit rate / +8.0 pts)"
+                title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🚀 Both OVR > 70 -> ⚡ Low TOV Only (avg <= 14.3%) -> Off"
               >
-                {filterShootout ? '🔥 Shootout Over: ON' : '🔥 Shootout Signals'}
+                {filterOverPreset === 'ovr_low_tov'
+                  ? '💎 OVR60 + Low TOV: ON'
+                  : filterOverPreset === 'both_ovr_70'
+                    ? '🚀 Both OVR > 70: ON'
+                    : filterOverPreset === 'low_tov'
+                      ? '⚡ Low TOV Only: ON'
+                      : '📈 Over Filters'}
               </button>
 
               <button
-                onClick={() => setFilterOvrLowTov(!filterOvrLowTov)}
+                onClick={() => setFilterUnderPreset(s => s === 'all' ? '60' : s === '60' ? '70' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterOvrLowTov ? '#10b981' : '#e2e8f0'}`,
+                  border: `1px solid ${filterUnderPreset === '60' ? '#3b82f6' : filterUnderPreset === '70' ? '#8b5cf6' : '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterOvrLowTov ? '#d1fae5' : '#f8fafc',
-                  color: filterOvrLowTov ? '#065f46' : '#64748b',
+                  background: filterUnderPreset === '60' ? '#dbeafe' : filterUnderPreset === '70' ? '#ede9fe' : '#f8fafc',
+                  color: filterUnderPreset === '60' ? '#1e40af' : filterUnderPreset === '70' ? '#5b21b6' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="B-INDEX Over Sniper: Both teams OVR IDX >= 60 AND matchup avg TOV% <= 14.3% (65.2% OOS / 63.0% Full Season)"
+                title="Cycle Under Filters: 📉 Both UND >= 60 (66.2% Season) -> 🔒 Both UND >= 70 (74.7% Season) -> Off"
               >
-                {filterOvrLowTov ? '💎 OVR60 + Low TOV: ON' : '💎 OVR60 + Low TOV'}
-              </button>
-
-              <button
-                onClick={() => setFilterBothOvr70(!filterBothOvr70)}
-                style={{
-                  padding: '4px 10px',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  borderRadius: 6,
-                  border: `1px solid ${filterBothOvr70 ? '#22c55e' : '#e2e8f0'}`,
-                  cursor: 'pointer',
-                  background: filterBothOvr70 ? '#dcfce7' : '#f8fafc',
-                  color: filterBothOvr70 ? '#15803d' : '#64748b',
-                  transition: 'all 0.15s'
-                }}
-                title="B-INDEX Over Index > 70 for BOTH teams (min 5 games each)"
-              >
-                {filterBothOvr70 ? '🚀 Both OVR > 70: ON' : '🚀 Both OVR > 70'}
-              </button>
-
-              <button
-                onClick={() => setFilterLowTov(!filterLowTov)}
-                style={{
-                  padding: '4px 10px',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  borderRadius: 6,
-                  border: `1px solid ${filterLowTov ? '#f59e0b' : '#e2e8f0'}`,
-                  cursor: 'pointer',
-                  background: filterLowTov ? '#fef3c7' : '#f8fafc',
-                  color: filterLowTov ? '#92400e' : '#64748b',
-                  transition: 'all 0.15s'
-                }}
-                title="B-INDEX Low Turnover Only: Matchup avg TOV% <= 14.3% (min 5 games each)"
-              >
-                {filterLowTov ? '⚡ Low TOV Only: ON' : '⚡ Low TOV Only'}
+                {filterUnderPreset === '60' ? '📉 Both UND >= 60: ON' : filterUnderPreset === '70' ? '🔒 Both UND >= 70: ON' : '📉 Both UND'}
               </button>
 
             </div>
