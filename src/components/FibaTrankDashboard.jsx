@@ -214,10 +214,10 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
           if (!check?.match) return false
         } else {
           if ((t.games || 0) < 5) return false
-          if (overPreset === 'ovr_low_tov' && (t.over_score == null || t.over_score < 60 || t.tov_pct == null || t.tov_pct >= 14)) return false
-          if (overPreset === 'ovr70_low_tov' && (t.over_score == null || t.over_score < 70 || t.tov_pct == null || t.tov_pct >= 14)) return false
+          if (overPreset === 'ovr_low_tov' && (t.over_score == null || t.over_score < 60 || t.tov_pct == null || t.tov_pct > 14.3)) return false
+          if (overPreset === 'ovr70_low_tov' && (t.over_score == null || t.over_score < 70 || t.tov_pct == null || t.tov_pct > 14.3)) return false
           if (overPreset === 'both_ovr_70' && (t.over_score == null || t.over_score < 70)) return false
-          if (overPreset === 'low_tov' && (t.tov_pct == null || t.tov_pct >= 14)) return false
+          if (overPreset === 'low_tov' && (t.tov_pct == null || t.tov_pct > 14.3)) return false
         }
       }
       if (underPreset !== 'all') {
@@ -382,7 +382,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                 : overPreset === 'low_tov'
                   ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' }
                   : {}}
-          title="Cycle Over Filters: 💎 OVR60 + Low TOV (<14% both) -> 🔥 OVR70 + Low TOV (<14% both) -> 🚀 Both OVR >= 70 -> ⚡ Low TOV (<14% both) -> Off"
+          title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🔥 OVR70 + Low TOV -> 🚀 Both OVR >= 70 -> ⚡ Low TOV (<=14.3%) -> Off"
         >
           {overPreset === 'ovr_low_tov'
             ? '💎 OVR60 + Low TOV'
@@ -391,7 +391,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               : overPreset === 'both_ovr_70'
                 ? '🚀 Both OVR ≥ 70'
                 : overPreset === 'low_tov'
-                  ? '⚡ Low TOV (<14%)'
+                  ? '⚡ Low TOV (≤14.3%)'
                   : '📈 Over Filters'}
         </button>
 
