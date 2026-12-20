@@ -1591,7 +1591,7 @@ export default function App() {
                   color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🔥 OVR70 + Low TOV -> 🚀 Both OVR >= 70 -> ⚡ Low TOV Only (avg <= 14.3%) -> Off"
+                title="Cycle Over Filters: 💎 OVR60 + Low TOV (<14% both) -> 🔥 OVR70 + Low TOV (<14% both) -> 🚀 Both OVR >= 70 -> ⚡ Low TOV Only (<14% both) -> Off"
               >
                 {filterOverPreset === 'ovr_low_tov'
                   ? '💎 OVR60 + Low TOV: ON'

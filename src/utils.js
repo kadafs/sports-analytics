@@ -52,13 +52,17 @@ export function evalOvrLowTov(th, ta, minOvr = 60) {
   if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
   if (th.over_score == null || ta.over_score == null) return null
   if (th.tov_pct == null || ta.tov_pct == null) return null
-  const avgTov = (Number(th.tov_pct) + Number(ta.tov_pct)) / 2
+  const homeTov = Number(th.tov_pct)
+  const awayTov = Number(ta.tov_pct)
+  const avgTov = (homeTov + awayTov) / 2
   const homeOvr = Number(th.over_score)
   const awayOvr = Number(ta.over_score)
-  const match = homeOvr >= minOvr && awayOvr >= minOvr && avgTov <= 14.3
+  const match = homeOvr >= minOvr && awayOvr >= minOvr && homeTov < 14 && awayTov < 14
   return {
     match,
     avgTov,
+    homeTov,
+    awayTov,
     homeOvr,
     awayOvr,
   }
@@ -85,7 +89,7 @@ export function evalLowTovOnly(th, ta) {
   const awayTov = Number(ta.tov_pct)
   const avgTov = (homeTov + awayTov) / 2
   return {
-    match: avgTov <= 14.3,
+    match: homeTov < 14 && awayTov < 14,
     avgTov,
     homeTov,
     awayTov,
