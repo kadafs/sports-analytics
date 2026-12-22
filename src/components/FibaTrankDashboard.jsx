@@ -427,8 +427,8 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               <Th col="win_pct" label="REC" title="Current Season Win-Loss & Win %" />
               {showOU && (
                 <>
-                  <Th col="over_score" label="OVR IDX" title="Smart Over Index (0-100): Weighted by backtest OVER drivers (30% AdjD + 25% AdjO + 18% TS% + 15% Tempo + 12% 3P%/OppTS)" />
-                  <Th col="under_score" label="UND IDX" title="Smart Under Index (0-100): Weighted by backtest UNDER drivers (30% Low AdjD + 22% Low AdjO + 15% Slow Tempo + 12% Low TS% + 21% TOV/3P Rate/OppTS)" />
+                  <Th col="over_score" label="OVR IDX" title="Pool-Specific Smart Over Index (0-100) — FIBA: AdjD/AdjO/TS%/AdjT/3P% | NCAA D1: Low L8 OppTOV% & FTR + High L8 Opp3P% + Low FT% + eFG% | NCAA D2: Pace/3PA/OppTOV%/Low Opp3PRate" />
+                  <Th col="under_score" label="UND IDX" title="Pool-Specific Smart Under Index (0-100) — FIBA: Low AdjD/AdjO/AdjT/TS% + TOV% | NCAA D1: High L8 OppTOV%/FTR/FT% + Low eFG% & Opp3P% | NCAA D2: Slow Pace/Low 3PA/Low OppTOV%/High Opp3PRate" />
                 </>
               )}
               {showEff && (
