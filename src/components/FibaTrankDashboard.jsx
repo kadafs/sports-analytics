@@ -300,6 +300,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
           <button className={`trank-tab ${poolFilter === 'FIBA' ? 'active' : ''}`} onClick={() => { setPoolFilter('FIBA'); setLeagueFilter('all') }}>🌍 FIBA Core</button>
           <button className={`trank-tab ${poolFilter === 'NCAA_D1' ? 'active' : ''}`} onClick={() => { setPoolFilter('NCAA_D1'); setLeagueFilter('all') }}>🏀 NCAA D1</button>
           <button className={`trank-tab ${poolFilter === 'NCAA_D2' ? 'active' : ''}`} onClick={() => { setPoolFilter('NCAA_D2'); setLeagueFilter('all') }}>🎓 NCAA D2</button>
+          <button className={`trank-tab ${poolFilter === 'NBA' ? 'active' : ''}`} onClick={() => { setPoolFilter('NBA'); setLeagueFilter('all') }}>🇺🇸 NBA</button>
           <button className={`trank-tab ${poolFilter === 'all' ? 'active' : ''}`} onClick={() => { setPoolFilter('all'); setLeagueFilter('all') }}>All Pools</button>
         </div>
 
@@ -427,8 +428,8 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               <Th col="win_pct" label="REC" title="Current Season Win-Loss & Win %" />
               {showOU && (
                 <>
-                  <Th col="over_score" label="OVR IDX" title="Pool-Specific Smart Over Index (0-100) — FIBA: AdjD/AdjO/TS%/AdjT/3P% | NCAA D1: Low L8 OppTOV% & FTR + High L8 Opp3P% + Low FT% + eFG% | NCAA D2: Pace/3PA/OppTOV%/Low Opp3PRate" />
-                  <Th col="under_score" label="UND IDX" title="Pool-Specific Smart Under Index (0-100) — FIBA: Low AdjD/AdjO/AdjT/TS% + TOV% | NCAA D1: High L8 OppTOV%/FTR/FT% + Low eFG% & Opp3P% | NCAA D2: Slow Pace/Low 3PA/Low OppTOV%/High Opp3PRate" />
+                  <Th col="over_score" label="OVR IDX" title="Pool-Specific Smart Over Index (0-100) — FIBA: AdjD/AdjO/TS%/AdjT/3P% | NCAA D1: Low L8 OppTOV% & FTR + High L8 Opp3P% + Low FT% + eFG% | NCAA D2: Pace/3PA/OppTOV%/Low Opp3PRate | NBA Contrarian: Low AdjD & OppPPG + High OppTOV% + Low Opp3P%" />
+                  <Th col="under_score" label="UND IDX" title="Pool-Specific Smart Under Index (0-100) — FIBA: Low AdjD/AdjO/AdjT/TS% + TOV% | NCAA D1: High L8 OppTOV%/FTR/FT% + Low eFG% & Opp3P% | NCAA D2: Slow Pace/Low 3PA/Low OppTOV%/High Opp3PRate | NBA Contrarian: High AdjD & OppPPG + Low OppTOV% + High Opp3P%" />
                 </>
               )}
               {showEff && (
