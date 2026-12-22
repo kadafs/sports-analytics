@@ -208,17 +208,9 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
       if (overPreset !== 'all') {
-        if (dateFilter !== 'all') {
-          const m = getDateMatchup(t.league_id, t.team)
-          const check = evalOverPreset(t, m?.opp, overPreset)
-          if (!check?.match) return false
-        } else {
-          if ((t.games || 0) < 5) return false
-          if (overPreset === 'ovr_low_tov' && (t.over_score == null || t.over_score < 60 || t.tov_pct == null || t.tov_pct > 14.3)) return false
-          if (overPreset === 'ovr70_low_tov' && (t.over_score == null || t.over_score < 70 || t.tov_pct == null || t.tov_pct > 14.3)) return false
-          if (overPreset === 'both_ovr_70' && (t.over_score == null || t.over_score < 70)) return false
-          if (overPreset === 'low_tov' && (t.tov_pct == null || t.tov_pct > 14.3)) return false
-        }
+        const opp = dateFilter !== 'all' ? getDateMatchup(t.league_id, t.team)?.opp : t
+        const check = evalOverPreset(t, opp, overPreset)
+        if (!check?.match) return false
       }
       if (underPreset !== 'all') {
         const minUnd = Number(underPreset)
@@ -383,16 +375,16 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                 : overPreset === 'low_tov'
                   ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' }
                   : {}}
-          title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🔥 OVR70 + Low TOV -> 🚀 Both OVR >= 70 -> ⚡ Low TOV (<=14.3%) -> Off"
+          title="Cycle Over Filters (Pool-Aware — FIBA: TOV%<=14.3 | D1: OppTOV<=14.7 | D2: Pace>=72 | NBA: OppTOV>=14.0): 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> Off"
         >
           {overPreset === 'ovr_low_tov'
-            ? '💎 OVR60 + Low TOV'
+            ? '💎 OVR60 + Driver'
             : overPreset === 'ovr70_low_tov'
-              ? '🔥 OVR70 + Low TOV'
+              ? '🔥 OVR70 + Driver'
               : overPreset === 'both_ovr_70'
                 ? '🚀 Both OVR ≥ 70'
                 : overPreset === 'low_tov'
-                  ? '⚡ Low TOV (≤14.3%)'
+                  ? (poolFilter === 'NCAA_D1' ? '⚡ OppTOV ≤ 14.7%' : poolFilter === 'NCAA_D2' ? '⚡ Pace ≥ 72' : poolFilter === 'NBA' ? '⚡ OppTOV ≥ 14%' : poolFilter === 'FIBA' ? '⚡ Low TOV (≤14.3%)' : '⚡ Pool Driver')
                   : '📈 Over Filters'}
         </button>
 

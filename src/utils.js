@@ -47,24 +47,62 @@ export function lookupBIndexTeam(map, leagueId, teamName) {
   return map.get(`${lid}::${nk}`) || null
 }
 
-export function evalOvrLowTov(th, ta, minOvr = 60) {
+export function inferBIndexPool(th, ta) {
+  const pool = th?.pool || ta?.pool
+  if (pool) return pool
+  const lid = canonicalBIndexLid(th?.league_id ?? ta?.league_id)
+  if (lid === '116' || lid === '423') return 'NCAA_D1'
+  if (lid === '9116' || lid === '9423') return 'NCAA_D2'
+  if (lid === '12') return 'NBA'
+  return 'FIBA'
+}
+
+export function evalPoolOverDriver(th, ta = th) {
+  if (!th || !ta) return null
+  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
+  const pool = inferBIndexPool(th, ta)
+
+  if (pool === 'NCAA_D1') {
+    if (th.opp_tov_pct == null || ta.opp_tov_pct == null) return null
+    const avg = (Number(th.opp_tov_pct) + Number(ta.opp_tov_pct)) / 2
+    return { match: avg <= 14.7, pool, metric: 'opp_tov_pct', avg }
+  }
+  if (pool === 'NCAA_D2') {
+    if (th.adj_t == null || ta.adj_t == null) return null
+    const avg = (Number(th.adj_t) + Number(ta.adj_t)) / 2
+    return { match: avg >= 72.0, pool, metric: 'adj_t', avg }
+  }
+  if (pool === 'NBA') {
+    if (th.opp_tov_pct == null || ta.opp_tov_pct == null) return null
+    const avg = (Number(th.opp_tov_pct) + Number(ta.opp_tov_pct)) / 2
+    return { match: avg >= 14.0, pool, metric: 'opp_tov_pct', avg }
+  }
+  // FIBA Core: Low Own TOV% (<= 14.3%)
+  if (th.tov_pct == null || ta.tov_pct == null) return null
+  const avg = (Number(th.tov_pct) + Number(ta.tov_pct)) / 2
+  return { match: avg <= 14.3, pool, metric: 'tov_pct', avg }
+}
+
+export function evalOvrLowTov(th, ta = th, minOvr = 60) {
   if (!th || !ta) return null
   if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
   if (th.over_score == null || ta.over_score == null) return null
-  if (th.tov_pct == null || ta.tov_pct == null) return null
-  const avgTov = (Number(th.tov_pct) + Number(ta.tov_pct)) / 2
+  const driver = evalPoolOverDriver(th, ta)
+  if (!driver) return null
   const homeOvr = Number(th.over_score)
   const awayOvr = Number(ta.over_score)
-  const match = homeOvr >= minOvr && awayOvr >= minOvr && avgTov <= 14.3
   return {
-    match,
-    avgTov,
+    match: homeOvr >= minOvr && awayOvr >= minOvr && driver.match,
+    pool: driver.pool,
+    metric: driver.metric,
+    avg: driver.avg,
+    avgTov: driver.avg,
     homeOvr,
     awayOvr,
   }
 }
 
-export function evalBothOvr70(th, ta) {
+export function evalBothOvr70(th, ta = th) {
   if (!th || !ta) return null
   if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
   if (th.over_score == null || ta.over_score == null) return null
@@ -77,19 +115,8 @@ export function evalBothOvr70(th, ta) {
   }
 }
 
-export function evalLowTovOnly(th, ta) {
-  if (!th || !ta) return null
-  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
-  if (th.tov_pct == null || ta.tov_pct == null) return null
-  const homeTov = Number(th.tov_pct)
-  const awayTov = Number(ta.tov_pct)
-  const avgTov = (homeTov + awayTov) / 2
-  return {
-    match: avgTov <= 14.3,
-    avgTov,
-    homeTov,
-    awayTov,
-  }
+export function evalLowTovOnly(th, ta = th) {
+  return evalPoolOverDriver(th, ta)
 }
 
 export function evalOverPreset(th, ta, preset) {

@@ -1564,16 +1564,16 @@ export default function App() {
                   color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Over Filters: 💎 OVR60 + Low TOV -> 🔥 OVR70 + Low TOV -> 🚀 Both OVR >= 70 -> ⚡ Low TOV Only (avg <= 14.3%) -> Off"
+                title="Cycle Over Filters (Pool-Aware — FIBA: TOV%<=14.3 | D1: OppTOV<=14.7 | D2: Pace>=72 | NBA: OppTOV>=14.0): 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> Off"
               >
                 {filterOverPreset === 'ovr_low_tov'
-                  ? '💎 OVR60 + Low TOV: ON'
+                  ? '💎 OVR60 + Driver: ON'
                   : filterOverPreset === 'ovr70_low_tov'
-                    ? '🔥 OVR70 + Low TOV: ON'
+                    ? '🔥 OVR70 + Driver: ON'
                     : filterOverPreset === 'both_ovr_70'
                       ? '🚀 Both OVR >= 70: ON'
                       : filterOverPreset === 'low_tov'
-                        ? '⚡ Low TOV Only: ON'
+                        ? '⚡ Driver Only: ON'
                         : '📈 Over Filters'}
               </button>
 
