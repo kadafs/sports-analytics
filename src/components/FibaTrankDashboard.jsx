@@ -265,6 +265,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   const showEff = tab === 'all' || tab === 'efficiency' || tab === 'smart_over' || tab === 'smart_under'
   const showFF = tab === 'all' || tab === 'four_factors' || tab === 'smart_over' || tab === 'smart_under'
   const showBet = tab === 'all' || tab === 'betting'
+  const showOU = tab === 'all' || tab === 'smart_over' || tab === 'smart_under'
   const showWF = showOU && (poolFilter === 'FIBA' || poolFilter === 'all')
 
   const selectTab = (nextTab) => {
