@@ -215,7 +215,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       if (underPreset !== 'all') {
         if (underPreset === 'wf_und') {
           const opp = dateFilter !== 'all' ? getDateMatchup(t.league_id, t.team)?.opp : t
-          const check = evalWfUnd(t, opp, 60)
+          const check = evalWfUnd(t, opp, 70)
           if (!check?.match) return false
         } else {
           const minUnd = Number(underPreset)
@@ -384,7 +384,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                   : overPreset === 'wf_ovr'
                     ? { background: '#0891b2', borderColor: '#22d3ee', color: '#fff' }
                     : {}}
-          title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> 🧪 WF Avg OVR>=60 (A/B) -> Off"
+          title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> 🧪 WF Avg OVR>=70 (Pure B-INDEX A/B) -> Off"
         >
           {overPreset === 'ovr_low_tov'
             ? '💎 OVR60 + Driver'
@@ -395,7 +395,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                 : overPreset === 'low_tov'
                   ? (poolFilter === 'NCAA_D1' ? '⚡ OppTOV ≤ 14.7%' : poolFilter === 'NCAA_D2' ? '⚡ Pace ≥ 72' : poolFilter === 'NBA' ? '⚡ OppTOV ≥ 14%' : poolFilter === 'FIBA' ? '⚡ Low TOV (≤14.3%)' : '⚡ Pool Driver')
                   : overPreset === 'wf_ovr'
-                    ? '🧪 WF OVR ≥ 60'
+                    ? (dateFilter !== 'all' ? '🧪 WF Avg OVR ≥ 70' : '🧪 WF OVR ≥ 70')
                     : '📈 Over Filters'}
         </button>
 
@@ -410,15 +410,15 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                 ? { background: '#0891b2', borderColor: '#22d3ee', color: '#fff' }
                 : {}}
           title={dateFilter !== 'all'
-            ? 'Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> 🧪 WF Avg UND >= 60 (A/B) -> Off'
-            : 'Cycle Under Filters: 📉 UND >= 60 -> 🔒 UND >= 70 -> 🧪 WF UND >= 60 (A/B) -> Off'}
+            ? 'Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> 🧪 WF Avg UND >= 70 (Pure B-INDEX A/B) -> Off'
+            : 'Cycle Under Filters: 📉 UND >= 60 -> 🔒 UND >= 70 -> 🧪 WF UND >= 70 (Pure B-INDEX A/B) -> Off'}
         >
           {underPreset === '60'
             ? (dateFilter !== 'all' ? '📉 Both UND ≥ 60' : '📉 UND ≥ 60')
             : underPreset === '70'
               ? (dateFilter !== 'all' ? '🔒 Both UND ≥ 70' : '🔒 UND ≥ 70')
               : underPreset === 'wf_und'
-                ? (dateFilter !== 'all' ? '🧪 WF Avg UND ≥ 60' : '🧪 WF UND ≥ 60')
+                ? (dateFilter !== 'all' ? '🧪 WF Avg UND ≥ 70' : '🧪 WF UND ≥ 70')
                 : '📉 Both UND'}
         </button>
       </div>

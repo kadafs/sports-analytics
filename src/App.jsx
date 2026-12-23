@@ -844,20 +844,14 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
       const check = evalOverPreset(th, ta, filterOverPreset)
       if (!check?.match) return false
-      if (filterOverPreset === 'wf_ovr') {
-        const edge = p.edge != null ? p.edge : (p.market_total && p.model_total && p.market_total > 50 ? (p.model_total - p.market_total) : null)
-        if (edge == null || edge < 2.0) return false
-      }
     }
-    // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60, Both UND >= 70, or WF UND >= 60 + Edge <= -1.5)
+    // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60, Both UND >= 70, or Pure B-INDEX WF UND Avg >= 70)
     if (sport === 'basketball' && filterUnderPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
       if (filterUnderPreset === 'wf_und') {
-        const check = evalWfUnd(th, ta, 60)
+        const check = evalWfUnd(th, ta, 70)
         if (!check?.match) return false
-        const edge = p.edge != null ? p.edge : (p.market_total && p.model_total && p.market_total > 50 ? (p.model_total - p.market_total) : null)
-        if (edge == null || edge > -1.5) return false
       } else {
         const check = evalBothUnd(th, ta, Number(filterUnderPreset))
         if (!check?.match) return false
@@ -1575,7 +1569,7 @@ export default function App() {
                   color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : filterOverPreset === 'wf_ovr' ? '#0e7490' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> 🧪 WF Avg OVR>=60 + Edge>=2 (A/B) -> Off"
+                title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> 🧪 WF Avg OVR>=70 (Pure B-INDEX A/B) -> Off"
               >
                 {filterOverPreset === 'ovr_low_tov'
                   ? '💎 OVR60 + Driver: ON'
@@ -1586,7 +1580,7 @@ export default function App() {
                       : filterOverPreset === 'low_tov'
                         ? '⚡ Driver Only: ON'
                         : filterOverPreset === 'wf_ovr'
-                          ? '🧪 WF OVR≥60 + E≥2: ON'
+                          ? '🧪 WF OVR ≥ 70: ON'
                           : '📈 Over Filters'}
               </button>
 
@@ -1603,9 +1597,9 @@ export default function App() {
                   color: filterUnderPreset === '60' ? '#1e40af' : filterUnderPreset === '70' ? '#5b21b6' : filterUnderPreset === 'wf_und' ? '#0e7490' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> 🧪 WF Avg UND>=60 + Edge<=-1.5 (A/B) -> Off"
+                title="Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> 🧪 WF Avg UND >= 70 (Pure B-INDEX A/B) -> Off"
               >
-                {filterUnderPreset === '60' ? '📉 Both UND >= 60: ON' : filterUnderPreset === '70' ? '🔒 Both UND >= 70: ON' : filterUnderPreset === 'wf_und' ? '🧪 WF UND≥60 + E≤-1.5: ON' : '📉 Both UND'}
+                {filterUnderPreset === '60' ? '📉 Both UND >= 60: ON' : filterUnderPreset === '70' ? '🔒 Both UND >= 70: ON' : filterUnderPreset === 'wf_und' ? '🧪 WF UND ≥ 70: ON' : '📉 Both UND'}
               </button>
 
             </div>

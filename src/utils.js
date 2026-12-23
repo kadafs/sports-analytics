@@ -119,7 +119,7 @@ export function evalLowTovOnly(th, ta = th) {
   return evalPoolOverDriver(th, ta)
 }
 
-export function evalWfOvr(th, ta = th, minAvg = 60) {
+export function evalWfOvr(th, ta = th, minAvg = 70) {
   if (!th || !ta) return null
   if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
   if (th.wf_over_score == null || ta.wf_over_score == null) return null
@@ -127,7 +127,7 @@ export function evalWfOvr(th, ta = th, minAvg = 60) {
   return { match: avg >= minAvg, avg, homeOvr: Number(th.wf_over_score), awayOvr: Number(ta.wf_over_score) }
 }
 
-export function evalWfUnd(th, ta = th, minAvg = 60) {
+export function evalWfUnd(th, ta = th, minAvg = 70) {
   if (!th || !ta) return null
   if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
   if (th.wf_under_score == null || ta.wf_under_score == null) return null
@@ -140,7 +140,7 @@ export function evalOverPreset(th, ta, preset) {
   if (preset === 'ovr70_low_tov') return evalOvrLowTov(th, ta, 70)
   if (preset === 'both_ovr_70') return evalBothOvr70(th, ta)
   if (preset === 'low_tov') return evalLowTovOnly(th, ta)
-  if (preset === 'wf_ovr') return evalWfOvr(th, ta, 60)
+  if (preset === 'wf_ovr') return evalWfOvr(th, ta, 70)
   return null
 }
 
