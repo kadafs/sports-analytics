@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings } from './api'
-import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd } from './utils'
+import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, evalWfUnd } from './utils'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -844,13 +844,24 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
       const check = evalOverPreset(th, ta, filterOverPreset)
       if (!check?.match) return false
+      if (filterOverPreset === 'wf_ovr') {
+        const edge = p.edge != null ? p.edge : (p.market_total && p.model_total && p.market_total > 50 ? (p.model_total - p.market_total) : null)
+        if (edge == null || edge < 2.0) return false
+      }
     }
-    // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60 or Both UND >= 70)
+    // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60, Both UND >= 70, or WF UND >= 60 + Edge <= -1.5)
     if (sport === 'basketball' && filterUnderPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
-      const check = evalBothUnd(th, ta, Number(filterUnderPreset))
-      if (!check?.match) return false
+      if (filterUnderPreset === 'wf_und') {
+        const check = evalWfUnd(th, ta, 60)
+        if (!check?.match) return false
+        const edge = p.edge != null ? p.edge : (p.market_total && p.model_total && p.market_total > 50 ? (p.model_total - p.market_total) : null)
+        if (edge == null || edge > -1.5) return false
+      } else {
+        const check = evalBothUnd(th, ta, Number(filterUnderPreset))
+        if (!check?.match) return false
+      }
     }
     // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
     if (sport === 'basketball') {
@@ -1552,19 +1563,19 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setFilterOverPreset(s => s === 'all' ? 'ovr_low_tov' : s === 'ovr_low_tov' ? 'ovr70_low_tov' : s === 'ovr70_low_tov' ? 'both_ovr_70' : s === 'both_ovr_70' ? 'low_tov' : 'all')}
+                onClick={() => setFilterOverPreset(s => s === 'all' ? 'ovr_low_tov' : s === 'ovr_low_tov' ? 'ovr70_low_tov' : s === 'ovr70_low_tov' ? 'both_ovr_70' : s === 'both_ovr_70' ? 'low_tov' : s === 'low_tov' ? 'wf_ovr' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterOverPreset === 'ovr_low_tov' ? '#10b981' : filterOverPreset === 'ovr70_low_tov' ? '#0ea5e9' : filterOverPreset === 'both_ovr_70' ? '#22c55e' : filterOverPreset === 'low_tov' ? '#f59e0b' : '#e2e8f0'}`,
+                  border: `1px solid ${filterOverPreset === 'ovr_low_tov' ? '#10b981' : filterOverPreset === 'ovr70_low_tov' ? '#0ea5e9' : filterOverPreset === 'both_ovr_70' ? '#22c55e' : filterOverPreset === 'low_tov' ? '#f59e0b' : filterOverPreset === 'wf_ovr' ? '#06b6d4' : '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterOverPreset === 'ovr_low_tov' ? '#d1fae5' : filterOverPreset === 'ovr70_low_tov' ? '#e0f2fe' : filterOverPreset === 'both_ovr_70' ? '#dcfce7' : filterOverPreset === 'low_tov' ? '#fef3c7' : '#f8fafc',
-                  color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : '#64748b',
+                  background: filterOverPreset === 'ovr_low_tov' ? '#d1fae5' : filterOverPreset === 'ovr70_low_tov' ? '#e0f2fe' : filterOverPreset === 'both_ovr_70' ? '#dcfce7' : filterOverPreset === 'low_tov' ? '#fef3c7' : filterOverPreset === 'wf_ovr' ? '#cffafe' : '#f8fafc',
+                  color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : filterOverPreset === 'wf_ovr' ? '#0e7490' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Over Filters (Pool-Aware — FIBA: TOV%<=14.3 | D1: OppTOV<=14.7 | D2: Pace>=72 | NBA: OppTOV>=14.0): 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> Off"
+                title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> 🧪 WF Avg OVR>=60 + Edge>=2 (A/B) -> Off"
               >
                 {filterOverPreset === 'ovr_low_tov'
                   ? '💎 OVR60 + Driver: ON'
@@ -1574,25 +1585,27 @@ export default function App() {
                       ? '🚀 Both OVR >= 70: ON'
                       : filterOverPreset === 'low_tov'
                         ? '⚡ Driver Only: ON'
-                        : '📈 Over Filters'}
+                        : filterOverPreset === 'wf_ovr'
+                          ? '🧪 WF OVR≥60 + E≥2: ON'
+                          : '📈 Over Filters'}
               </button>
 
               <button
-                onClick={() => setFilterUnderPreset(s => s === 'all' ? '60' : s === '60' ? '70' : 'all')}
+                onClick={() => setFilterUnderPreset(s => s === 'all' ? '60' : s === '60' ? '70' : s === '70' ? 'wf_und' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterUnderPreset === '60' ? '#3b82f6' : filterUnderPreset === '70' ? '#8b5cf6' : '#e2e8f0'}`,
+                  border: `1px solid ${filterUnderPreset === '60' ? '#3b82f6' : filterUnderPreset === '70' ? '#8b5cf6' : filterUnderPreset === 'wf_und' ? '#06b6d4' : '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterUnderPreset === '60' ? '#dbeafe' : filterUnderPreset === '70' ? '#ede9fe' : '#f8fafc',
-                  color: filterUnderPreset === '60' ? '#1e40af' : filterUnderPreset === '70' ? '#5b21b6' : '#64748b',
+                  background: filterUnderPreset === '60' ? '#dbeafe' : filterUnderPreset === '70' ? '#ede9fe' : filterUnderPreset === 'wf_und' ? '#cffafe' : '#f8fafc',
+                  color: filterUnderPreset === '60' ? '#1e40af' : filterUnderPreset === '70' ? '#5b21b6' : filterUnderPreset === 'wf_und' ? '#0e7490' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Under Filters: 📉 Both UND >= 60 (66.2% Season) -> 🔒 Both UND >= 70 (74.7% Season) -> Off"
+                title="Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> 🧪 WF Avg UND>=60 + Edge<=-1.5 (A/B) -> Off"
               >
-                {filterUnderPreset === '60' ? '📉 Both UND >= 60: ON' : filterUnderPreset === '70' ? '🔒 Both UND >= 70: ON' : '📉 Both UND'}
+                {filterUnderPreset === '60' ? '📉 Both UND >= 60: ON' : filterUnderPreset === '70' ? '🔒 Both UND >= 70: ON' : filterUnderPreset === 'wf_und' ? '🧪 WF UND≥60 + E≤-1.5: ON' : '📉 Both UND'}
               </button>
 
             </div>
