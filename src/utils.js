@@ -30,21 +30,30 @@ export function canonicalBIndexLid(lid) {
 }
 
 export function buildBIndexMap(teams = []) {
-  const map = new Map()
+  const exact = new Map()
+  const byLid = new Map()
   for (const t of teams) {
     const lid = canonicalBIndexLid(t.league_id)
     const nk = normBIndexTeam(t.team)
-    if (lid && nk) map.set(`${lid}::${nk}`, t)
+    if (!lid || !nk) continue
+    exact.set(`${lid}::${nk}`, t)
+    if (!byLid.has(lid)) byLid.set(lid, [])
+    byLid.get(lid).push({ nk, team: t })
   }
-  return map
+  return { exact, byLid }
 }
 
-export function lookupBIndexTeam(map, leagueId, teamName) {
-  if (!map || !map.size || !teamName) return null
+export function lookupBIndexTeam(index, leagueId, teamName) {
+  if (!index || !teamName) return null
+  const exact = index.exact || (index instanceof Map ? index : null)
   const lid = canonicalBIndexLid(leagueId)
   const nk = normBIndexTeam(teamName)
   if (!lid || !nk) return null
-  return map.get(`${lid}::${nk}`) || null
+  if (exact && exact.has(`${lid}::${nk}`)) return exact.get(`${lid}::${nk}`)
+  const list = index.byLid?.get(lid)
+  if (!list || nk.length < 4) return null
+  const hits = list.filter(({ nk: k }) => k.length >= 4 && (k.includes(nk) || nk.includes(k)))
+  return hits.length === 1 ? hits[0].team : null
 }
 
 export function inferBIndexPool(th, ta) {
