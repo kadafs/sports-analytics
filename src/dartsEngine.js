@@ -306,6 +306,102 @@ function estimateExpectedHighOut(hoOu) {
   )
 }
 
+function binomialPmf(n, p, maxK) {
+  const pmf = new Float64Array(maxK + 1)
+  if (n <= 0 || p <= 0) {
+    pmf[0] = 1.0
+    return pmf
+  }
+  if (p >= 1) {
+    pmf[Math.min(n, maxK)] = 1.0
+    return pmf
+  }
+  const q = 1.0 - p
+  let cur = Math.pow(q, n)
+  pmf[0] = cur
+  const ratio = p / q
+  const limit = Math.min(n, maxK)
+  for (let k = 0; k < limit; k++) {
+    cur = (cur * (n - k) / (k + 1)) * ratio
+    pmf[k + 1] = cur
+  }
+  return pmf
+}
+
+function buildCo100Ou(wonPairs, lh, la) {
+  const ph = 1.0 - Math.exp(-Math.max(0, lh))
+  const pa = 1.0 - Math.exp(-Math.max(0, la))
+  const maxK = 14
+  const pmfTot = new Float64Array(maxK + 1)
+  const pmfH = new Float64Array(maxK + 1)
+  const pmfA = new Float64Array(maxK + 1)
+  let expTot = 0
+  const cacheH = new Map()
+  const cacheA = new Map()
+
+  const getBh = (n) => {
+    if (!cacheH.has(n)) cacheH.set(n, binomialPmf(n, ph, maxK))
+    return cacheH.get(n)
+  }
+  const getBa = (n) => {
+    if (!cacheA.has(n)) cacheA.set(n, binomialPmf(n, pa, maxK))
+    return cacheA.get(n)
+  }
+
+  for (const [hw, aw, pr] of wonPairs) {
+    if (pr <= 0) continue
+    expTot += pr * (ph * hw + pa * aw)
+    const totInt = Math.round(hw + aw)
+    const h0 = Math.min(totInt, Math.floor(hw))
+    const frac = hw - h0
+    const splits = [[h0, Math.max(0, totInt - h0), 1.0 - frac]]
+    if (frac > 1e-6 && h0 + 1 <= totInt) {
+      splits.push([h0 + 1, Math.max(0, totInt - (h0 + 1)), frac])
+    }
+    for (const [ih, ia, ws] of splits) {
+      const w = pr * ws
+      if (w <= 0) continue
+      const bh = getBh(ih)
+      const ba = getBa(ia)
+      for (let k = 0; k <= maxK; k++) {
+        pmfH[k] += w * bh[k]
+        pmfA[k] += w * ba[k]
+      }
+      for (let i = 0; i <= maxK; i++) {
+        const bi = bh[i]
+        if (bi <= 1e-12) continue
+        for (let j = 0; j <= maxK - i; j++) {
+          pmfTot[i + j] += w * bi * ba[j]
+        }
+      }
+    }
+  }
+
+  const extractOu = (pmf, lines) => {
+    const out = {}
+    for (const line of lines) {
+      const cutoff = Math.floor(line)
+      let pUnder = 0
+      for (let k = 0; k <= cutoff; k++) pUnder += pmf[k]
+      const pOver = clamp(1.0 - pUnder, 0, 1)
+      out[line.toFixed(1)] = { over: pOver, under: 1.0 - pOver }
+    }
+    return out
+  }
+
+  const hiIdx = Math.max(3, Math.min(8, Math.round(expTot) + 3))
+  const totLines = []
+  for (let x = 0; x <= hiIdx; x++) totLines.push(x + 0.5)
+  const playerLines = [0.5, 1.5, 2.5, 3.5]
+
+  return {
+    expectedCo100Plus: expTot,
+    co100PlusOu: extractOu(pmfTot, totLines),
+    homeCo100PlusOu: extractOu(pmfH, playerLines),
+    awayCo100PlusOu: extractOu(pmfA, playerLines),
+  }
+}
+
 export function evaluateMatchup(
   home,
   away,
@@ -379,8 +475,10 @@ export function evaluateMatchup(
     handicaps[`home_${line >= 0 ? '+' : ''}${line.toFixed(1)}`] = pCover
   }
 
-  const rateH = 0.72 * (home.r180_per_leg ?? 0.23) + 0.28 * ((home.r180_per_visit ?? 0.044) * 5.25)
-  const rateA = 0.72 * (away.r180_per_leg ?? 0.23) + 0.28 * ((away.r180_per_visit ?? 0.044) * 5.25)
+  const h180Leg = 0.85 * (home.r180_per_leg ?? 0.23) + 0.15 * (home.r180_per_leg_recent ?? home.r180_per_leg ?? 0.23)
+  const a180Leg = 0.85 * (away.r180_per_leg ?? 0.23) + 0.15 * (away.r180_per_leg_recent ?? away.r180_per_leg ?? 0.23)
+  const rateH = 0.72 * h180Leg + 0.28 * ((home.r180_per_visit ?? 0.044) * 5.25)
+  const rateA = 0.72 * a180Leg + 0.28 * ((away.r180_per_visit ?? 0.044) * 5.25)
   const exp180s = (rateH + rateA) * expLegs
   const total180sOu = build180Ou(legsDist, rateH + rateA, 2.5, 34.5)
   const home180sOu = build180Ou(legsDist, rateH, 0.5, 18.5)
@@ -418,6 +516,12 @@ export function evaluateMatchup(
     }
   }
 
+  const { expectedCo100Plus, co100PlusOu, homeCo100PlusOu, awayCo100PlusOu } = buildCo100Ou(
+    wonPairs,
+    hzH['99.5'] ?? HIGH_OUT_BASE_HAZARDS['99.5'],
+    hzA['99.5'] ?? HIGH_OUT_BASE_HAZARDS['99.5']
+  )
+
   const topScores = [...mixed.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
@@ -447,6 +551,10 @@ export function evaluateMatchup(
     high_out_ou: highOutOu,
     home_high_out_ou: homeHighOutOu,
     away_high_out_ou: awayHighOutOu,
+    expected_co_100_plus: expectedCo100Plus,
+    co_100_plus_ou: co100PlusOu,
+    home_co_100_plus_ou: homeCo100PlusOu,
+    away_co_100_plus_ou: awayCo100PlusOu,
     top_scores: topScores,
   }
 }

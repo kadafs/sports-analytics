@@ -41,6 +41,7 @@ function buildFallbackPlayer(name, rawProf) {
     break_pct: rawProf?.break_pct ?? 38.0,
     break_recent_pct: rawProf?.break_recent_pct ?? rawProf?.break_pct ?? 38.0,
     r180_per_leg: rawProf?.r180_per_leg ?? 0.23,
+    r180_per_leg_recent: rawProf?.r180_per_leg_recent ?? rawProf?.r180_per_leg ?? 0.23,
     r180_per_visit: rawProf?.r180_per_visit ?? 0.044,
     avg_win_darts: rawProf?.avg_win_darts ?? 15.8,
   }
@@ -79,6 +80,9 @@ export default function DartsDashboard() {
   const [highOutLine, setHighOutLine] = useState('120.5')
   const [oddsHighOutOver, setOddsHighOutOver] = useState('')
   const [oddsHighOutUnder, setOddsHighOutUnder] = useState('')
+  const [co100Line, setCo100Line] = useState('1.5')
+  const [oddsCo100Over, setOddsCo100Over] = useState('')
+  const [oddsCo100Under, setOddsCo100Under] = useState('')
 
   // Board sub-controls
   const [boardSource, setBoardSource] = useState('upcoming') // 'upcoming' | 'recent'
@@ -190,6 +194,14 @@ export default function DartsDashboard() {
     ? highOutLine
     : '120.5'
 
+  const co100LinesAvailable = useMemo(
+    () => Object.keys(projection?.co_100_plus_ou || {}),
+    [projection]
+  )
+  const activeCo100Line = co100LinesAvailable.includes(co100Line)
+    ? co100Line
+    : (co100LinesAvailable[Math.min(1, Math.max(0, co100LinesAvailable.length - 1))] || '1.5')
+
   const edges = useMemo(() => {
     if (!projection || !homePlayer || !awayPlayer) return []
     const out = []
@@ -234,6 +246,12 @@ export default function DartsDashboard() {
       addEdge(`Highest Checkout Over ${activeHighOutLine}`, ouHo.over, oddsHighOutOver)
       addEdge(`Highest Checkout Under ${activeHighOutLine}`, ouHo.under, oddsHighOutUnder)
     }
+
+    const ouCo100 = projection.co_100_plus_ou?.[activeCo100Line]
+    if (ouCo100) {
+      addEdge(`Total 100+ CO Over ${activeCo100Line}`, ouCo100.over, oddsCo100Over)
+      addEdge(`Total 100+ CO Under ${activeCo100Line}`, ouCo100.under, oddsCo100Under)
+    }
     return out.sort((a, b) => b.evPct - a.evPct)
   }, [
     projection, homePlayer, awayPlayer, unitWord,
@@ -242,6 +260,7 @@ export default function DartsDashboard() {
     active180Line, odds180Over, odds180Under,
     oddsMost180Home, oddsMost180Draw, oddsMost180Away,
     activeHighOutLine, oddsHighOutOver, oddsHighOutUnder,
+    activeCo100Line, oddsCo100Over, oddsCo100Under,
   ])
 
   const upcomingDates = useMemo(
@@ -308,6 +327,8 @@ export default function DartsDashboard() {
     setOddsMost180Away('')
     setOddsHighOutOver('')
     setOddsHighOutUnder('')
+    setOddsCo100Over('')
+    setOddsCo100Under('')
     setSubTab('calculator')
   }
 
@@ -449,6 +470,7 @@ export default function DartsDashboard() {
                   <th className="trank-th" title="Expected Match Total 180s (Home / Away Split)">Exp 180s</th>
                   <th className="trank-th" title="Most 180s Head-to-Head (Draw No Bet Favorite %)">Most 180s</th>
                   <th className="trank-th" title="Expected Highest Checkout + Over 120.5 Probability">High Out</th>
+                  <th className="trank-th" title="Expected Match Total 100+ Checkouts & Over 1.5 Probability">100+ CO</th>
                   <th className="trank-th" title="Moneyline Model Consensus Alignment Tier">ML Tier</th>
                   <th className="trank-th">Action / Result</th>
                 </tr>
@@ -537,6 +559,16 @@ export default function DartsDashboard() {
                             <div className="trank-subpct">
                               {p120 != null ? `O120.5: ${(p120 * 100).toFixed(0)}%` : (p100 != null ? `O100.5: ${(p100 * 100).toFixed(0)}%` : '')}
                             </div>
+                          </>
+                        ) : '—'}
+                      </td>
+                      <td className="trank-td trank-mono">
+                        {m.expected_co_100_plus != null ? (
+                          <>
+                            <div className="trank-bold">{m.expected_co_100_plus.toFixed(2)}</div>
+                            {m.co_100_plus_ou?.['1.5'] && (
+                              <div className="trank-subpct">O1.5: {(m.co_100_plus_ou['1.5'].over * 100).toFixed(0)}%</div>
+                            )}
                           </>
                         ) : '—'}
                       </td>
@@ -637,7 +669,7 @@ export default function DartsDashboard() {
                   ['Checkout (COE%)', `${homePlayer.coe_pct.toFixed(1)}%`, `${awayPlayer.coe_pct.toFixed(1)}%`],
                   ['Base Hold / Break %', `${homePlayer.hold_pct.toFixed(1)}% / ${homePlayer.break_pct.toFixed(1)}%`, `${awayPlayer.hold_pct.toFixed(1)}% / ${awayPlayer.break_pct.toFixed(1)}%`],
                   ['Matchup Expected Hold%', `${(projection.p_home_hold * 100).toFixed(1)}%`, `${(projection.p_away_hold * 100).toFixed(1)}%`],
-                  ['180s / Leg (Avg Win Darts)', `${homePlayer.r180_per_leg.toFixed(3)} (${homePlayer.avg_win_darts.toFixed(1)}d)`, `${awayPlayer.r180_per_leg.toFixed(3)} (${awayPlayer.avg_win_darts.toFixed(1)}d)`],
+                  ['180s / Leg (Szn / L12)', `${homePlayer.r180_per_leg.toFixed(3)} / ${(homePlayer.r180_per_leg_recent ?? homePlayer.r180_per_leg).toFixed(3)}`, `${awayPlayer.r180_per_leg.toFixed(3)} / ${(awayPlayer.r180_per_leg_recent ?? awayPlayer.r180_per_leg).toFixed(3)}`],
                 ].map(([lbl, v1, v2]) => (
                   <tr key={lbl} className="trank-row">
                     <td className="trank-td" style={{ textAlign: 'left', fontWeight: 600 }}>{lbl}</td>
@@ -679,6 +711,13 @@ export default function DartsDashboard() {
                 <div className="darts-kpi-val">{projection.expected_high_out.toFixed(1)}</div>
                 <div className="darts-kpi-sub">
                   O {activeHighOutLine}: {(projection.high_out_ou[activeHighOutLine]?.over * 100).toFixed(1)}%
+                </div>
+              </div>
+              <div className="darts-kpi">
+                <div className="darts-kpi-lbl">Exp 100+ Checkouts</div>
+                <div className="darts-kpi-val">{projection.expected_co_100_plus.toFixed(2)}</div>
+                <div className="darts-kpi-sub">
+                  O {activeCo100Line}: {(projection.co_100_plus_ou[activeCo100Line]?.over * 100).toFixed(1)}%
                 </div>
               </div>
             </div>
@@ -799,6 +838,21 @@ export default function DartsDashboard() {
                   <input className="darts-input" placeholder={`Under ${activeHighOutLine} Odds`} value={oddsHighOutUnder} onChange={e => setOddsHighOutUnder(e.target.value)} />
                 </div>
               </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">
+                  Total 100+ Checkouts O/U
+                  <select className="darts-mini-select" value={activeCo100Line} onChange={e => setCo100Line(e.target.value)}>
+                    {co100LinesAvailable.map(l => (
+                      <option key={l} value={l}>{l}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder={`Over ${activeCo100Line} Odds`} value={oddsCo100Over} onChange={e => setOddsCo100Over(e.target.value)} />
+                  <input className="darts-input" placeholder={`Under ${activeCo100Line} Odds`} value={oddsCo100Under} onChange={e => setOddsCo100Under(e.target.value)} />
+                </div>
+              </div>
             </div>
 
             {edges.length > 0 ? (
@@ -848,6 +902,17 @@ export default function DartsDashboard() {
                     return (
                       <div key={`ho-${l}`} className="darts-quick-row">
                         <span>HiOut {l}</span>
+                        <span>O {(v.over * 100).toFixed(1)}% ({(1 / Math.max(v.over, 1e-4)).toFixed(2)})</span>
+                        <span>U {(v.under * 100).toFixed(1)}% ({(1 / Math.max(v.under, 1e-4)).toFixed(2)})</span>
+                      </div>
+                    )
+                  })}
+                  {['0.5', '1.5', '2.5', '3.5'].map(l => {
+                    const v = projection.co_100_plus_ou?.[l]
+                    if (!v) return null
+                    return (
+                      <div key={`co100-${l}`} className="darts-quick-row">
+                        <span>100+ CO {l}</span>
                         <span>O {(v.over * 100).toFixed(1)}% ({(1 / Math.max(v.over, 1e-4)).toFixed(2)})</span>
                         <span>U {(v.under * 100).toFixed(1)}% ({(1 / Math.max(v.under, 1e-4)).toFixed(2)})</span>
                       </div>
