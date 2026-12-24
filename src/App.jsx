@@ -570,7 +570,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterSignal = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all') {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterSignal = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -858,6 +858,22 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
         if (!check?.match) return false
       }
     }
+    // Student-t Monte Carlo Cycle Filter (Basketball only)
+    if (sport === 'basketball' && filterMc !== 'all') {
+      const mc = p.mc_sim
+      if (!mc) return false
+      if (filterMc === 'ml_70') {
+        if (Math.max(mc.win_home_pct || 0, mc.win_away_pct || 0) < 70) return false
+      } else if (filterMc === 'ml_65') {
+        if (Math.max(mc.win_home_pct || 0, mc.win_away_pct || 0) < 65) return false
+      } else if (filterMc === 'htft_65') {
+        const ht = mc.ht_ft_double
+        if (!ht || Math.max(ht.home_ht_ft_pct || 0, ht.away_ht_ft_pct || 0) < 65) return false
+      } else if (filterMc === 'halves_70') {
+        const wb = mc.win_both_halves
+        if (!wb || Math.max(wb.home_pct || 0, wb.away_pct || 0) < 70) return false
+      }
+    }
     // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
     if (sport === 'basketball') {
       const sdiH = p.sdiH || p.match_center?.sdiH || null
@@ -990,6 +1006,7 @@ export default function App() {
   const [filterSignal, setFilterSignal] = useState('all') // 'all' | 'clash' | 'shootout'
   const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
   const [filterUnderPreset, setFilterUnderPreset] = useState('all') // 'all' | '60' | '70'
+  const [filterMc, setFilterMc] = useState('all') // 'all' | 'ml_70' | 'ml_65' | 'htft_65' | 'halves_70'
   const [bIndexTeams, setBIndexTeams] = useState([])
   const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
@@ -1167,9 +1184,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1229,6 +1246,7 @@ export default function App() {
           setFilterSignal('all');
           setFilterOverPreset('all');
           setFilterUnderPreset('all');
+          setFilterMc('all');
           setFilterDragDown(false);
           setFilterNormalEdge('all');
           setFilterVolatility('all');
@@ -1623,6 +1641,32 @@ export default function App() {
                 {filterUnderPreset === '60' ? '📉 Both UND >= 60: ON' : filterUnderPreset === '70' ? '🔒 Both UND >= 70: ON' : filterUnderPreset === 'wf_und' ? '🧪 WF UND ≥ 70: ON' : '📉 Both UND'}
               </button>
 
+              <button
+                onClick={() => setFilterMc(s => s === 'all' ? 'ml_70' : s === 'ml_70' ? 'ml_65' : s === 'ml_65' ? 'htft_65' : s === 'htft_65' ? 'halves_70' : 'all')}
+                style={{
+                  padding: '4px 10px',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  borderRadius: 6,
+                  border: `1px solid ${filterMc === 'ml_70' ? '#10b981' : filterMc === 'ml_65' ? '#0ea5e9' : filterMc === 'htft_65' ? '#8b5cf6' : filterMc === 'halves_70' ? '#f59e0b' : '#e2e8f0'}`,
+                  cursor: 'pointer',
+                  background: filterMc === 'ml_70' ? '#d1fae5' : filterMc === 'ml_65' ? '#e0f2fe' : filterMc === 'htft_65' ? '#ede9fe' : filterMc === 'halves_70' ? '#fef3c7' : '#f8fafc',
+                  color: filterMc === 'ml_70' ? '#065f46' : filterMc === 'ml_65' ? '#0369a1' : filterMc === 'htft_65' ? '#5b21b6' : filterMc === 'halves_70' ? '#92400e' : '#64748b',
+                  transition: 'all 0.15s'
+                }}
+                title="Cycle Student-t MC Filters: 🎲 ML >= 70% -> 🎲 ML >= 65% -> 🔒 HT/FT >= 65% -> ⚖️ Both Halves >= 70% -> Off"
+              >
+                {filterMc === 'ml_70'
+                  ? '🎲 MC ML ≥ 70%: ON'
+                  : filterMc === 'ml_65'
+                    ? '🎲 MC ML ≥ 65%: ON'
+                    : filterMc === 'htft_65'
+                      ? '🔒 MC HT/FT ≥ 65%: ON'
+                      : filterMc === 'halves_70'
+                        ? '⚖️ MC 2/2 Halves ≥ 70%: ON'
+                        : '🎲 MC Sim'}
+              </button>
+
             </div>
           )}
 
@@ -1730,7 +1774,7 @@ export default function App() {
           <div className="predictions-table">
             {groups.map(g => {
               const stats = leaderboard.find(x => (g.league_id && x.league_id === g.league_id) || x.name === `${g.country?.toUpperCase()} — ${g.league?.toUpperCase()}`)
-              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} />
+              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} filterMc={filterMc} />
             })}
           </div>
         )}

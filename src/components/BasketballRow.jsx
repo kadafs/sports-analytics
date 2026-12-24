@@ -126,7 +126,7 @@ function formatStatus(s) {
   return s.trim().substring(0, 2).toUpperCase()
 }
 
-export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null }) {
+export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all' }) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('stats')
 
@@ -696,6 +696,50 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 {isAltitudeAvoid ? '🏔️ [AVOID - ALTITUDE]' : '🏔️ [ALTITUDE - OVER]'}
               </span>
             )}
+            {filterMc !== 'all' && mc_sim && (() => {
+              let mcBadgeText = null
+              let mcColor = '#10b981'
+              let mcBg = 'rgba(16, 185, 129, 0.14)'
+              let mcBorder = 'rgba(16, 185, 129, 0.35)'
+              if (filterMc === 'ml_70' || filterMc === 'ml_65') {
+                const isH = (mc_sim.win_home_pct || 0) >= (mc_sim.win_away_pct || 0)
+                const prob = isH ? mc_sim.win_home_pct : mc_sim.win_away_pct
+                mcBadgeText = `🎲 ${(isH ? home_team : away_team)} ML ${prob}%`
+                if (filterMc === 'ml_65') {
+                  mcColor = '#0284c7'; mcBg = 'rgba(14, 165, 233, 0.14)'; mcBorder = 'rgba(14, 165, 233, 0.35)'
+                }
+              } else if (filterMc === 'htft_65' && mc_sim.ht_ft_double) {
+                const ht = mc_sim.ht_ft_double
+                const isH = (ht.home_ht_ft_pct || 0) >= (ht.away_ht_ft_pct || 0)
+                const prob = isH ? ht.home_ht_ft_pct : ht.away_ht_ft_pct
+                mcBadgeText = `🔒 ${(isH ? home_team : away_team)} HT/FT ${prob}%`
+                mcColor = '#7c3aed'; mcBg = 'rgba(139, 92, 246, 0.14)'; mcBorder = 'rgba(139, 92, 246, 0.35)'
+              } else if (filterMc === 'halves_70' && mc_sim.win_both_halves) {
+                const wb = mc_sim.win_both_halves
+                const isH = (wb.home_pct || 0) >= (wb.away_pct || 0)
+                const prob = isH ? wb.home_pct : wb.away_pct
+                mcBadgeText = `⚖️ ${(isH ? home_team : away_team)} 2/2 Halves ${prob}%`
+                mcColor = '#d97706'; mcBg = 'rgba(245, 158, 11, 0.14)'; mcBorder = 'rgba(245, 158, 11, 0.35)'
+              }
+              if (!mcBadgeText) return null
+              return (
+                <span
+                  style={{
+                    fontSize: '9.5px',
+                    lineHeight: 1,
+                    fontWeight: 800,
+                    background: mcBg,
+                    color: mcColor,
+                    border: `1px solid ${mcBorder}`,
+                    borderRadius: '3px',
+                    padding: '1px 5px',
+                  }}
+                  title={`Active MC Simulation Call (${mc_sim.n_sims?.toLocaleString() || '4,000'} Student-t sims)`}
+                >
+                  {mcBadgeText}
+                </span>
+              )
+            })()}
 
           </div>
         </div>
