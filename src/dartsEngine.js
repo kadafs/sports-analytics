@@ -199,6 +199,113 @@ function solveSetsDpGivenStarter(pHomeHold, pAwayHold, setsRaceTo, firstMatchSta
   return { finalScores, finalLegs }
 }
 
+const HIGH_OUT_BASE_HAZARDS = {
+  '99.5': 0.11845,
+  '100.5': 0.10662,
+  '110.5': 0.07471,
+  '120.5': 0.04847,
+  '130.5': 0.02601,
+  '140.5': 0.01882,
+  '150.5': 0.01074,
+  '160.5': 0.00593,
+  '169.5': 0.00234,
+}
+
+export function computePlayerCheckoutHazards(player, tour = DEFAULT_TOUR) {
+  const t3da = tour.three_da ?? DEFAULT_TOUR.three_da
+  const tCoe = tour.coe ?? DEFAULT_TOUR.coe
+  const p3da = 0.65 * (player.three_da ?? t3da) + 0.35 * (player.three_da_recent ?? player.three_da ?? t3da)
+  const pCoe = 0.70 * ((player.coe_pct ?? 36.5) / 100) + 0.30 * ((player.coe_recent_pct ?? player.coe_pct ?? 36.5) / 100)
+  const mult = clamp(Math.exp(0.015 * (p3da - t3da) + 1.40 * (pCoe - tCoe)), 0.72, 1.38)
+  const out = {}
+  for (const [k, v] of Object.entries(HIGH_OUT_BASE_HAZARDS)) out[k] = v * mult
+  return out
+}
+
+function build180Ou(legsDist, lambdaPerLeg, minLine = 0.5, maxLine = 34.5) {
+  const max180 = 65
+  const pmf = new Float64Array(max180 + 1)
+  let expVal = 0
+  for (const [totLegs, pL] of legsDist.entries()) {
+    expVal += totLegs * lambdaPerLeg * pL
+    const lam = Math.max(0.02, lambdaPerLeg * totLegs)
+    let term = Math.exp(-lam)
+    for (let k = 0; k <= max180; k++) {
+      pmf[k] += pL * term
+      term *= lam / (k + 1)
+    }
+  }
+  const center = Math.max(1, Math.min(31, Math.round(expVal)))
+  const loX = Math.max(0, center - 3)
+  const hiX = Math.min(35, Math.max(loX + 6, center + 4))
+  const ou = {}
+  for (let x = loX; x < hiX; x++) {
+    const half = x + 0.5
+    if (half < minLine || half > maxLine) continue
+    let pUnder = 0
+    for (let k = 0; k <= x; k++) pUnder += pmf[k]
+    ou[half.toFixed(1)] = { over: 1 - pUnder, under: pUnder }
+  }
+  return ou
+}
+
+function poissonPmfArray(lam, maxK) {
+  const out = new Float64Array(maxK)
+  let term = Math.exp(-lam)
+  for (let k = 0; k < maxK; k++) {
+    out[k] = term
+    term *= lam / (k + 1)
+  }
+  return out
+}
+
+function buildMost180s(legsDist, rateH, rateA) {
+  const maxK = 24
+  let pHome = 0
+  let pDraw = 0
+  for (const [totLegs, pL] of legsDist.entries()) {
+    const pmfH = poissonPmfArray(Math.max(0.02, rateH * totLegs), maxK)
+    const pmfA = poissonPmfArray(Math.max(0.02, rateA * totLegs), maxK)
+    let cdfABelow = 0
+    for (let k = 0; k < maxK; k++) {
+      pDraw += pL * pmfH[k] * pmfA[k]
+      pHome += pL * pmfH[k] * cdfABelow
+      cdfABelow += pmfA[k]
+    }
+  }
+  const pAway = Math.max(0, 1 - pHome - pDraw)
+  const denom = Math.max(1e-9, pHome + pAway)
+  return {
+    home: pHome,
+    draw: pDraw,
+    away: pAway,
+    home_dnb: pHome / denom,
+    away_dnb: pAway / denom,
+  }
+}
+
+function estimateExpectedHighOut(hoOu) {
+  const p100 = hoOu['99.5'].over
+  const p110 = hoOu['110.5'].over
+  const p120 = hoOu['120.5'].over
+  const p130 = hoOu['130.5'].over
+  const p140 = hoOu['140.5'].over
+  const p150 = hoOu['150.5'].over
+  const p160 = hoOu['160.5'].over
+  const p170 = hoOu['169.5'].over
+  return (
+    (1 - p100) * 75.5 +
+    Math.max(0, p100 - p110) * 104.5 +
+    Math.max(0, p110 - p120) * 115.5 +
+    Math.max(0, p120 - p130) * 125.5 +
+    Math.max(0, p130 - p140) * 135.5 +
+    Math.max(0, p140 - p150) * 145.5 +
+    Math.max(0, p150 - p160) * 155.5 +
+    Math.max(0, p160 - p170) * 164.0 +
+    p170 * 170.0
+  )
+}
+
 export function evaluateMatchup(
   home,
   away,
@@ -272,30 +379,43 @@ export function evaluateMatchup(
     handicaps[`home_${line >= 0 ? '+' : ''}${line.toFixed(1)}`] = pCover
   }
 
-  // Combined 180s Poisson mixture across exact leg distribution
   const rateH = 0.72 * (home.r180_per_leg ?? 0.23) + 0.28 * ((home.r180_per_visit ?? 0.044) * 5.25)
   const rateA = 0.72 * (away.r180_per_leg ?? 0.23) + 0.28 * ((away.r180_per_visit ?? 0.044) * 5.25)
-  const lamPerLeg = Math.max(0.05, rateH + rateA)
-  const max180 = 65
-  const pmf180 = new Float64Array(max180 + 1)
+  const exp180s = (rateH + rateA) * expLegs
+  const total180sOu = build180Ou(legsDist, rateH + rateA, 2.5, 34.5)
+  const home180sOu = build180Ou(legsDist, rateH, 0.5, 18.5)
+  const away180sOu = build180Ou(legsDist, rateA, 0.5, 18.5)
+  const most180s = buildMost180s(legsDist, rateH, rateA)
 
-  for (const [totLegs, pL] of legsDist.entries()) {
-    const lam = Math.max(0.05, lamPerLeg * totLegs)
-    let term = Math.exp(-lam)
-    for (let k = 0; k <= max180; k++) {
-      pmf180[k] += pL * term
-      term *= lam / (k + 1)
+  const hzH = computePlayerCheckoutHazards(home, tour)
+  const hzA = computePlayerCheckoutHazards(away, tour)
+  const legShareHome = 0.5 * (legProbs.p_home_hold + legProbs.p_home_break)
+  const wonPairs = (formatType === 'legs' || !exactLegsDist)
+    ? [...mixed.entries()].map(([k, pr]) => {
+        const [hl, al] = k.split('-').map(Number)
+        return [hl, al, pr]
+      })
+    : [...legsDist.entries()].map(([tot, pr]) => [legShareHome * tot, (1 - legShareHome) * tot, pr])
+
+  const highOutOu = {}
+  const homeHighOutOu = {}
+  const awayHighOutOu = {}
+  for (const [lk, baseV] of Object.entries(HIGH_OUT_BASE_HAZARDS)) {
+    const lh = hzH[lk] ?? baseV
+    const la = hzA[lk] ?? baseV
+    let pm = 0
+    for (const [hw, aw, pr] of wonPairs) pm += pr * (1 - Math.exp(-lh * hw - la * aw))
+    highOutOu[lk] = { over: pm, under: 1 - pm }
+    if (lk === '99.5' || lk === '100.5' || lk === '110.5' || lk === '120.5') {
+      let ph = 0
+      let pa = 0
+      for (const [hw, aw, pr] of wonPairs) {
+        ph += pr * (1 - Math.exp(-lh * hw))
+        pa += pr * (1 - Math.exp(-la * aw))
+      }
+      homeHighOutOu[lk] = { over: ph, under: 1 - ph }
+      awayHighOutOu[lk] = { over: pa, under: 1 - pa }
     }
-  }
-
-  const exp180s = lamPerLeg * expLegs
-  const center180 = Math.max(5, Math.min(31, Math.round(exp180s)))
-  const total180sOu = {}
-  for (let x = Math.max(2, center180 - 3); x <= Math.min(34, center180 + 3); x++) {
-    const half = x + 0.5
-    let pUnder = 0
-    for (let k = 0; k <= x; k++) pUnder += pmf180[k]
-    total180sOu[half.toFixed(1)] = { over: 1 - pUnder, under: pUnder }
   }
 
   const topScores = [...mixed.entries()]
@@ -317,7 +437,16 @@ export function evaluateMatchup(
     total_legs_ou: totalLegsOu,
     handicaps,
     expected_180s: exp180s,
+    expected_180s_home: rateH * expLegs,
+    expected_180s_away: rateA * expLegs,
     total_180s_ou: total180sOu,
+    home_180s_ou: home180sOu,
+    away_180s_ou: away180sOu,
+    most_180s: most180s,
+    expected_high_out: estimateExpectedHighOut(highOutOu),
+    high_out_ou: highOutOu,
+    home_high_out_ou: homeHighOutOu,
+    away_high_out_ou: awayHighOutOu,
     top_scores: topScores,
   }
 }
