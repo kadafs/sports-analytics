@@ -1489,6 +1489,38 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                           ))}
                         </div>
                       )}
+
+                      {mc_sim.quarters && (
+                        <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(148,163,184,0.14)' }}>
+                          <div className="prob-outcome-row" style={{ marginBottom: 8 }}>
+                            <div className="po-box">
+                              <span className="po-val" style={{ color: '#f59e0b' }}>{mc_sim.quarters.max_q_exp}</span>
+                              <span className="po-lbl">Highest Scoring Quarter (P10–P90: {mc_sim.quarters.max_q_p10_p90?.[0]}–{mc_sim.quarters.max_q_p10_p90?.[1]})</span>
+                              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                                {mc_sim.quarters.max_q_ou?.map(q => `${q.line}: O ${q.over_pct}% / U ${q.under_pct}%`).join(' · ')}
+                              </div>
+                            </div>
+
+                            <div className="po-box">
+                              <span className="po-val" style={{ color: '#38bdf8' }}>{mc_sim.quarters.min_q_exp}</span>
+                              <span className="po-lbl">Lowest Scoring Quarter (P10–P90: {mc_sim.quarters.min_q_p10_p90?.[0]}–{mc_sim.quarters.min_q_p10_p90?.[1]})</span>
+                              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                                {mc_sim.quarters.min_q_ou?.map(q => `${q.line}: O ${q.over_pct}% / U ${q.under_pct}%`).join(' · ')}
+                              </div>
+                            </div>
+
+                            <div className="po-box">
+                              <span className="po-val" style={{ color: '#10b981' }}>
+                                {mc_sim.quarters.win_all_4q_home_pct}% / {mc_sim.quarters.win_all_4q_away_pct}%
+                              </span>
+                              <span className="po-lbl">Win All 4 Quarters (Home / Away Sweep)</span>
+                              <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                                Q1–Q4 Exp: {mc_sim.quarters.q_exp?.join(' · ')} · Q1 {mc_sim.quarters.q1_line} ({mc_sim.quarters.q1_over_pct}% O)
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 
