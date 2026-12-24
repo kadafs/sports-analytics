@@ -177,6 +177,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
     srs_edge: recordSrsEdge,
     model_agreement = null,
     model_divergence = null,
+    mc_sim = null,
   } = primary
 
   // Use top-level synced values first, fallback to primary model values
@@ -1419,13 +1420,77 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                   </div>
 
                   <div className="prob-section">
-                    <div className="ps-title">Match Winner (Poisson)</div>
-                    <ProbabilityItem label={`${home_team} Win`} value={probs_1x2?.home || 0} color="home" />
-                    <ProbabilityItem label={`${away_team} Win`} value={probs_1x2?.away || 0} color="away" />
+                    <div className="ps-title">{mc_sim ? 'Match Winner (Student-t MC)' : 'Match Winner (Normal CDF)'}</div>
+                    <ProbabilityItem label={`${home_team} Win`} value={mc_sim?.win_home_pct ?? probs_1x2?.home ?? 0} color="home" />
+                    <ProbabilityItem label={`${away_team} Win`} value={mc_sim?.win_away_pct ?? probs_1x2?.away ?? 0} color="away" />
                     <div style={{ marginTop: 12, fontSize: 10, color: '#94a3b8', fontStyle: 'italic' }}>
-                      * Calculated Match Projections
+                      {mc_sim
+                        ? `* ${mc_sim.n_sims.toLocaleString()} Correlated Sims · OT Risk: ${mc_sim.ot_pct}% · Normal CDF: ${probs_1x2?.home ?? '—'}%`
+                        : '* Calculated Match Projections'}
                     </div>
                   </div>
+
+                  {mc_sim && (
+                    <div className="prob-section full">
+                      <div className="ps-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                        <span>Correlated Half, Team Total &amp; Tail Simulations</span>
+                        <span style={{ fontSize: '10px', color: '#38bdf8', fontWeight: 600 }}>
+                          P10–P90 Range: {mc_sim.ft_p10} – {mc_sim.ft_p90} pts{mc_sim.market_over_pct != null ? ` · Mkt Over ${mc_sim.market_over_pct}% / Under ${mc_sim.market_under_pct}%` : ''}
+                        </span>
+                      </div>
+
+                      <div className="prob-outcome-row" style={{ marginBottom: 10 }}>
+                        <div className="po-box">
+                          <span className="po-val" style={{ color: '#38bdf8' }}>{mc_sim.h1_exp_total}</span>
+                          <span className="po-lbl">1H Exp Total ({mc_sim.h1_exp_h}–{mc_sim.h1_exp_a} · {mc_sim.h1_share_pct}% Share)</span>
+                          <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                            1H O/U {mc_sim.h1_ref_line}: Over {mc_sim.h1_over_pct}%{mc_sim.q1_exp_total != null ? ` · Q1 Exp: ${mc_sim.q1_exp_total}` : ''}
+                          </div>
+                        </div>
+
+                        <div className="po-box">
+                          <span className="po-val" style={{ color: '#10b981' }}>
+                            {mc_sim.ht_ft_double?.home_ht_ft_pct}% / {mc_sim.ht_ft_double?.away_ht_ft_pct}%
+                          </span>
+                          <span className="po-lbl">HT/FT Double (Home / Away · Comeback {mc_sim.ht_ft_double?.comeback_pct}%)</span>
+                          <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                            Win Both Halves: Home {mc_sim.win_both_halves?.home_pct}% · Away {mc_sim.win_both_halves?.away_pct}%
+                          </div>
+                        </div>
+
+                        <div className="po-box">
+                          <span className="po-val" style={{ color: '#c084fc' }}>
+                            {mc_sim.team_totals?.both_over_pct}% / {mc_sim.team_totals?.both_under_pct}%
+                          </span>
+                          <span className="po-lbl">Correlated Both Over / Both Under (vs xPts)</span>
+                          <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                            Home {mc_sim.team_totals?.home_line} ({mc_sim.team_totals?.home_over_pct}% O) · Away {mc_sim.team_totals?.away_line} ({mc_sim.team_totals?.away_over_pct}% O)
+                          </div>
+                        </div>
+                      </div>
+
+                      {mc_sim.alt_totals?.length > 0 && (
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 10 }}>
+                          <span style={{ color: '#94a3b8', fontWeight: 700, marginRight: 4 }}>ALT LINES O/U:</span>
+                          {mc_sim.alt_totals.map(a => (
+                            <span
+                              key={a.line}
+                              style={{
+                                padding: '3px 8px',
+                                borderRadius: 4,
+                                background: 'rgba(148,163,184,0.1)',
+                                border: '1px solid rgba(148,163,184,0.18)',
+                                color: '#e2e8f0',
+                                fontFamily: 'var(--font-mono, monospace)',
+                              }}
+                            >
+                              <b>{a.line}</b>: O {a.over_pct}% / U {a.under_pct}%
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   <div className="prob-section full">
                     <div className="ps-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

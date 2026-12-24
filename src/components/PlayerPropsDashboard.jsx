@@ -216,7 +216,9 @@ export default function PlayerPropsDashboard({ selectedDate }) {
             <span>·</span>
             <span>Total Evaluated: <strong>{propsData.total_evaluated?.toLocaleString() || '2,400+'}</strong> lines</span>
             <span>·</span>
-            <span style={{ color: '#10b981' }}>Model: <strong>Dual Poisson & Normal CDF</strong></span>
+            <span style={{ color: '#10b981' }}>
+              Model: <strong>{propsData.model === 'mc_margin_nb_v1' ? 'Margin-Conditioned & NegBin MC' : 'Dual Poisson & Normal CDF'}</strong>
+            </span>
           </div>
         </div>
       </div>
@@ -481,6 +483,11 @@ export default function PlayerPropsDashboard({ selectedDate }) {
                           ({diffFormatted})
                         </span>
                       </div>
+                      {p.mc_median != null && (
+                        <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 2 }}>
+                          Med {p.mc_median} · {p.mc_p10}–{p.mc_p90} · {p.projected_minutes}m{p.role_label ? ` (${p.role_label[0]})` : ''}
+                        </div>
+                      )}
                     </td>
 
                     {/* Win Probability & Bar */}
