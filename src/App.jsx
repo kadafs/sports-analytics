@@ -8,6 +8,7 @@ import TeamTracker from './components/TeamTracker'
 import LiveDashboard from './components/LiveDashboard'
 import PlayerPropsDashboard from './components/PlayerPropsDashboard'
 import FibaTrankDashboard from './components/FibaTrankDashboard'
+import DartsDashboard from './components/DartsDashboard'
 
 function isWomensLeague(league = '') {
   const l = league.toLowerCase()
@@ -1058,6 +1059,13 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (sport === 'darts') {
+      setDates([])
+      setData(null)
+      setError(null)
+      setLoading(false)
+      return
+    }
     let isActive = true
     setLoading(true)
     fetchDates(sport)
@@ -1131,7 +1139,7 @@ export default function App() {
   }, [sport])
 
   useEffect(() => {
-    if (!selectedDate) return
+    if (!selectedDate || sport === 'darts') return
     let isActive = true
     setLoading(true); setError(null);
     fetchPredictions(selectedDate, sport)
@@ -1239,8 +1247,21 @@ export default function App() {
         toggleNightShift={toggleNightShift}
       />
       <div className="main-wrapper">
-
-
+        {sport === 'darts' ? (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+              <button
+                className={`night-shift-btn ${nightShift ? 'active' : ''}`}
+                onClick={toggleNightShift}
+                title="Night Shift: click to toggle"
+              >
+                {nightShift ? '🌙' : '☀️'}
+              </button>
+            </div>
+            <DartsDashboard />
+          </>
+        ) : (
+        <>
 
         {/* Scorecard (only shown if grading data exists) */}
         {hasGrading && data && <Scorecard data={data} sport={sport} />}
@@ -1712,6 +1733,8 @@ export default function App() {
               return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} />
             })}
           </div>
+        )}
+        </>
         )}
 
 

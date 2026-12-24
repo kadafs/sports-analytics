@@ -105,3 +105,19 @@ export async function fetchPlayerProps(date = 'latest') {
     return null
   }
 }
+
+export async function fetchDartsRankings() {
+  try {
+    const r = await fetch(`${DATA}/darts/darts_power_rankings.json?t=${Date.now()}`)
+    if (r.ok) return r.json()
+  } catch (e) {}
+  return null
+}
+
+export async function fetchDartsDaily() {
+  try {
+    const r = await fetch(`${DATA}/darts/darts_daily_predictions.json?t=${Date.now()}`)
+    if (r.ok) return r.json()
+  } catch (e) {}
+  return null
+}
