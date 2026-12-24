@@ -4,16 +4,53 @@ import { evaluateMatchup, parseOddsToDecimal, decimalToAmerican, calcEvAndKelly 
 
 const DEFAULT_ASC_COLS = new Set(['rank_overall', 'avg_win_darts'])
 
+const FORMAT_OPTIONS = [
+  { key: 'legs:9', label: 'Best of 9 Legs (First to 5)', format: 'legs', bestOf: 9 },
+  { key: 'legs:11', label: 'Best of 11 Legs (First to 6)', format: 'legs', bestOf: 11 },
+  { key: 'legs:13', label: 'Best of 13 Legs (First to 7)', format: 'legs', bestOf: 13 },
+  { key: 'legs:15', label: 'Best of 15 Legs (First to 8)', format: 'legs', bestOf: 15 },
+  { key: 'legs:19', label: 'Best of 19 Legs (First to 10)', format: 'legs', bestOf: 19 },
+  { key: 'sets:5', label: 'Best of 5 Sets (First to 3)', format: 'sets', bestOf: 5 },
+  { key: 'sets:7', label: 'Best of 7 Sets (First to 4)', format: 'sets', bestOf: 7 },
+  { key: 'sets:9', label: 'Best of 9 Sets (First to 5)', format: 'sets', bestOf: 9 },
+  { key: 'sets:11', label: 'Best of 11 Sets (First to 6)', format: 'sets', bestOf: 11 },
+  { key: 'sets:13', label: 'Best of 13 Sets (First to 7)', format: 'sets', bestOf: 13 },
+]
+
 function fmtNum(v, d = 1, suffix = '') {
   if (v == null || Number.isNaN(Number(v))) return '—'
   return `${Number(v).toFixed(d)}${suffix}`
+}
+
+function buildFallbackPlayer(name, rawProf) {
+  return {
+    name,
+    rank_overall: null,
+    matches_played: rawProf?.matches_played ?? 0,
+    composite_skill: rawProf?.three_da ?? 91.5,
+    elo: rawProf?.elo ?? 1500.0,
+    three_da: rawProf?.three_da ?? 91.5,
+    three_da_recent: rawProf?.three_da_recent ?? rawProf?.three_da ?? 91.5,
+    fir9: rawProf?.fir9 ?? 99.0,
+    fir9_recent: rawProf?.fir9_recent ?? rawProf?.fir9 ?? 99.0,
+    fir9_3da_gap: rawProf?.fir9_3da_gap ?? 7.5,
+    coe_pct: rawProf?.coe_pct ?? 36.5,
+    coe_recent_pct: rawProf?.coe_recent_pct ?? rawProf?.coe_pct ?? 36.5,
+    hold_pct: rawProf?.hold_pct ?? 62.0,
+    hold_recent_pct: rawProf?.hold_recent_pct ?? rawProf?.hold_pct ?? 62.0,
+    break_pct: rawProf?.break_pct ?? 38.0,
+    break_recent_pct: rawProf?.break_recent_pct ?? rawProf?.break_pct ?? 38.0,
+    r180_per_leg: rawProf?.r180_per_leg ?? 0.23,
+    r180_per_visit: rawProf?.r180_per_visit ?? 0.044,
+    avg_win_darts: rawProf?.avg_win_darts ?? 15.8,
+  }
 }
 
 export default function DartsDashboard() {
   const [rankingsPayload, setRankingsPayload] = useState(null)
   const [dailyPayload, setDailyPayload] = useState(null)
   const [loading, setLoading] = useState(true)
-  const [subTab, setSubTab] = useState('calculator') // 'calculator' | 'boards' | 'power'
+  const [subTab, setSubTab] = useState('boards') // 'boards' | 'calculator' | 'power'
 
   // Power rankings controls
   const [search, setSearch] = useState('')
@@ -24,7 +61,7 @@ export default function DartsDashboard() {
   // Interactive Matchup & EV Calculator controls
   const [homeQuery, setHomeQuery] = useState('')
   const [awayQuery, setAwayQuery] = useState('')
-  const [bestOf, setBestOf] = useState(11)
+  const [formatKey, setFormatKey] = useState('legs:11')
   const [oddsHome, setOddsHome] = useState('')
   const [oddsAway, setOddsAway] = useState('')
   const [hcapLine, setHcapLine] = useState('-1.5')
@@ -37,8 +74,10 @@ export default function DartsDashboard() {
   const [odds180Over, setOdds180Over] = useState('')
   const [odds180Under, setOdds180Under] = useState('')
 
-  // Daily board filter
+  // Board sub-controls
+  const [boardSource, setBoardSource] = useState('upcoming') // 'upcoming' | 'recent'
   const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'strong'
+  const [dateFilter, setDateFilter] = useState('all')
 
   useEffect(() => {
     let alive = true
@@ -48,12 +87,27 @@ export default function DartsDashboard() {
         if (!alive) return
         setRankingsPayload(rData)
         setDailyPayload(dData)
+        const up = dData?.upcoming_matches || []
         const players = rData?.players || []
-        if (players.length >= 2) {
-          const lit = players.find(p => p.name.includes('Littler'))
-          const hump = players.find(p => p.name.includes('Humphries'))
-          setHomeQuery((lit || players[0]).name)
-          setAwayQuery((hump || players[1]).name)
+        if (up.length > 0) {
+          setSubTab('boards')
+          setBoardSource('upcoming')
+          setHomeQuery(up[0].home)
+          setAwayQuery(up[0].away)
+          const fmt = up[0].format_type === 'sets' ? 'sets' : 'legs'
+          const bo = up[0].best_of || (2 * (up[0].race_to || 6) - 1)
+          if (FORMAT_OPTIONS.some(o => o.key === `${fmt}:${bo}`)) {
+            setFormatKey(`${fmt}:${bo}`)
+          }
+        } else {
+          setBoardSource('recent')
+          setSubTab('calculator')
+          if (players.length >= 2) {
+            const lit = players.find(p => p.name.includes('Littler'))
+            const hump = players.find(p => p.name.includes('Humphries'))
+            setHomeQuery((lit || players[0]).name)
+            setAwayQuery((hump || players[1]).name)
+          }
         }
         setLoading(false)
       })
@@ -65,28 +119,38 @@ export default function DartsDashboard() {
 
   const players = rankingsPayload?.players || []
   const tourBaseline = rankingsPayload?.tour_baseline || {}
+  const upcomingMatches = dailyPayload?.upcoming_matches || []
+  const recentMatches = dailyPayload?.recent_matches || []
+  const latestEvent = dailyPayload?.latest_event || {}
 
-  const playerMap = useMemo(() => {
+  // Include both D-Index players (>=10m) and any qualifier appearing on upcoming/recent boards
+  const { playerMap, allSelectablePlayers } = useMemo(() => {
     const m = new Map()
     for (const p of players) m.set(p.name, p)
-    return m
-  }, [players])
-
-  const sortedPlayersAlpha = useMemo(
-    () => [...players].sort((a, b) => a.name.localeCompare(b.name)),
-    [players]
-  )
+    for (const match of [...upcomingMatches, ...recentMatches]) {
+      if (match.home && !m.has(match.home)) {
+        m.set(match.home, buildFallbackPlayer(match.home, match.profiles?.home))
+      }
+      if (match.away && !m.has(match.away)) {
+        m.set(match.away, buildFallbackPlayer(match.away, match.profiles?.away))
+      }
+    }
+    const list = [...m.values()].sort((a, b) => a.name.localeCompare(b.name))
+    return { playerMap: m, allSelectablePlayers: list }
+  }, [players, upcomingMatches, recentMatches])
 
   const homePlayer = playerMap.get(homeQuery) || players[0] || null
   const awayPlayer = playerMap.get(awayQuery) || players[1] || null
-  const raceTo = Math.max(1, Math.floor((Number(bestOf) + 1) / 2))
+
+  const activeFormat = FORMAT_OPTIONS.find(o => o.key === formatKey) || FORMAT_OPTIONS[1]
+  const raceTo = Math.max(1, Math.floor((activeFormat.bestOf + 1) / 2))
+  const unitWord = activeFormat.format === 'sets' ? 'Sets' : 'Legs'
 
   const projection = useMemo(() => {
     if (!homePlayer || !awayPlayer) return null
-    return evaluateMatchup(homePlayer, awayPlayer, raceTo, tourBaseline, 0.5)
-  }, [homePlayer, awayPlayer, raceTo, tourBaseline])
+    return evaluateMatchup(homePlayer, awayPlayer, raceTo, tourBaseline, activeFormat.format, 0.5)
+  }, [homePlayer, awayPlayer, raceTo, tourBaseline, activeFormat.format])
 
-  // Auto-align default O/U line selections to closest balanced line when format changes
   const legLinesAvailable = useMemo(
     () => Object.keys(projection?.total_legs_ou || {}),
     [projection]
@@ -95,14 +159,22 @@ export default function DartsDashboard() {
     () => Object.keys(projection?.total_180s_ou || {}),
     [projection]
   )
+  const hcapLinesAvailable = useMemo(
+    () => ['-3.5', '-2.5', '-1.5', '+1.5', '+2.5', '+3.5'].filter(l => `home_${l}` in (projection?.handicaps || {})),
+    [projection]
+  )
+
+  const activeHcapLine = hcapLinesAvailable.includes(hcapLine)
+    ? hcapLine
+    : (hcapLinesAvailable.includes('-1.5') ? '-1.5' : (hcapLinesAvailable[0] || '-1.5'))
 
   const activeLegsLine = legLinesAvailable.includes(legsLine)
     ? legsLine
-    : (legLinesAvailable[Math.floor(legLinesAvailable.length / 2)] || '9.5')
+    : (legLinesAvailable[Math.floor(legLinesAvailable.length / 2)] || '5.5')
 
   const active180Line = c180LinesAvailable.includes(c180Line)
     ? c180Line
-    : '4.5'
+    : (c180LinesAvailable[Math.floor(c180LinesAvailable.length / 2)] || '4.5')
 
   const edges = useMemo(() => {
     if (!projection || !homePlayer || !awayPlayer) return []
@@ -116,18 +188,17 @@ export default function DartsDashboard() {
     addEdge(`ML ${homePlayer.name}`, projection.p_home_win, oddsHome)
     addEdge(`ML ${awayPlayer.name}`, projection.p_away_win, oddsAway)
 
-    const hKey = `home_${Number(hcapLine) >= 0 ? '+' : ''}${Number(hcapLine).toFixed(1)}`
-    const pHcap = projection.handicaps?.[hKey]
+    const pHcap = projection.handicaps?.[`home_${activeHcapLine}`]
     if (pHcap != null) {
-      addEdge(`${homePlayer.name} ${hcapLine} Legs`, pHcap, oddsHcapHome)
-      const invLine = -Number(hcapLine)
-      addEdge(`${awayPlayer.name} ${invLine >= 0 ? '+' : ''}${invLine.toFixed(1)} Legs`, 1 - pHcap, oddsHcapAway)
+      addEdge(`${homePlayer.name} ${activeHcapLine} ${unitWord}`, pHcap, oddsHcapHome)
+      const invLine = -Number(activeHcapLine)
+      addEdge(`${awayPlayer.name} ${invLine >= 0 ? '+' : ''}${invLine.toFixed(1)} ${unitWord}`, 1 - pHcap, oddsHcapAway)
     }
 
     const ouLeg = projection.total_legs_ou?.[activeLegsLine]
     if (ouLeg) {
-      addEdge(`Total Legs Over ${activeLegsLine}`, ouLeg.over, oddsLegsOver)
-      addEdge(`Total Legs Under ${activeLegsLine}`, ouLeg.under, oddsLegsUnder)
+      addEdge(`Total ${unitWord} Over ${activeLegsLine}`, ouLeg.over, oddsLegsOver)
+      addEdge(`Total ${unitWord} Under ${activeLegsLine}`, ouLeg.under, oddsLegsUnder)
     }
 
     const ou180 = projection.total_180s_ou?.[active180Line]
@@ -137,11 +208,16 @@ export default function DartsDashboard() {
     }
     return out.sort((a, b) => b.evPct - a.evPct)
   }, [
-    projection, homePlayer, awayPlayer,
-    oddsHome, oddsAway, hcapLine, oddsHcapHome, oddsHcapAway,
+    projection, homePlayer, awayPlayer, unitWord,
+    oddsHome, oddsAway, activeHcapLine, oddsHcapHome, oddsHcapAway,
     activeLegsLine, oddsLegsOver, oddsLegsUnder,
     active180Line, odds180Over, odds180Under,
   ])
+
+  const upcomingDates = useMemo(
+    () => [...new Set(upcomingMatches.map(m => m.match_date).filter(Boolean))],
+    [upcomingMatches]
+  )
 
   const filteredRankings = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -181,8 +257,27 @@ export default function DartsDashboard() {
     </th>
   )
 
+  const loadMatchIntoCalculator = (m) => {
+    setHomeQuery(m.home)
+    setAwayQuery(m.away)
+    const fmt = m.format_type === 'sets' ? 'sets' : 'legs'
+    const bo = m.best_of || (2 * (m.race_to || 6) - 1)
+    if (FORMAT_OPTIONS.some(o => o.key === `${fmt}:${bo}`)) {
+      setFormatKey(`${fmt}:${bo}`)
+    }
+    setOddsHome('')
+    setOddsAway('')
+    setOddsHcapHome('')
+    setOddsHcapAway('')
+    setOddsLegsOver('')
+    setOddsLegsUnder('')
+    setOdds180Over('')
+    setOdds180Under('')
+    setSubTab('calculator')
+  }
+
   if (loading) {
-    return <div className="loading">🎯 Loading Darts Power Index & Analytics…</div>
+    return <div className="loading">🎯 Loading Darts Power Index & Fixtures…</div>
   }
 
   if (!rankingsPayload || players.length === 0) {
@@ -194,11 +289,10 @@ export default function DartsDashboard() {
     )
   }
 
-  const upcomingMatches = dailyPayload?.upcoming_matches || []
-  const recentMatches = dailyPayload?.recent_matches || []
-  const latestEvent = dailyPayload?.latest_event || {}
-
-  const boardMatchesToShow = (upcomingMatches.length > 0 ? upcomingMatches : recentMatches).filter(m => {
+  const effectiveSource = (boardSource === 'upcoming' && upcomingMatches.length > 0) ? 'upcoming' : 'recent'
+  const rawBoardList = effectiveSource === 'upcoming' ? upcomingMatches : recentMatches
+  const boardMatchesToShow = rawBoardList.filter(m => {
+    if (effectiveSource === 'upcoming' && dateFilter !== 'all' && m.match_date !== dateFilter) return false
     if (boardFilter === 'strong') return m.alignment === 'STRONG' || Math.max(m.p_home_win, m.p_away_win) >= 0.65
     return true
   })
@@ -211,22 +305,22 @@ export default function DartsDashboard() {
           <h2>🎯 Blowrout D-Index — PDC Quantitative Darts Engine</h2>
           <p>
             {rankingsPayload.total_matches_ingested?.toLocaleString()} Pro Tour matches indexed through {rankingsPayload.latest_match_date} ·{' '}
-            {players.length} Tour players · Top-Down DP (Skill + Fir9 &ldquo;SIERA&rdquo; + Hold/Break Log5 + Elo)
+            {players.length} ranked Tour players · Top-Down DP + 501 Monte Carlo
           </p>
         </div>
 
         <div className="trank-tabs">
           <button
+            className={`trank-tab ${subTab === 'boards' ? 'active' : ''}`}
+            onClick={() => setSubTab('boards')}
+          >
+            📺 {upcomingMatches.length > 0 ? `Upcoming TV Fixtures (${upcomingMatches.length})` : `Latest Event (${recentMatches.length})`}
+          </button>
+          <button
             className={`trank-tab ${subTab === 'calculator' ? 'active' : ''}`}
             onClick={() => setSubTab('calculator')}
           >
             🎯 Matchup & EV Calculator
-          </button>
-          <button
-            className={`trank-tab ${subTab === 'boards' ? 'active' : ''}`}
-            onClick={() => setSubTab('boards')}
-          >
-            📅 {upcomingMatches.length > 0 ? `Live Board (${upcomingMatches.length})` : `Latest Event (${recentMatches.length})`}
           </button>
           <button
             className={`trank-tab ${subTab === 'power' ? 'active' : ''}`}
@@ -237,19 +331,171 @@ export default function DartsDashboard() {
         </div>
       </div>
 
-      {/* TAB 1: INTERACTIVE MATCHUP & SPORTSBOOK EV CALCULATOR */}
+      {/* TAB 1: UPCOMING TV FIXTURES & LATEST GRADED EVENT */}
+      {subTab === 'boards' && (
+        <>
+          <div className="trank-header-card">
+            <div className="trank-title-block">
+              <h2>
+                {effectiveSource === 'upcoming'
+                  ? `Upcoming Televised PDC Schedule (${boardMatchesToShow.length} Fixtures)`
+                  : `Latest Graded PDC Event: ${latestEvent.event_name || 'N/A'} (${latestEvent.match_date || ''})`}
+              </h2>
+              {effectiveSource === 'upcoming' ? (
+                <p>
+                  Model Consensus across Sets & Legs format · Click <b>Scan EV</b> on any match to enter sportsbook odds
+                </p>
+              ) : (
+                latestEvent.evaluated_min5 > 0 && (
+                  <p>
+                    Strict Zero-Lookahead Verification: <b>{latestEvent.correct_min5}/{latestEvent.evaluated_min5}</b> ({latestEvent.accuracy_min5_pct}%) Winners
+                    {latestEvent.strong_n > 0 && ` · STRONG Tier: ${latestEvent.strong_correct}/${latestEvent.strong_n} (${latestEvent.strong_accuracy_pct}%)`}
+                  </p>
+                )
+              )}
+            </div>
+
+            <div className="trank-filters">
+              {upcomingMatches.length > 0 && (
+                <>
+                  <button
+                    className={`trank-tab ${effectiveSource === 'upcoming' ? 'active' : ''}`}
+                    onClick={() => setBoardSource('upcoming')}
+                  >
+                    Upcoming TV ({upcomingMatches.length})
+                  </button>
+                  <button
+                    className={`trank-tab ${effectiveSource === 'recent' ? 'active' : ''}`}
+                    onClick={() => setBoardSource('recent')}
+                  >
+                    Latest Graded ({recentMatches.length})
+                  </button>
+                </>
+              )}
+              {effectiveSource === 'upcoming' && upcomingDates.length > 1 && (
+                <select className="control-select" value={dateFilter} onChange={e => setDateFilter(e.target.value)}>
+                  <option value="all">All Dates ({upcomingMatches.length})</option>
+                  {upcomingDates.map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              )}
+              <button className={`trank-tab ${boardFilter === 'all' ? 'active' : ''}`} onClick={() => setBoardFilter('all')}>
+                All ({rawBoardList.length})
+              </button>
+              <button className={`trank-tab ${boardFilter === 'strong' ? 'active' : ''}`} onClick={() => setBoardFilter('strong')}>
+                High Confidence (≥65%)
+              </button>
+            </div>
+          </div>
+
+          <div className="trank-table-scroll">
+            <table className="trank-table">
+              <thead>
+                <tr>
+                  <th className="trank-th">When / Event</th>
+                  <th className="trank-th">Matchup (Player A vs Player B)</th>
+                  <th className="trank-th">Model Prob</th>
+                  <th className="trank-th">Fair Odds</th>
+                  <th className="trank-th">Projection</th>
+                  <th className="trank-th">Exp 180s</th>
+                  <th className="trank-th">Tier</th>
+                  <th className="trank-th">Action / Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {boardMatchesToShow.map((m, i) => {
+                  const act = m.actual
+                  const isSets = m.format_type === 'sets'
+                  const expU = m.expected_units ?? m.expected_legs
+                  const hMp = m.profiles?.home?.matches_played ?? 0
+                  const aMp = m.profiles?.away?.matches_played ?? 0
+                  return (
+                    <tr key={`${m.home}-${m.away}-${m.match_date}-${i}`} className="trank-row">
+                      <td className="trank-td trank-mono" style={{ textAlign: 'left' }}>
+                        <div className="trank-bold" style={{ color: 'var(--text-header)' }}>
+                          {m.match_date}{m.match_time_utc ? ` · ${m.match_time_utc.replace(' UTC', 'z')}` : ''}
+                        </div>
+                        <div className="trank-league-sub">
+                          <span>{m.event_name}</span>
+                          <span className="trank-tier-pill trank-tier-b">{m.round_code || `BO${m.best_of || 2 * m.race_to - 1}`}</span>
+                        </div>
+                      </td>
+                      <td className="trank-td trank-team-cell">
+                        <div className="trank-team-name">
+                          <span style={m.pick === m.home ? { color: '#38bdf8' } : {}}>
+                            {m.home_seed ? `(${m.home_seed}) ` : ''}{m.home}
+                          </span>
+                          {hMp === 0 && <span className="trank-tier-pill" style={{ marginLeft: 4, background: 'rgba(234,179,8,0.16)', color: '#eab308' }}>0m</span>}
+                          {' vs '}
+                          <span style={m.pick === m.away ? { color: '#38bdf8' } : {}}>
+                            {m.away_seed ? `(${m.away_seed}) ` : ''}{m.away}
+                          </span>
+                          {aMp === 0 && <span className="trank-tier-pill" style={{ marginLeft: 4, background: 'rgba(234,179,8,0.16)', color: '#eab308' }}>0m</span>}
+                        </div>
+                        <div className="trank-league-sub">
+                          3DA: {m.profiles?.home?.three_da?.toFixed(1)} vs {m.profiles?.away?.three_da?.toFixed(1)} ·
+                          Fir9: {m.profiles?.home?.fir9?.toFixed(1)} vs {m.profiles?.away?.fir9?.toFixed(1)} ·
+                          COE: {m.profiles?.home?.coe_pct?.toFixed(0)}% vs {m.profiles?.away?.coe_pct?.toFixed(0)}%
+                        </div>
+                      </td>
+                      <td className="trank-td trank-mono trank-bold">
+                        <span style={m.pick === m.home ? { color: '#38bdf8' } : {}}>{(m.p_home_win * 100).toFixed(1)}%</span>
+                        {' / '}
+                        <span style={m.pick === m.away ? { color: '#38bdf8' } : {}}>{(m.p_away_win * 100).toFixed(1)}%</span>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        {m.fair_odds_home.toFixed(2)} / {m.fair_odds_away.toFixed(2)}
+                      </td>
+                      <td className="trank-td trank-mono">
+                        {isSets ? (
+                          <>
+                            <b>{expU.toFixed(2)}</b> Sets <span className="trank-subpct">({m.expected_legs.toFixed(1)}L)</span>
+                          </>
+                        ) : (
+                          <>
+                            <b>{m.expected_legs.toFixed(2)}</b> Legs
+                          </>
+                        )}
+                      </td>
+                      <td className="trank-td trank-mono trank-bold">{m.expected_180s.toFixed(2)}</td>
+                      <td className="trank-td">
+                        <span className={`trank-tier-pill ${m.alignment === 'STRONG' ? 'trank-tier-s' : (m.alignment === 'LEAN' ? 'trank-tier-b' : '')}`}>
+                          {m.alignment}
+                        </span>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        {act ? (
+                          <span className={act.correct ? 'trank-pos-hi trank-bold' : 'trank-neg'}>
+                            {act.home_legs}-{act.away_legs} ({act.total_180s}x180) {act.correct ? '✓' : '✗'}
+                          </span>
+                        ) : (
+                          <button className="control-btn" onClick={() => loadMatchIntoCalculator(m)}>
+                            Scan EV
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* TAB 2: INTERACTIVE MATCHUP & SPORTSBOOK EV CALCULATOR */}
       {subTab === 'calculator' && projection && homePlayer && awayPlayer && (
         <div className="darts-calc-grid">
-          {/* Left: Selector + Tale of the Tape */}
           <div className="darts-card">
             <div className="darts-card-title">Matchup Setup & Pre-Match Profile</div>
             <div className="darts-selectors">
               <div className="darts-field">
                 <label>Player A (Home)</label>
                 <select className="control-select" value={homePlayer.name} onChange={e => setHomeQuery(e.target.value)}>
-                  {sortedPlayersAlpha.map(p => (
+                  {allSelectablePlayers.map(p => (
                     <option key={p.name} value={p.name}>
-                      #{p.rank_overall} {p.name} ({p.three_da.toFixed(1)} · {p.matches_played}m)
+                      {p.rank_overall ? `#${p.rank_overall}` : '[Q]'} {p.name} ({p.three_da.toFixed(1)} · {p.matches_played}m)
                     </option>
                   ))}
                 </select>
@@ -270,27 +516,30 @@ export default function DartsDashboard() {
               <div className="darts-field">
                 <label>Player B (Away)</label>
                 <select className="control-select" value={awayPlayer.name} onChange={e => setAwayQuery(e.target.value)}>
-                  {sortedPlayersAlpha.map(p => (
+                  {allSelectablePlayers.map(p => (
                     <option key={p.name} value={p.name}>
-                      #{p.rank_overall} {p.name} ({p.three_da.toFixed(1)} · {p.matches_played}m)
+                      {p.rank_overall ? `#${p.rank_overall}` : '[Q]'} {p.name} ({p.three_da.toFixed(1)} · {p.matches_played}m)
                     </option>
                   ))}
                 </select>
               </div>
               <div className="darts-field">
                 <label>Format</label>
-                <select className="control-select" value={bestOf} onChange={e => setBestOf(Number(e.target.value))}>
-                  <option value={9}>Best of 9 (First to 5)</option>
-                  <option value={11}>Best of 11 (First to 6)</option>
-                  <option value={13}>Best of 13 (First to 7)</option>
-                  <option value={15}>Best of 15 (First to 8)</option>
-                  <option value={19}>Best of 19 (First to 10)</option>
+                <select className="control-select" value={formatKey} onChange={e => setFormatKey(e.target.value)}>
+                  {FORMAT_OPTIONS.map(o => (
+                    <option key={o.key} value={o.key}>{o.label}</option>
+                  ))}
                 </select>
               </div>
             </div>
 
-            {/* Tale of the Tape */}
-            <table className="trank-table" style={{ marginTop: 10 }}>
+            {(homePlayer.matches_played === 0 || awayPlayer.matches_played === 0) && (
+              <div className="trank-subpct" style={{ color: '#eab308' }}>
+                Note: Players tagged [Q] (0m) have no 2025–2026 PDC ProTour matches cached and use Tour-baseline priors.
+              </div>
+            )}
+
+            <table className="trank-table" style={{ marginTop: 6 }}>
               <thead>
                 <tr>
                   <th className="trank-th">Metric</th>
@@ -300,7 +549,7 @@ export default function DartsDashboard() {
               </thead>
               <tbody>
                 {[
-                  ['Composite Skill / Rank', `${homePlayer.composite_skill.toFixed(2)} (#${homePlayer.rank_overall})`, `${awayPlayer.composite_skill.toFixed(2)} (#${awayPlayer.rank_overall})`],
+                  ['Composite Skill / Rank', `${homePlayer.composite_skill.toFixed(2)} (${homePlayer.rank_overall ? `#${homePlayer.rank_overall}` : 'Unranked'})`, `${awayPlayer.composite_skill.toFixed(2)} (${awayPlayer.rank_overall ? `#${awayPlayer.rank_overall}` : 'Unranked'})`],
                   ['Elo Rating (Matches)', `${homePlayer.elo.toFixed(0)} (${homePlayer.matches_played})`, `${awayPlayer.elo.toFixed(0)} (${awayPlayer.matches_played})`],
                   ['3DA (Season / L12)', `${homePlayer.three_da.toFixed(2)} / ${homePlayer.three_da_recent.toFixed(2)}`, `${awayPlayer.three_da.toFixed(2)} / ${awayPlayer.three_da_recent.toFixed(2)}`],
                   ['First-9 Avg (SIERA)', homePlayer.fir9.toFixed(2), awayPlayer.fir9.toFixed(2)],
@@ -318,7 +567,6 @@ export default function DartsDashboard() {
               </tbody>
             </table>
 
-            {/* Fair Odds & Top Scorelines */}
             <div className="darts-proj-row">
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">{homePlayer.name} Fair ML</div>
@@ -331,9 +579,12 @@ export default function DartsDashboard() {
                 <div className="darts-kpi-sub">{projection.fair_odds_away.toFixed(2)} ({decimalToAmerican(projection.fair_odds_away)})</div>
               </div>
               <div className="darts-kpi">
-                <div className="darts-kpi-lbl">Expected Legs</div>
-                <div className="darts-kpi-val">{projection.expected_legs.toFixed(2)}</div>
-                <div className="darts-kpi-sub">O {activeLegsLine}: {(projection.total_legs_ou[activeLegsLine]?.over * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-lbl">Expected {unitWord}</div>
+                <div className="darts-kpi-val">{projection.expected_units.toFixed(2)}</div>
+                <div className="darts-kpi-sub">
+                  {activeFormat.format === 'sets' ? `${projection.expected_legs.toFixed(1)}L · ` : ''}
+                  O {activeLegsLine}: {(projection.total_legs_ou[activeLegsLine]?.over * 100).toFixed(1)}%
+                </div>
               </div>
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">Expected 180s</div>
@@ -352,7 +603,6 @@ export default function DartsDashboard() {
             </div>
           </div>
 
-          {/* Right: Sportsbook EV Edge Scanner */}
           <div className="darts-card">
             <div className="darts-card-title">Sportsbook Fair-Odds & EV Edge Scanner</div>
             <p className="darts-help">
@@ -370,22 +620,22 @@ export default function DartsDashboard() {
 
               <div className="darts-odds-group">
                 <div className="darts-odds-hdr">
-                  Leg Handicap (Home)
-                  <select className="darts-mini-select" value={hcapLine} onChange={e => setHcapLine(e.target.value)}>
-                    {['-3.5', '-2.5', '-1.5', '+1.5', '+2.5', '+3.5'].map(l => (
+                  {activeFormat.format === 'sets' ? 'Set' : 'Leg'} Handicap (Home)
+                  <select className="darts-mini-select" value={activeHcapLine} onChange={e => setHcapLine(e.target.value)}>
+                    {hcapLinesAvailable.map(l => (
                       <option key={l} value={l}>{l}</option>
                     ))}
                   </select>
                 </div>
                 <div className="darts-odds-row">
-                  <input className="darts-input" placeholder={`Home ${hcapLine} Odds`} value={oddsHcapHome} onChange={e => setOddsHcapHome(e.target.value)} />
+                  <input className="darts-input" placeholder={`Home ${activeHcapLine} Odds`} value={oddsHcapHome} onChange={e => setOddsHcapHome(e.target.value)} />
                   <input className="darts-input" placeholder="Away Opposite Odds" value={oddsHcapAway} onChange={e => setOddsHcapAway(e.target.value)} />
                 </div>
               </div>
 
               <div className="darts-odds-group">
                 <div className="darts-odds-hdr">
-                  Total Legs O/U
+                  Total {unitWord} O/U
                   <select className="darts-mini-select" value={activeLegsLine} onChange={e => setLegsLine(e.target.value)}>
                     {legLinesAvailable.map(l => (
                       <option key={l} value={l}>{l}</option>
@@ -432,19 +682,19 @@ export default function DartsDashboard() {
               </div>
             ) : (
               <div className="darts-edges-empty">
-                Quick Fair Reference — Total Legs & 180s Lines:
+                Quick Fair Reference — Total {unitWord} & 180s Lines:
                 <div className="darts-quick-grid">
                   {legLinesAvailable.map(l => {
                     const v = projection.total_legs_ou[l]
                     return (
-                      <div key={`leg-${l}`} className="darts-quick-row">
-                        <span>Legs {l}</span>
+                      <div key={`unit-${l}`} className="darts-quick-row">
+                        <span>{unitWord} {l}</span>
                         <span>O {(v.over * 100).toFixed(1)}% ({(1 / Math.max(v.over, 1e-4)).toFixed(2)})</span>
                         <span>U {(v.under * 100).toFixed(1)}% ({(1 / Math.max(v.under, 1e-4)).toFixed(2)})</span>
                       </div>
                     )
                   })}
-                  {['3.5', '4.5', '5.5', '6.5'].map(l => {
+                  {c180LinesAvailable.slice(1, 5).map(l => {
                     const v = projection.total_180s_ou[l]
                     if (!v) return null
                     return (
@@ -460,105 +710,6 @@ export default function DartsDashboard() {
             )}
           </div>
         </div>
-      )}
-
-      {/* TAB 2: DAILY / RECENT BOARDS */}
-      {subTab === 'boards' && (
-        <>
-          <div className="trank-header-card">
-            <div className="trank-title-block">
-              <h2>
-                {upcomingMatches.length > 0
-                  ? `Live / Scheduled DartConnect Board (${upcomingMatches.length} Matches)`
-                  : `Latest Graded PDC Event: ${latestEvent.event_name || 'N/A'} (${latestEvent.match_date || ''})`}
-              </h2>
-              {upcomingMatches.length === 0 && latestEvent.evaluated_min5 > 0 && (
-                <p>
-                  Strict Zero-Lookahead Verification: <b>{latestEvent.correct_min5}/{latestEvent.evaluated_min5}</b> ({latestEvent.accuracy_min5_pct}%) Winners
-                  {latestEvent.strong_n > 0 && ` · STRONG Tier: ${latestEvent.strong_correct}/${latestEvent.strong_n} (${latestEvent.strong_accuracy_pct}%)`}
-                </p>
-              )}
-            </div>
-            <div className="trank-filters">
-              <button className={`trank-tab ${boardFilter === 'all' ? 'active' : ''}`} onClick={() => setBoardFilter('all')}>
-                All Matches ({(upcomingMatches.length > 0 ? upcomingMatches : recentMatches).length})
-              </button>
-              <button className={`trank-tab ${boardFilter === 'strong' ? 'active' : ''}`} onClick={() => setBoardFilter('strong')}>
-                High Confidence (≥65%)
-              </button>
-            </div>
-          </div>
-
-          <div className="trank-table-scroll">
-            <table className="trank-table">
-              <thead>
-                <tr>
-                  <th className="trank-th">Round</th>
-                  <th className="trank-th">Matchup (Home vs Away)</th>
-                  <th className="trank-th">Model Prob</th>
-                  <th className="trank-th">Fair Odds</th>
-                  <th className="trank-th">Exp Legs</th>
-                  <th className="trank-th">Exp 180s</th>
-                  <th className="trank-th">Tier</th>
-                  <th className="trank-th">Result / Load</th>
-                </tr>
-              </thead>
-              <tbody>
-                {boardMatchesToShow.map((m, i) => {
-                  const act = m.actual
-                  return (
-                    <tr key={`${m.home}-${m.away}-${i}`} className="trank-row">
-                      <td className="trank-td trank-mono">{m.round_code || `BO${2 * m.race_to - 1}`}</td>
-                      <td className="trank-td trank-team-cell">
-                        <div className="trank-team-name">
-                          <span style={m.pick === m.home ? { color: '#38bdf8' } : {}}>{m.home}</span>
-                          {' vs '}
-                          <span style={m.pick === m.away ? { color: '#38bdf8' } : {}}>{m.away}</span>
-                        </div>
-                        <div className="trank-league-sub">
-                          3DA: {m.profiles?.home?.three_da?.toFixed(1)} vs {m.profiles?.away?.three_da?.toFixed(1)} ·
-                          Fir9: {m.profiles?.home?.fir9?.toFixed(1)} vs {m.profiles?.away?.fir9?.toFixed(1)}
-                        </div>
-                      </td>
-                      <td className="trank-td trank-mono trank-bold">
-                        {(m.p_home_win * 100).toFixed(1)}% / {(m.p_away_win * 100).toFixed(1)}%
-                      </td>
-                      <td className="trank-td trank-mono">
-                        {m.fair_odds_home.toFixed(2)} / {m.fair_odds_away.toFixed(2)}
-                      </td>
-                      <td className="trank-td trank-mono">{m.expected_legs.toFixed(2)}</td>
-                      <td className="trank-td trank-mono">{m.expected_180s.toFixed(2)}</td>
-                      <td className="trank-td">
-                        <span className={`trank-tier-pill ${m.alignment === 'STRONG' ? 'trank-tier-s' : (m.alignment === 'LEAN' ? 'trank-tier-b' : '')}`}>
-                          {m.alignment}
-                        </span>
-                      </td>
-                      <td className="trank-td trank-mono">
-                        {act ? (
-                          <span className={act.correct ? 'trank-pos-hi trank-bold' : 'trank-neg'}>
-                            {act.home_legs}-{act.away_legs} ({act.total_180s}x180) {act.correct ? '✓' : '✗'}
-                          </span>
-                        ) : (
-                          <button
-                            className="control-btn"
-                            onClick={() => {
-                              setHomeQuery(m.home)
-                              setAwayQuery(m.away)
-                              setBestOf(2 * m.race_to - 1)
-                              setSubTab('calculator')
-                            }}
-                          >
-                            Scan EV
-                          </button>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
       )}
 
       {/* TAB 3: D-INDEX POWER RANKINGS */}
@@ -579,7 +730,7 @@ export default function DartsDashboard() {
               <option value={100}>Min 100 Matches</option>
             </select>
             <div className="trank-subpct" style={{ marginLeft: 'auto' }}>
-              Click any row to load Player A / Switch to Matchup Calculator
+              Load any player directly into the Matchup Calculator
             </div>
           </div>
 

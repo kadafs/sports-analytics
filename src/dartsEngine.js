@@ -131,10 +131,100 @@ function solveDpGivenStarter(pHomeHold, pAwayHold, raceTo, firstStarter) {
   return finals
 }
 
-export function evaluateMatchup(home, away, raceTo = 6, tour = DEFAULT_TOUR, pHomeStartsLeg1 = 0.5) {
+function splitSetLegOutcomes(finals) {
+  const hw = new Map()
+  const aw = new Map()
+  for (const [k, prob] of finals.entries()) {
+    const [hl, al] = k.split('-').map(Number)
+    const tot = hl + al
+    if (hl > al) hw.set(tot, (hw.get(tot) || 0) + prob)
+    else aw.set(tot, (aw.get(tot) || 0) + prob)
+  }
+  return { hw, aw }
+}
+
+function solveSetsDpGivenStarter(pHomeHold, pAwayHold, setsRaceTo, firstMatchStarter, legsPerSet = 3) {
+  const setHf = solveDpGivenStarter(pHomeHold, pAwayHold, legsPerSet, 'home')
+  const setAf = solveDpGivenStarter(pHomeHold, pAwayHold, legsPerSet, 'away')
+  const trans = {
+    home: splitSetLegOutcomes(setHf),
+    away: splitSetLegOutcomes(setAf),
+  }
+
+  let dp = new Map([['0,0,0', 1.0]])
+  const finalScores = new Map()
+  const finalLegs = new Map()
+
+  for (let setIdx = 0; setIdx < 2 * setsRaceTo - 1; setIdx++) {
+    const starter = setIdx % 2 === 0 ? firstMatchStarter : (firstMatchStarter === 'home' ? 'away' : 'home')
+    const { hw, aw } = trans[starter]
+    const nextDp = new Map()
+
+    for (const [stateKey, prob] of dp.entries()) {
+      if (prob <= 1e-12) continue
+      const [hs, as_, curLegs] = stateKey.split(',').map(Number)
+
+      for (const [lAdd, pL] of hw.entries()) {
+        const nh = hs + 1
+        const nl = curLegs + lAdd
+        const pNew = prob * pL
+        if (nh === setsRaceTo) {
+          const sk = `${nh}-${as_}`
+          finalScores.set(sk, (finalScores.get(sk) || 0) + pNew)
+          finalLegs.set(nl, (finalLegs.get(nl) || 0) + pNew)
+        } else {
+          const nk = `${nh},${as_},${nl}`
+          nextDp.set(nk, (nextDp.get(nk) || 0) + pNew)
+        }
+      }
+
+      for (const [lAdd, pL] of aw.entries()) {
+        const na = as_ + 1
+        const nl = curLegs + lAdd
+        const pNew = prob * pL
+        if (na === setsRaceTo) {
+          const sk = `${hs}-${na}`
+          finalScores.set(sk, (finalScores.get(sk) || 0) + pNew)
+          finalLegs.set(nl, (finalLegs.get(nl) || 0) + pNew)
+        } else {
+          const nk = `${hs},${na},${nl}`
+          nextDp.set(nk, (nextDp.get(nk) || 0) + pNew)
+        }
+      }
+    }
+    dp = nextDp
+    if (dp.size === 0) break
+  }
+
+  return { finalScores, finalLegs }
+}
+
+export function evaluateMatchup(
+  home,
+  away,
+  raceTo = 6,
+  tour = DEFAULT_TOUR,
+  formatType = 'legs',
+  pHomeStartsLeg1 = 0.5
+) {
   const legProbs = estimateMatchupLegProbs(home, away, tour)
-  const sH = solveDpGivenStarter(legProbs.p_home_hold, legProbs.p_away_hold, raceTo, 'home')
-  const sA = solveDpGivenStarter(legProbs.p_home_hold, legProbs.p_away_hold, raceTo, 'away')
+  let sH, sA
+  let exactLegsDist = null
+
+  if (formatType === 'sets') {
+    const rH = solveSetsDpGivenStarter(legProbs.p_home_hold, legProbs.p_away_hold, raceTo, 'home')
+    const rA = solveSetsDpGivenStarter(legProbs.p_home_hold, legProbs.p_away_hold, raceTo, 'away')
+    sH = rH.finalScores
+    sA = rA.finalScores
+    exactLegsDist = new Map()
+    const legKeys = new Set([...rH.finalLegs.keys(), ...rA.finalLegs.keys()])
+    for (const k of legKeys) {
+      exactLegsDist.set(k, pHomeStartsLeg1 * (rH.finalLegs.get(k) || 0) + (1 - pHomeStartsLeg1) * (rA.finalLegs.get(k) || 0))
+    }
+  } else {
+    sH = solveDpGivenStarter(legProbs.p_home_hold, legProbs.p_away_hold, raceTo, 'home')
+    sA = solveDpGivenStarter(legProbs.p_home_hold, legProbs.p_away_hold, raceTo, 'away')
+  }
 
   const mixed = new Map()
   const keys = new Set([...sH.keys(), ...sA.keys()])
@@ -143,25 +233,29 @@ export function evaluateMatchup(home, away, raceTo = 6, tour = DEFAULT_TOUR, pHo
   }
 
   let pHomeWin = 0
-  let expLegs = 0
+  let expUnits = 0
   let expDiff = 0
-  const legsDist = new Map()
+  const unitsDist = new Map()
 
   for (const [k, prob] of mixed.entries()) {
     const [hs, as_] = k.split('-').map(Number)
     if (hs > as_) pHomeWin += prob
     const tot = hs + as_
-    expLegs += tot * prob
+    expUnits += tot * prob
     expDiff += (hs - as_) * prob
-    legsDist.set(tot, (legsDist.get(tot) || 0) + prob)
+    unitsDist.set(tot, (unitsDist.get(tot) || 0) + prob)
   }
+
+  const legsDist = exactLegsDist || unitsDist
+  let expLegs = 0
+  for (const [tot, p] of legsDist.entries()) expLegs += tot * p
 
   const pAwayWin = 1 - pHomeWin
   const totalLegsOu = {}
   for (let x = raceTo; x < 2 * raceTo - 1; x++) {
     const half = x + 0.5
     let pOver = 0
-    for (const [tot, p] of legsDist.entries()) {
+    for (const [tot, p] of unitsDist.entries()) {
       if (tot > half) pOver += p
     }
     totalLegsOu[half.toFixed(1)] = { over: pOver, under: 1 - pOver }
@@ -169,6 +263,7 @@ export function evaluateMatchup(home, away, raceTo = 6, tour = DEFAULT_TOUR, pHo
 
   const handicaps = {}
   for (const line of [-3.5, -2.5, -1.5, 1.5, 2.5, 3.5]) {
+    if (Math.abs(line) >= raceTo) continue
     let pCover = 0
     for (const [k, p] of mixed.entries()) {
       const [hs, as_] = k.split('-').map(Number)
@@ -181,7 +276,7 @@ export function evaluateMatchup(home, away, raceTo = 6, tour = DEFAULT_TOUR, pHo
   const rateH = 0.72 * (home.r180_per_leg ?? 0.23) + 0.28 * ((home.r180_per_visit ?? 0.044) * 5.25)
   const rateA = 0.72 * (away.r180_per_leg ?? 0.23) + 0.28 * ((away.r180_per_visit ?? 0.044) * 5.25)
   const lamPerLeg = Math.max(0.05, rateH + rateA)
-  const max180 = 25
+  const max180 = 65
   const pmf180 = new Float64Array(max180 + 1)
 
   for (const [totLegs, pL] of legsDist.entries()) {
@@ -194,11 +289,12 @@ export function evaluateMatchup(home, away, raceTo = 6, tour = DEFAULT_TOUR, pHo
   }
 
   const exp180s = lamPerLeg * expLegs
+  const center180 = Math.max(5, Math.min(31, Math.round(exp180s)))
   const total180sOu = {}
-  for (const half of [2.5, 3.5, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5]) {
-    const cutoff = Math.floor(half)
+  for (let x = Math.max(2, center180 - 3); x <= Math.min(34, center180 + 3); x++) {
+    const half = x + 0.5
     let pUnder = 0
-    for (let k = 0; k <= cutoff; k++) pUnder += pmf180[k]
+    for (let k = 0; k <= x; k++) pUnder += pmf180[k]
     total180sOu[half.toFixed(1)] = { over: 1 - pUnder, under: pUnder }
   }
 
@@ -209,11 +305,13 @@ export function evaluateMatchup(home, away, raceTo = 6, tour = DEFAULT_TOUR, pHo
 
   return {
     ...legProbs,
+    format_type: formatType,
     race_to: raceTo,
     p_home_win: pHomeWin,
     p_away_win: pAwayWin,
     fair_odds_home: 1 / Math.max(pHomeWin, 1e-4),
     fair_odds_away: 1 / Math.max(pAwayWin, 1e-4),
+    expected_units: expUnits,
     expected_legs: expLegs,
     expected_leg_diff: expDiff,
     total_legs_ou: totalLegsOu,
