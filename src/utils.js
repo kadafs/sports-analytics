@@ -167,11 +167,7 @@ export function evalBothUnd(th, ta, minScore = 60) {
 }
 
 export const MC_BAND_OPTIONS = {
-  band_70_90: { lo: 70, hi: 90, includeBothHalves: true, label: '🎯 MC 70–90%: ON', color: '#065f46', bg: '#d1fae5', border: '#10b981' },
-  band_80_90: { lo: 80, hi: 90, includeBothHalves: true, label: '🔥 MC 80–90%: ON', color: '#5b21b6', bg: '#ede9fe', border: '#8b5cf6' },
-  band_70_80: { lo: 70, hi: 80, includeBothHalves: true, label: '🎲 MC 70–80%: ON', color: '#0369a1', bg: '#e0f2fe', border: '#0ea5e9' },
-  band_60_70: { lo: 60, hi: 70, includeBothHalves: false, label: '⚖️ MC 60–70%: ON', color: '#92400e', bg: '#fef3c7', border: '#f59e0b' },
-  band_90_plus: { lo: 90, hi: 100, includeBothHalves: false, label: '💎 MC 90%+: ON', color: '#9d174d', bg: '#fce7f3', border: '#ec4899' },
+  ge_70: { lo: 70, hi: 100, includeBothHalves: true, label: '🎯 MC ≥ 70%: ON', color: '#065f46', bg: '#d1fae5', border: '#10b981' },
 }
 
 export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'all') {

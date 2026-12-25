@@ -994,7 +994,7 @@ export default function App() {
   const [filterSignal, setFilterSignal] = useState('all') // 'all' | 'clash' | 'shootout'
   const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
   const [filterUnderPreset, setFilterUnderPreset] = useState('all') // 'all' | '60' | '70'
-  const [filterMc, setFilterMc] = useState('all') // 'all' | 'band_70_90' | 'band_80_90' | 'band_70_80' | 'band_60_70' | 'band_90_plus'
+  const [filterMc, setFilterMc] = useState('all') // 'all' | 'ge_70'
   const [bIndexTeams, setBIndexTeams] = useState([])
   const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
@@ -1630,7 +1630,7 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setFilterMc(s => s === 'all' ? 'band_70_90' : s === 'band_70_90' ? 'band_80_90' : s === 'band_80_90' ? 'band_70_80' : s === 'band_70_80' ? 'band_60_70' : s === 'band_60_70' ? 'band_90_plus' : 'all')}
+                onClick={() => setFilterMc(s => s === 'all' ? 'ge_70' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
@@ -1642,9 +1642,9 @@ export default function App() {
                   color: MC_BAND_OPTIONS[filterMc]?.color || '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Student-t MC Derivative Bands (no ML): 🎯 70–90% (HT/FT & 2/2 Halves) -> 🔥 80–90% (HT/FT & 2/2 Halves) -> 🎲 70–80% (HT/FT & 2/2 Halves) -> ⚖️ 60–70% (HT/FT) -> 💎 90%+ (HT/FT) -> Off"
+                title="Toggle Student-t MC Derivatives (no ML): Show games with HT/FT Double ≥ 70% or Win Both Halves ≥ 70%"
               >
-                {MC_BAND_OPTIONS[filterMc]?.label || '🎲 MC Sim'}
+                {MC_BAND_OPTIONS[filterMc]?.label || '🎯 MC ≥ 70%'}
               </button>
 
             </div>
