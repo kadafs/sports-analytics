@@ -1477,7 +1477,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                         const varParts = []
                         if (inp.bindex_tov_pct != null) varParts.push(`TOV ${inp.bindex_tov_pct}%`)
                         if (inp.bindex_pace != null) varParts.push(`Pace ${inp.bindex_pace}`)
+                        if (inp.bindex_3p_rate != null) varParts.push(`3PR ${inp.bindex_3p_rate}%`)
                         if (inp.bindex_vol != null) varParts.push(`Vol ${inp.bindex_vol}`)
+                        if (inp.bindex_sdi_pct != null) varParts.push(`SDI ${inp.bindex_sdi_pct}%`)
                         if (inp.margin_vol_mult != null && inp.margin_vol_mult !== 1) varParts.push(`σm ${inp.margin_vol_mult}×`)
                         if (inp.total_vol_mult != null && inp.total_vol_mult !== 1) varParts.push(`σt ${inp.total_vol_mult}×`)
                         return (
