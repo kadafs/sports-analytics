@@ -1544,6 +1544,63 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                           </div>
                         </div>
                       )}
+
+                      {mc_sim.margins && (() => {
+                        const mg = mc_sim.margins
+                        const favName = mg.fav_side === 'away' ? away_team : home_team
+                        const dogName = mg.fav_side === 'away' ? home_team : away_team
+                        const fmtLine = (v) => (v > 0 ? `+${v}` : `${v}`)
+                        const bands = mg.winning_margin_bands || {}
+                        return (
+                          <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(148,163,184,0.14)' }}>
+                            <div className="prob-outcome-row" style={{ marginBottom: 8 }}>
+                              <div className="po-box">
+                                <span className="po-val" style={{ color: '#f43f5e' }}>
+                                  {mg.fav_exp_margin >= 0 ? `+${mg.fav_exp_margin}` : mg.fav_exp_margin}
+                                </span>
+                                <span className="po-lbl">
+                                  Expected Margin ({favName} · P10–P90: {fmtLine(mg.fav_p10_p90?.[0])} to {fmtLine(mg.fav_p10_p90?.[1])})
+                                </span>
+                                <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                                  Avg Win Margin: {home_team} {mg.home_win_avg_margin ?? '—'} · {away_team} {mg.away_win_avg_margin ?? '—'}
+                                </div>
+                              </div>
+
+                              <div className="po-box">
+                                <span className="po-val" style={{ color: '#a78bfa' }}>
+                                  {mg.abs_p10_p90?.[0]} – {mg.abs_p10_p90?.[1]} pts
+                                </span>
+                                <span className="po-lbl">Lowest–Highest Margin Range (|H−A| P10–P90 · Avg {mg.abs_exp})</span>
+                                <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                                  {Object.entries(bands).map(([k, v]) => `${k}: ${v}%`).join(' · ')}
+                                </div>
+                              </div>
+                            </div>
+
+                            {mg.alt_spreads?.length > 0 && (
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 10 }}>
+                                <span style={{ color: '#94a3b8', fontWeight: 700, marginRight: 4 }}>ALT HANDICAPS ({favName}):</span>
+                                {mg.alt_spreads.map(s => (
+                                  <span
+                                    key={s.fav_line}
+                                    style={{
+                                      padding: '3px 8px',
+                                      borderRadius: 4,
+                                      background: 'rgba(148,163,184,0.1)',
+                                      border: '1px solid rgba(148,163,184,0.18)',
+                                      color: '#e2e8f0',
+                                      fontFamily: 'var(--font-mono, monospace)',
+                                    }}
+                                    title={`${favName} ${fmtLine(s.fav_line)}: ${s.fav_cover_pct}% | ${dogName} ${fmtLine(s.dog_line)}: ${s.dog_cover_pct}%`}
+                                  >
+                                    <b>{fmtLine(s.fav_line)}</b>: {s.fav_cover_pct}% / Dog {fmtLine(s.dog_line)}: {s.dog_cover_pct}%
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })()}
                     </div>
                   )}
 
@@ -1602,23 +1659,25 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                     })()}
                   </div>
 
-                  <div className="prob-section">
-                    <div className="ps-title">Expected Points Ratio</div>
-                    {(() => {
-                      const totalX = (xpts_h || 0) + (xpts_a || 0)
-                      const hp = totalX > 0 ? (xpts_h / totalX) * 100 : 0
-                      const ap = totalX > 0 ? (xpts_a / totalX) * 100 : 0
-                      return (
-                        <>
-                          <ProbabilityItem label={`${home_team} xPts / ${xpts_h.toFixed(1)}`} value={hp} color="goals" />
-                          <ProbabilityItem label={`${away_team} xPts / ${xpts_a.toFixed(1)}`} value={ap} color="goals" />
-                          <div style={{ marginTop: 12, fontSize: 10, color: '#94a3b8', fontStyle: 'italic' }}>
-                            * Offensive &amp; Defensive Matrix
-                          </div>
-                        </>
-                      )
-                    })()}
-                  </div>
+                  {!mc_sim && (
+                    <div className="prob-section">
+                      <div className="ps-title">Expected Points Ratio</div>
+                      {(() => {
+                        const totalX = (xpts_h || 0) + (xpts_a || 0)
+                        const hp = totalX > 0 ? (xpts_h / totalX) * 100 : 0
+                        const ap = totalX > 0 ? (xpts_a / totalX) * 100 : 0
+                        return (
+                          <>
+                            <ProbabilityItem label={`${home_team} xPts / ${xpts_h.toFixed(1)}`} value={hp} color="goals" />
+                            <ProbabilityItem label={`${away_team} xPts / ${xpts_a.toFixed(1)}`} value={ap} color="goals" />
+                            <div style={{ marginTop: 12, fontSize: 10, color: '#94a3b8', fontStyle: 'italic' }}>
+                              * Offensive &amp; Defensive Matrix
+                            </div>
+                          </>
+                        )
+                      })()}
+                    </div>
+                  )}
                 </div>
               </div>
             )}
