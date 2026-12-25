@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings } from './api'
-import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, evalWfUnd } from './utils'
+import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, evalWfUnd, MC_BAND_OPTIONS, evalMcBand } from './utils'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -858,21 +858,9 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
         if (!check?.match) return false
       }
     }
-    // Student-t Monte Carlo Cycle Filter (Basketball only)
+    // Student-t Monte Carlo Non-Chalk Band Cycle Filter (Basketball only)
     if (sport === 'basketball' && filterMc !== 'all') {
-      const mc = p.mc_sim
-      if (!mc) return false
-      if (filterMc === 'ml_70') {
-        if (Math.max(mc.win_home_pct || 0, mc.win_away_pct || 0) < 70) return false
-      } else if (filterMc === 'ml_65') {
-        if (Math.max(mc.win_home_pct || 0, mc.win_away_pct || 0) < 65) return false
-      } else if (filterMc === 'htft_65') {
-        const ht = mc.ht_ft_double
-        if (!ht || Math.max(ht.home_ht_ft_pct || 0, ht.away_ht_ft_pct || 0) < 65) return false
-      } else if (filterMc === 'halves_70') {
-        const wb = mc.win_both_halves
-        if (!wb || Math.max(wb.home_pct || 0, wb.away_pct || 0) < 70) return false
-      }
+      if (!evalMcBand(p.mc_sim, p.home_team, p.away_team, filterMc).match) return false
     }
     // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
     if (sport === 'basketball') {
@@ -1006,7 +994,7 @@ export default function App() {
   const [filterSignal, setFilterSignal] = useState('all') // 'all' | 'clash' | 'shootout'
   const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
   const [filterUnderPreset, setFilterUnderPreset] = useState('all') // 'all' | '60' | '70'
-  const [filterMc, setFilterMc] = useState('all') // 'all' | 'ml_70' | 'ml_65' | 'htft_65' | 'halves_70'
+  const [filterMc, setFilterMc] = useState('all') // 'all' | 'band_70_90' | 'band_80_90' | 'band_70_80' | 'band_60_70'
   const [bIndexTeams, setBIndexTeams] = useState([])
   const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
@@ -1642,29 +1630,21 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setFilterMc(s => s === 'all' ? 'ml_70' : s === 'ml_70' ? 'ml_65' : s === 'ml_65' ? 'htft_65' : s === 'htft_65' ? 'halves_70' : 'all')}
+                onClick={() => setFilterMc(s => s === 'all' ? 'band_70_90' : s === 'band_70_90' ? 'band_80_90' : s === 'band_80_90' ? 'band_70_80' : s === 'band_70_80' ? 'band_60_70' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterMc === 'ml_70' ? '#10b981' : filterMc === 'ml_65' ? '#0ea5e9' : filterMc === 'htft_65' ? '#8b5cf6' : filterMc === 'halves_70' ? '#f59e0b' : '#e2e8f0'}`,
+                  border: `1px solid ${MC_BAND_OPTIONS[filterMc]?.border || '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterMc === 'ml_70' ? '#d1fae5' : filterMc === 'ml_65' ? '#e0f2fe' : filterMc === 'htft_65' ? '#ede9fe' : filterMc === 'halves_70' ? '#fef3c7' : '#f8fafc',
-                  color: filterMc === 'ml_70' ? '#065f46' : filterMc === 'ml_65' ? '#0369a1' : filterMc === 'htft_65' ? '#5b21b6' : filterMc === 'halves_70' ? '#92400e' : '#64748b',
+                  background: MC_BAND_OPTIONS[filterMc]?.bg || '#f8fafc',
+                  color: MC_BAND_OPTIONS[filterMc]?.color || '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Student-t MC Filters: 🎲 ML >= 70% -> 🎲 ML >= 65% -> 🔒 HT/FT >= 65% -> ⚖️ Both Halves >= 70% -> Off"
+                title="Cycle Student-t MC Bands (non-chalk <= 90%): 🎯 70–90% (ML/HT-FT/2-2 Halves) -> 🔥 80–90% (ML/HT-FT) -> 🎲 70–80% (ML/HT-FT) -> ⚖️ 60–70% (ML/HT-FT) -> Off"
               >
-                {filterMc === 'ml_70'
-                  ? '🎲 MC ML ≥ 70%: ON'
-                  : filterMc === 'ml_65'
-                    ? '🎲 MC ML ≥ 65%: ON'
-                    : filterMc === 'htft_65'
-                      ? '🔒 MC HT/FT ≥ 65%: ON'
-                      : filterMc === 'halves_70'
-                        ? '⚖️ MC 2/2 Halves ≥ 70%: ON'
-                        : '🎲 MC Sim'}
+                {MC_BAND_OPTIONS[filterMc]?.label || '🎲 MC Sim'}
               </button>
 
             </div>

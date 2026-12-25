@@ -165,3 +165,49 @@ export function evalBothUnd(th, ta, minScore = 60) {
     awayUnd,
   }
 }
+
+export const MC_BAND_OPTIONS = {
+  band_70_90: { lo: 70, hi: 90, includeBothHalves: true, label: '🎯 MC 70–90%: ON', color: '#065f46', bg: '#d1fae5', border: '#10b981' },
+  band_80_90: { lo: 80, hi: 90, includeBothHalves: false, label: '🔥 MC 80–90%: ON', color: '#5b21b6', bg: '#ede9fe', border: '#8b5cf6' },
+  band_70_80: { lo: 70, hi: 80, includeBothHalves: false, label: '🎲 MC 70–80%: ON', color: '#0369a1', bg: '#e0f2fe', border: '#0ea5e9' },
+  band_60_70: { lo: 60, hi: 70, includeBothHalves: false, label: '⚖️ MC 60–70%: ON', color: '#92400e', bg: '#fef3c7', border: '#f59e0b' },
+}
+
+export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'all') {
+  const cfg = MC_BAND_OPTIONS[preset]
+  if (!cfg || !mc) return { match: false, hits: [], cfg: null }
+  const { lo, hi, includeBothHalves } = cfg
+  const hits = []
+
+  const pMlH = Number(mc.win_home_pct ?? 0)
+  const pMlA = Number(mc.win_away_pct ?? 0)
+  const pMl = Math.max(pMlH, pMlA)
+  if (pMl >= lo && pMl <= hi) {
+    const team = pMlH >= pMlA ? homeTeam : awayTeam
+    hits.push({ key: 'ml', text: `🎲 ${team} ML ${pMl}%`, prob: pMl })
+  }
+
+  const ht = mc.ht_ft_double
+  if (ht) {
+    const pHtH = Number(ht.home_ht_ft_pct ?? 0)
+    const pHtA = Number(ht.away_ht_ft_pct ?? 0)
+    const pHt = Math.max(pHtH, pHtA)
+    if (pHt >= lo && pHt <= hi) {
+      const team = pHtH >= pHtA ? homeTeam : awayTeam
+      hits.push({ key: 'htft', text: `🔒 ${team} HT/FT ${pHt}%`, prob: pHt })
+    }
+  }
+
+  if (includeBothHalves && mc.win_both_halves) {
+    const wb = mc.win_both_halves
+    const pWbH = Number(wb.home_pct ?? 0)
+    const pWbA = Number(wb.away_pct ?? 0)
+    const pWb = Math.max(pWbH, pWbA)
+    if (pWb >= lo && pWb <= hi) {
+      const team = pWbH >= pWbA ? homeTeam : awayTeam
+      hits.push({ key: 'halves', text: `⚖️ ${team} 2/2 Halves ${pWb}%`, prob: pWb })
+    }
+  }
+
+  return { match: hits.length > 0, hits, cfg }
+}
