@@ -1642,7 +1642,7 @@ export default function App() {
                   color: MC_BAND_OPTIONS[filterMc]?.color || '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Student-t MC Bands: 🎯 70–90% (ML/HT-FT/2-2 Halves) -> 🔥 80–90% (ML/HT-FT) -> 🎲 70–80% (ML/HT-FT) -> ⚖️ 60–70% (ML/HT-FT) -> 💎 90%+ (ML/HT-FT) -> Off"
+                title="Cycle Student-t MC Derivative Bands (no ML): 🎯 70–90% (HT/FT & 2/2 Halves) -> 🔥 80–90% (HT/FT & 2/2 Halves) -> 🎲 70–80% (HT/FT & 2/2 Halves) -> ⚖️ 60–70% (HT/FT) -> 💎 90%+ (HT/FT) -> Off"
               >
                 {MC_BAND_OPTIONS[filterMc]?.label || '🎲 MC Sim'}
               </button>
