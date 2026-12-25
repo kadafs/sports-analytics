@@ -188,6 +188,7 @@ export function evalHandicapEv(game, minEvPct = 4) {
   const hev = game?.handicap_ev || game?.predictions?.adv?.handicap_ev || game?.predictions?.srs?.handicap_ev
   const bp = hev?.best_play
   if (!bp || bp.ev_pct == null) return { match: false, bestPlay: null, hev: hev || null }
-  const isPlayable = bp.tag && bp.tag !== 'PASS' && Number(bp.ev_pct) >= minEvPct
+  const isUnderdog = bp.settle_line == null || Number(bp.settle_line) > 0
+  const isPlayable = isUnderdog && bp.tag && bp.tag !== 'PASS' && Number(bp.ev_pct) >= minEvPct
   return { match: Boolean(isPlayable), bestPlay: bp, hev }
 }

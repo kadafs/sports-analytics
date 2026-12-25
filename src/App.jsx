@@ -1659,7 +1659,7 @@ export default function App() {
                   color: filterHcpEv ? '#92400e' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Clean Asian Handicap +EV Scanner (outlier-guarded, ≥3 books, EV ≥ +4%): CONVERGENT, ALT_TAIL (EV_ind ≥ 0), or moderate INDEP_MOD (<8 pt gap)"
+                title="Clean Underdogs-Only Asian Handicap +EV Scanner (+ lines, outlier-guarded, ≥3 books, EV ≥ +4%): CONVERGENT, ALT_TAIL (EV_ind ≥ 0), or moderate INDEP_MOD (<8 pt gap)"
               >
                 {filterHcpEv ? '⚖️ Hcp +EV: ON' : '⚖️ Hcp +EV'}
               </button>

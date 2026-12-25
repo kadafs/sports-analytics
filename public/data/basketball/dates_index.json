@@ -17,25 +17,36 @@
     {
       "date": "2026-12-25_v2",
       "total": 43,
-      "graded": false,
-      "graded_count": 0,
-      "grade_summary": null
+      "graded": true,
+      "graded_count": 22,
+      "grade_summary": {
+        "[  SRS   ]": {
+          "wins": 8,
+          "total": 11,
+          "pct": 72.7
+        },
+        "[ADVANCED]": {
+          "wins": 7,
+          "total": 11,
+          "pct": 63.6
+        }
+      }
     },
     {
       "date": "2026-12-24_v2",
       "total": 51,
       "graded": true,
-      "graded_count": 24,
+      "graded_count": 51,
       "grade_summary": {
-        "[  SRS   ]": {
-          "wins": 2,
-          "total": 4,
-          "pct": 50
-        },
         "[ADVANCED]": {
-          "wins": 13,
-          "total": 20,
-          "pct": 65
+          "wins": 16,
+          "total": 25,
+          "pct": 64
+        },
+        "[  SRS   ]": {
+          "wins": 15,
+          "total": 26,
+          "pct": 57.7
         }
       }
     },

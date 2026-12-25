@@ -1740,8 +1740,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                                 </span>
                                 <span className="po-lbl">
                                   {hasPlay
-                                    ? `${bp.tag} · ${bp.book} (${bp.book_count} bks${bp.pin_odd ? ` · Pin ${bp.pin_odd}` : bp.median_odd ? ` · Med ${bp.median_odd}` : ''})`
-                                    : 'No clean outlier-guarded +EV play (≥3 books)'}
+                                    ? `${bp.tag} · Underdog Only · ${bp.book} (${bp.book_count} bks${bp.pin_odd ? ` · Pin ${bp.pin_odd}` : bp.median_odd ? ` · Med ${bp.median_odd}` : ''})`
+                                    : 'No clean underdog +EV play (≥3 books)'}
                                 </span>
                                 {hasPlay && (
                                   <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
