@@ -994,7 +994,7 @@ export default function App() {
   const [filterSignal, setFilterSignal] = useState('all') // 'all' | 'clash' | 'shootout'
   const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
   const [filterUnderPreset, setFilterUnderPreset] = useState('all') // 'all' | '60' | '70'
-  const [filterMc, setFilterMc] = useState('all') // 'all' | 'band_70_90' | 'band_80_90' | 'band_70_80' | 'band_60_70'
+  const [filterMc, setFilterMc] = useState('all') // 'all' | 'band_70_90' | 'band_80_90' | 'band_70_80' | 'band_60_70' | 'band_90_plus'
   const [bIndexTeams, setBIndexTeams] = useState([])
   const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
@@ -1630,7 +1630,7 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setFilterMc(s => s === 'all' ? 'band_70_90' : s === 'band_70_90' ? 'band_80_90' : s === 'band_80_90' ? 'band_70_80' : s === 'band_70_80' ? 'band_60_70' : 'all')}
+                onClick={() => setFilterMc(s => s === 'all' ? 'band_70_90' : s === 'band_70_90' ? 'band_80_90' : s === 'band_80_90' ? 'band_70_80' : s === 'band_70_80' ? 'band_60_70' : s === 'band_60_70' ? 'band_90_plus' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
@@ -1642,7 +1642,7 @@ export default function App() {
                   color: MC_BAND_OPTIONS[filterMc]?.color || '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Student-t MC Bands (non-chalk <= 90%): 🎯 70–90% (ML/HT-FT/2-2 Halves) -> 🔥 80–90% (ML/HT-FT) -> 🎲 70–80% (ML/HT-FT) -> ⚖️ 60–70% (ML/HT-FT) -> Off"
+                title="Cycle Student-t MC Bands: 🎯 70–90% (ML/HT-FT/2-2 Halves) -> 🔥 80–90% (ML/HT-FT) -> 🎲 70–80% (ML/HT-FT) -> ⚖️ 60–70% (ML/HT-FT) -> 💎 90%+ (ML/HT-FT) -> Off"
               >
                 {MC_BAND_OPTIONS[filterMc]?.label || '🎲 MC Sim'}
               </button>

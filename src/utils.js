@@ -171,6 +171,7 @@ export const MC_BAND_OPTIONS = {
   band_80_90: { lo: 80, hi: 90, includeBothHalves: false, label: '🔥 MC 80–90%: ON', color: '#5b21b6', bg: '#ede9fe', border: '#8b5cf6' },
   band_70_80: { lo: 70, hi: 80, includeBothHalves: false, label: '🎲 MC 70–80%: ON', color: '#0369a1', bg: '#e0f2fe', border: '#0ea5e9' },
   band_60_70: { lo: 60, hi: 70, includeBothHalves: false, label: '⚖️ MC 60–70%: ON', color: '#92400e', bg: '#fef3c7', border: '#f59e0b' },
+  band_90_plus: { lo: 90, hi: 100, includeBothHalves: false, label: '💎 MC 90%+: ON', color: '#9d174d', bg: '#fce7f3', border: '#ec4899' },
 }
 
 export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'all') {
