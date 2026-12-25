@@ -2,7 +2,7 @@ import { flagFor } from '../utils'
 import MatchRow from './MatchRow'
 import BasketballRow from './BasketballRow'
 
-export default function LeagueGroup({ group, sport, teamLeaderboard, standingsByLeague = {}, bIndexMap = null, filterMc = 'all' }) {
+export default function LeagueGroup({ group, sport, teamLeaderboard, standingsByLeague = {}, bIndexMap = null, filterMc = 'all', filterHcpEv = false }) {
   const { league, country, games, stats, league_id } = group
   const isFootball = sport === 'football'
   const lidNum = Number(league_id)
@@ -205,7 +205,7 @@ export default function LeagueGroup({ group, sport, teamLeaderboard, standingsBy
       {games.map((g, i) => (
         isFootball 
           ? <MatchRow key={`${g.home_team}-${g.away_team}-${i}`} game={g} />
-          : <BasketballRow key={`${g.home_team}-${g.away_team}-${i}`} game={g} leagueHasAdv={leagueHasAdv} teamLeaderboard={teamLeaderboard} leagueStandings={leagueStandings} bIndexMap={bIndexMap} filterMc={filterMc} />
+          : <BasketballRow key={`${g.home_team}-${g.away_team}-${i}`} game={g} leagueHasAdv={leagueHasAdv} teamLeaderboard={teamLeaderboard} leagueStandings={leagueStandings} bIndexMap={bIndexMap} filterMc={filterMc} filterHcpEv={filterHcpEv} />
       ))}
     </div>
   )

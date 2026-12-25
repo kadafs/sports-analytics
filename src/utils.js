@@ -183,3 +183,11 @@ export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'a
 
   return { match: hits.length > 0, hits, cfg }
 }
+
+export function evalHandicapEv(game, minEvPct = 4) {
+  const hev = game?.handicap_ev || game?.predictions?.adv?.handicap_ev || game?.predictions?.srs?.handicap_ev
+  const bp = hev?.best_play
+  if (!bp || bp.ev_pct == null) return { match: false, bestPlay: null, hev: hev || null }
+  const isPlayable = bp.tag && bp.tag !== 'PASS' && Number(bp.ev_pct) >= minEvPct
+  return { match: Boolean(isPlayable), bestPlay: bp, hev }
+}

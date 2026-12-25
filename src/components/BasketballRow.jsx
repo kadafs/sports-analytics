@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { computeBufferHitRateRating, getSmartEdgeInfo } from '../App'
 import { fetchBasketballSignalStats } from '../api'
-import { evalMcBand } from '../utils'
+import { evalMcBand, evalHandicapEv } from '../utils'
 
 // Module-level shared cache so only one network call happens across all rendered rows
 let _cachedSignalStats = null
@@ -127,7 +127,7 @@ function formatStatus(s) {
   return s.trim().substring(0, 2).toUpperCase()
 }
 
-export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all' }) {
+export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false }) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('stats')
 
@@ -716,6 +716,31 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                   title={`Active MC Band (${mc_sim.n_sims?.toLocaleString() || '4,000'} Student-t sims): ${mcRes.hits.map(h => h.text).join(' | ')}`}
                 >
                   {mcRes.hits.map(h => h.text).join(' · ')}
+                </span>
+              )
+            })()}
+            {(() => {
+              const hEv = evalHandicapEv(primary?.handicap_ev ? primary : consolidatedGame, 4)
+              if (!hEv.match && !filterHcpEv) return null
+              if (!hEv.match) return null
+              const bp = hEv.bestPlay
+              const tagColor = bp.tag === 'CONVERGENT' ? '#10b981' : bp.tag === 'ALT_TAIL' ? '#38bdf8' : '#f59e0b'
+              return (
+                <span
+                  style={{
+                    fontSize: '9.5px',
+                    lineHeight: 1,
+                    fontWeight: 800,
+                    background: `${tagColor}22`,
+                    color: tagColor,
+                    border: `1px solid ${tagColor}59`,
+                    borderRadius: '3px',
+                    padding: '1px 5px',
+                    cursor: 'help',
+                  }}
+                  title={`Handicap +EV [${bp.tag}] · ${bp.book} (${bp.book_count} books${bp.pin_odd ? `, Pin ${bp.pin_odd}` : `, Med ${bp.median_odd}`}) · EV_mkt ${bp.ev_mkt_pct != null ? `${bp.ev_mkt_pct > 0 ? '+' : ''}${bp.ev_mkt_pct}%` : '—'} · EV_ind ${bp.ev_ind_pct != null ? `${bp.ev_ind_pct > 0 ? '+' : ''}${bp.ev_ind_pct}%` : '—'}`}
+                >
+                  ⚖️ {bp.label} @{bp.odd} ({bp.ev_pct > 0 ? '+' : ''}{bp.ev_pct}%)
                 </span>
               )
             })()}
@@ -1641,6 +1666,108 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                                     title={`${favName} ${fmtLine(s.fav_line)}: ${s.fav_cover_pct}% | ${dogName} ${fmtLine(s.dog_line)}: ${s.dog_cover_pct}%`}
                                   >
                                     <b>{fmtLine(s.fav_line)}</b>: {s.fav_cover_pct}% / Dog {fmtLine(s.dog_line)}: {s.dog_cover_pct}%
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )
+                      })()}
+
+                      {(() => {
+                        const hev = primary?.handicap_ev || consolidatedGame?.handicap_ev
+                        if (!hev) return null
+                        const bp = hev.best_play
+                        const fmtS = (v) => (v == null ? '—' : (Number(v) > 0 ? `+${Number(v).toFixed(1)}` : `${Number(v).toFixed(1)}`))
+                        const fmtEv = (v) => (v == null ? '—' : `${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(1)}%`)
+                        const mainLn = Number(hev.main_spread)
+                        const mktFavLabel = mainLn < 0
+                          ? `${home_team} ${fmtS(mainLn)}`
+                          : mainLn > 0
+                            ? `${away_team} ${fmtS(-mainLn)}`
+                            : 'PK (0.0)'
+                        const mcSpr = hev.mc_spread != null ? Number(hev.mc_spread) : null
+                        const mcFavLabel = mcSpr == null
+                          ? '—'
+                          : mcSpr >= 0
+                            ? `${home_team} -${Math.abs(mcSpr).toFixed(1)}`
+                            : `${away_team} -${Math.abs(mcSpr).toFixed(1)}`
+                        const hasPlay = bp && bp.tag && bp.tag !== 'PASS'
+                        const tagColor = !hasPlay ? '#94a3b8' : bp.tag === 'CONVERGENT' ? '#10b981' : bp.tag === 'ALT_TAIL' ? '#38bdf8' : '#f59e0b'
+                        const offers = hev.offers || []
+                        const mainIdx = offers.reduce((bi, o, idx) => (Math.abs(o.line - mainLn) < Math.abs((offers[bi]?.line ?? 999) - mainLn) ? idx : bi), 0)
+                        const lo = Math.max(0, Math.min(mainIdx - 2, offers.length - 5))
+                        const ladder = offers.slice(lo, lo + 5)
+
+                        return (
+                          <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid rgba(148,163,184,0.18)' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                              <span style={{ fontSize: 10.5, fontWeight: 800, color: '#e2e8f0', letterSpacing: '0.03em' }}>
+                                ⚖️ LIVE HANDICAP &amp; SPREAD EV SCANNER
+                                <span style={{ fontWeight: 500, color: '#94a3b8', marginLeft: 6 }}>
+                                  ({hev.spread_bookmaker || 'Consensus'} · ML {hev.ml_home ?? '—'} / {hev.ml_away ?? '—'})
+                                </span>
+                              </span>
+                              {hev.consensus_warning && (
+                                <span style={{
+                                  fontSize: 9.5,
+                                  fontWeight: 800,
+                                  padding: '2px 6px',
+                                  borderRadius: 4,
+                                  background: 'rgba(239, 68, 68, 0.16)',
+                                  color: '#f87171',
+                                  border: '1px solid rgba(239, 68, 68, 0.35)',
+                                }}>
+                                  ⚠ Gap {fmtS(hev.spread_gap)} pts — check injuries/cup
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="prob-outcome-row" style={{ marginBottom: 8 }}>
+                              <div className="po-box">
+                                <span className="po-val" style={{ color: '#e2e8f0', fontSize: 14 }}>{mktFavLabel}</span>
+                                <span className="po-lbl">
+                                  Market Spread ({hev.main_home_odd ?? '—'} / {hev.main_away_odd ?? '—'})
+                                </span>
+                                <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                                  MC Spread: {mcFavLabel}{hev.spread_gap != null ? ` · Gap ${fmtS(hev.spread_gap)} pts` : ''}
+                                </div>
+                              </div>
+
+                              <div className="po-box">
+                                <span className="po-val" style={{ color: tagColor, fontSize: 14 }}>
+                                  {hasPlay ? `${bp.label} @${bp.odd}` : 'PASS'}
+                                </span>
+                                <span className="po-lbl">
+                                  {hasPlay
+                                    ? `${bp.tag} · ${bp.book} (${bp.book_count} bks${bp.pin_odd ? ` · Pin ${bp.pin_odd}` : bp.median_odd ? ` · Med ${bp.median_odd}` : ''})`
+                                    : 'No clean outlier-guarded +EV play (≥3 books)'}
+                                </span>
+                                {hasPlay && (
+                                  <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
+                                    EV_mkt {fmtEv(bp.ev_mkt_pct)} ({bp.prob_mkt_pct}%) · EV_ind {fmtEv(bp.ev_ind_pct)} ({bp.prob_ind_pct ?? '—'}%)
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {ladder.length > 0 && (
+                              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 10 }}>
+                                <span style={{ color: '#94a3b8', fontWeight: 700, marginRight: 4 }}>CLEAN LADDER:</span>
+                                {ladder.map(o => (
+                                  <span
+                                    key={o.line}
+                                    style={{
+                                      padding: '3px 8px',
+                                      borderRadius: 4,
+                                      background: o.is_main ? 'rgba(56,189,248,0.14)' : 'rgba(148,163,184,0.1)',
+                                      border: `1px solid ${o.is_main ? 'rgba(56,189,248,0.4)' : 'rgba(148,163,184,0.18)'}`,
+                                      color: '#e2e8f0',
+                                      fontFamily: 'var(--font-mono, monospace)',
+                                    }}
+                                    title={`${o.book_count} books · Home ${fmtS(o.line)} @${o.home_odd} (${o.home_book}${o.pin_home_odd ? `, Pin ${o.pin_home_odd}` : ''}) · Away ${fmtS(o.away_line)} @${o.away_odd} (${o.away_book}${o.pin_away_odd ? `, Pin ${o.pin_away_odd}` : ''})${(o.home_stale_filtered || o.away_stale_filtered) ? ' · stale outlier removed' : ''}`}
+                                  >
+                                    <b>{fmtS(o.line)}</b>: H@{o.home_odd} ({fmtEv(o.home_ev_ind)}) / A@{o.away_odd} ({fmtEv(o.away_ev_ind)})
                                   </span>
                                 ))}
                               </div>
