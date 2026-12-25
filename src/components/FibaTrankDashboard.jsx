@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { fetchFibaTrankRatings, fetchPredictions } from '../api'
-import { evalOverPreset, evalBothUnd, evalWfUnd } from '../utils'
+import { evalOverPreset, evalBothUnd } from '../utils'
 
 const DEFAULT_ASC_COLS = new Set(['rank', 'league_rank', 'adj_d', 'opp_ts_pct', 'tov_pct', 'vol', 'team_mae'])
 
@@ -213,19 +213,13 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
         if (!check?.match) return false
       }
       if (underPreset !== 'all') {
-        if (underPreset === 'wf_und') {
-          const opp = dateFilter !== 'all' ? getDateMatchup(t.league_id, t.team)?.opp : t
-          const check = evalWfUnd(t, opp, 70)
+        const minUnd = Number(underPreset)
+        if (dateFilter !== 'all') {
+          const m = getDateMatchup(t.league_id, t.team)
+          const check = evalBothUnd(t, m?.opp, minUnd)
           if (!check?.match) return false
         } else {
-          const minUnd = Number(underPreset)
-          if (dateFilter !== 'all') {
-            const m = getDateMatchup(t.league_id, t.team)
-            const check = evalBothUnd(t, m?.opp, minUnd)
-            if (!check?.match) return false
-          } else {
-            if ((t.games || 0) < 5 || t.under_score == null || Number(t.under_score) < minUnd) return false
-          }
+          if ((t.games || 0) < 5 || t.under_score == null || Number(t.under_score) < minUnd) return false
         }
       }
       if (q) {
@@ -266,7 +260,6 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   const showFF = tab === 'all' || tab === 'four_factors' || tab === 'smart_over' || tab === 'smart_under'
   const showBet = tab === 'all' || tab === 'betting'
   const showOU = tab === 'all' || tab === 'smart_over' || tab === 'smart_under'
-  const showWF = showOU && (poolFilter === 'FIBA' || poolFilter === 'all')
 
   const selectTab = (nextTab) => {
     setTab(nextTab)
@@ -277,7 +270,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       setSortCol('under_score')
       setSortDir('desc')
     } else if (nextTab === 'efficiency' || nextTab === 'all') {
-      if (sortCol === 'over_score' || sortCol === 'under_score' || sortCol === 'wf_over_score' || sortCol === 'wf_under_score') {
+      if (sortCol === 'over_score' || sortCol === 'under_score') {
         setSortCol('net_rtg')
         setSortDir('desc')
       }
@@ -372,7 +365,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
 
         <button
           className={`trank-tab ${overPreset !== 'all' ? 'active' : ''}`}
-          onClick={() => setOverPreset(v => v === 'all' ? 'ovr_low_tov' : v === 'ovr_low_tov' ? 'ovr70_low_tov' : v === 'ovr70_low_tov' ? 'both_ovr_70' : v === 'both_ovr_70' ? 'low_tov' : v === 'low_tov' ? 'wf_ovr' : 'all')}
+          onClick={() => setOverPreset(v => v === 'all' ? 'ovr_low_tov' : v === 'ovr_low_tov' ? 'ovr70_low_tov' : v === 'ovr70_low_tov' ? 'both_ovr_70' : v === 'both_ovr_70' ? 'low_tov' : 'all')}
           style={overPreset === 'ovr_low_tov'
             ? { background: '#059669', borderColor: '#34d399', color: '#fff' }
             : overPreset === 'ovr70_low_tov'
@@ -381,10 +374,8 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                 ? { background: '#16a34a', borderColor: '#4ade80', color: '#fff' }
                 : overPreset === 'low_tov'
                   ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' }
-                  : overPreset === 'wf_ovr'
-                    ? { background: '#0891b2', borderColor: '#22d3ee', color: '#fff' }
-                    : {}}
-          title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> 🧪 WF Avg OVR>=70 (Pure B-INDEX A/B) -> Off"
+                  : {}}
+          title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> Off"
         >
           {overPreset === 'ovr_low_tov'
             ? '💎 OVR60 + Driver'
@@ -394,32 +385,26 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                 ? '🚀 Both OVR ≥ 70'
                 : overPreset === 'low_tov'
                   ? (poolFilter === 'NCAA_D1' ? '⚡ OppTOV ≤ 14.7%' : poolFilter === 'NCAA_D2' ? '⚡ Pace ≥ 72' : poolFilter === 'NBA' ? '⚡ OppTOV ≥ 14%' : poolFilter === 'FIBA' ? '⚡ Low TOV (≤14.3%)' : '⚡ Pool Driver')
-                  : overPreset === 'wf_ovr'
-                    ? (dateFilter !== 'all' ? '🧪 WF Avg OVR ≥ 70' : '🧪 WF OVR ≥ 70')
-                    : '📈 Over Filters'}
+                  : '📈 Over Filters'}
         </button>
 
         <button
           className={`trank-tab ${underPreset !== 'all' ? 'active' : ''}`}
-          onClick={() => setUnderPreset(v => v === 'all' ? '60' : v === '60' ? '70' : v === '70' ? 'wf_und' : 'all')}
+          onClick={() => setUnderPreset(v => v === 'all' ? '60' : v === '60' ? '70' : 'all')}
           style={underPreset === '60'
             ? { background: '#2563eb', borderColor: '#60a5fa', color: '#fff' }
             : underPreset === '70'
               ? { background: '#7c3aed', borderColor: '#a78bfa', color: '#fff' }
-              : underPreset === 'wf_und'
-                ? { background: '#0891b2', borderColor: '#22d3ee', color: '#fff' }
-                : {}}
+              : {}}
           title={dateFilter !== 'all'
-            ? 'Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> 🧪 WF Avg UND >= 70 (Pure B-INDEX A/B) -> Off'
-            : 'Cycle Under Filters: 📉 UND >= 60 -> 🔒 UND >= 70 -> 🧪 WF UND >= 70 (Pure B-INDEX A/B) -> Off'}
+            ? 'Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> Off'
+            : 'Cycle Under Filters: 📉 UND >= 60 -> 🔒 UND >= 70 -> Off'}
         >
           {underPreset === '60'
             ? (dateFilter !== 'all' ? '📉 Both UND ≥ 60' : '📉 UND ≥ 60')
             : underPreset === '70'
               ? (dateFilter !== 'all' ? '🔒 Both UND ≥ 70' : '🔒 UND ≥ 70')
-              : underPreset === 'wf_und'
-                ? (dateFilter !== 'all' ? '🧪 WF Avg UND ≥ 70' : '🧪 WF UND ≥ 70')
-                : '📉 Both UND'}
+              : '📉 Both UND'}
         </button>
       </div>
 
@@ -437,12 +422,6 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                 <>
                   <Th col="over_score" label="OVR IDX" title="Pool-Specific Smart Over Index (0-100) — FIBA: AdjD/AdjO/TS%/AdjT/3P% | NCAA D1: Low L8 OppTOV% & FTR + High L8 Opp3P% + Low FT% + eFG% | NCAA D2: Pace/3PA/OppTOV%/Low Opp3PRate | NBA Contrarian: Low AdjD & OppPPG + High OppTOV% + Low Opp3P%" />
                   <Th col="under_score" label="UND IDX" title="Pool-Specific Smart Under Index (0-100) — FIBA: Low AdjD/AdjO/AdjT/TS% + TOV% | NCAA D1: High L8 OppTOV%/FTR/FT% + Low eFG% & Opp3P% | NCAA D2: Slow Pace/Low 3PA/Low OppTOV%/High Opp3PRate | NBA Contrarian: High AdjD & OppPPG + Low OppTOV% + High Opp3P%" />
-                  {showWF && (
-                    <>
-                      <Th col="wf_over_score" label="WF OVR" title="FIBA A/B Walk-Forward Over Index (0-100): 25% Low L8 Opp3P% + 25% L8 Pace + 20% Low L8 TOV% + 15% L8 Pts/G + 15% Vol" />
-                      <Th col="wf_under_score" label="WF UND" title="FIBA A/B Walk-Forward Under Index (0-100): 30% High L8 Opp3P% + 25% Slow L8 Pace + 20% High L8 TOV% + 15% Low L8 Pts/G + 10% Low Vol" />
-                    </>
-                  )}
                 </>
               )}
               {showEff && (
@@ -521,16 +500,6 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
                       <td className="trank-td trank-mono trank-bold" style={t.under_score >= 75 ? { color: '#38bdf8' } : (t.under_score >= 60 ? { color: '#7dd3fc' } : {})}>
                         {fmtNum(t.under_score)}
                       </td>
-                      {showWF && (
-                        <>
-                          <td className="trank-td trank-mono trank-bold" style={t.wf_over_score >= 70 ? { color: '#2dd4bf' } : (t.wf_over_score >= 60 ? { color: '#99f6e4' } : {})}>
-                            {fmtNum(t.wf_over_score)}
-                          </td>
-                          <td className="trank-td trank-mono trank-bold" style={t.wf_under_score >= 70 ? { color: '#a78bfa' } : (t.wf_under_score >= 60 ? { color: '#ddd6fe' } : {})}>
-                            {fmtNum(t.wf_under_score)}
-                          </td>
-                        </>
-                      )}
                     </>
                   )}
                   {showEff && (

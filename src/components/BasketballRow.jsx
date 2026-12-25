@@ -1462,6 +1462,51 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                         </span>
                       </div>
 
+                      {mc_sim.mc_xpts_h != null && (() => {
+                        const inp = mc_sim.inputs || {}
+                        const src = inp.anchor_source
+                        const srcLabel = src === 'indep_boxscore_bindex'
+                          ? 'Indep Boxscore + B-Index'
+                          : src === 'indep_gamelog_srs'
+                            ? 'Indep GameLog SoS'
+                            : 'ADV/SRS Fallback'
+                        const srcColor = src === 'adv_srs_fallback' ? '#94a3b8' : '#10b981'
+                        const mcTot = mc_sim.mc_total ?? (Number(mc_sim.mc_xpts_h) + Number(mc_sim.mc_xpts_a)).toFixed(1)
+                        const mcSpr = Number(mc_sim.mc_spread ?? (mc_sim.mc_xpts_h - mc_sim.mc_xpts_a))
+                        const sprTxt = `${mcSpr >= 0 ? home_team : away_team} -${Math.abs(mcSpr).toFixed(1)}`
+                        const varParts = []
+                        if (inp.bindex_tov_pct != null) varParts.push(`TOV ${inp.bindex_tov_pct}%`)
+                        if (inp.bindex_pace != null) varParts.push(`Pace ${inp.bindex_pace}`)
+                        if (inp.bindex_vol != null) varParts.push(`Vol ${inp.bindex_vol}`)
+                        if (inp.margin_vol_mult != null && inp.margin_vol_mult !== 1) varParts.push(`σm ${inp.margin_vol_mult}×`)
+                        if (inp.total_vol_mult != null && inp.total_vol_mult !== 1) varParts.push(`σt ${inp.total_vol_mult}×`)
+                        return (
+                          <div style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                            gap: 8,
+                            padding: '6px 10px',
+                            marginBottom: 10,
+                            borderRadius: 6,
+                            background: 'rgba(15, 23, 42, 0.55)',
+                            border: '1px solid rgba(56, 189, 248, 0.2)',
+                            fontSize: 10.5,
+                          }}>
+                            <span style={{ color: '#e2e8f0', fontWeight: 700 }}>
+                              <span style={{ color: srcColor, marginRight: 6 }}>● {srcLabel}</span>
+                              MC Proj: <b>{mc_sim.mc_xpts_h} – {mc_sim.mc_xpts_a}</b> (Tot <b>{mcTot}</b> · {sprTxt})
+                            </span>
+                            {varParts.length > 0 && (
+                              <span style={{ color: '#94a3b8', fontFamily: 'var(--font-mono, monospace)' }}>
+                                B-Index: {varParts.join(' · ')}
+                              </span>
+                            )}
+                          </div>
+                        )
+                      })()}
+
                       <div className="prob-outcome-row" style={{ marginBottom: 10 }}>
                         <div className="po-box">
                           <span className="po-val" style={{ color: '#38bdf8' }}>{mc_sim.h1_exp_total}</span>
