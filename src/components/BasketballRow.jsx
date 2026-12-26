@@ -719,9 +719,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 </span>
               )
             })()}
-            {(() => {
+            {filterHcpEv && (() => {
               const hEv = evalHandicapEv(primary?.handicap_ev ? primary : consolidatedGame, 4)
-              if (!hEv.match && !filterHcpEv) return null
               if (!hEv.match) return null
               const bp = hEv.bestPlay
               const tagColor = bp.tag === 'CONVERGENT' ? '#10b981' : bp.tag === 'ALT_TAIL' ? '#38bdf8' : '#f59e0b'

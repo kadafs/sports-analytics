@@ -570,7 +570,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterSignal = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false) {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false) {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -833,12 +833,6 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       if (smartEdgeFilter === 'under' && se.signal !== 'UNDER') return false
       if (smartEdgeFilter === 'over' && se.signal !== 'OVER') return false
     }
-    // Clash / Shootout Signal Filter (Basketball only)
-    if (sport === 'basketball' && filterSignal === 'clash') {
-      if (!p.is_clash) return false
-    } else if (sport === 'basketball' && filterSignal === 'shootout') {
-      if (!p.is_shootout) return false
-    }
     // B-INDEX Over Preset Filter (Basketball only)
     if (sport === 'basketball' && filterOverPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
@@ -990,7 +984,6 @@ export default function App() {
   const [filterWomen, setFilterWomen] = useState('all') // 'all' | 'women' | 'men'
   const [hidePlayoffs, setHidePlayoffs] = useState(false) // true = hide playoff games
   const [smartEdgeFilter, setSmartEdgeFilter] = useState(false) // 🎯 Smart Edge filter
-  const [filterSignal, setFilterSignal] = useState('all') // 'all' | 'clash' | 'shootout'
   const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
   const [filterUnderPreset, setFilterUnderPreset] = useState('all') // 'all' | '60' | '70'
   const [filterMc, setFilterMc] = useState('all') // 'all' | 'ge_70'
@@ -1172,9 +1165,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterSignal, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1231,7 +1224,6 @@ export default function App() {
           setFilterWomen('all');
           setHidePlayoffs(false);
           setSmartEdgeFilter(false);
-          setFilterSignal('all');
           setFilterOverPreset('all');
           setFilterUnderPreset('all');
           setFilterMc('all');
@@ -1561,27 +1553,6 @@ export default function App() {
                 title={hidePlayoffs ? "Playoff games are hidden" : "Showing playoff games"}
               >
                 {hidePlayoffs ? '❌ Playoffs Hidden' : '🏆 Playoffs Included'}
-              </button>
-
-
-
-
-              <button
-                onClick={() => setFilterSignal(s => s === 'all' ? 'clash' : s === 'clash' ? 'shootout' : 'all')}
-                style={{
-                  padding: '4px 10px',
-                  fontSize: 12,
-                  fontWeight: 800,
-                  borderRadius: 6,
-                  border: `1px solid ${filterSignal === 'clash' ? '#f59e0b' : filterSignal === 'shootout' ? '#ef4444' : '#e2e8f0'}`,
-                  cursor: 'pointer',
-                  background: filterSignal === 'clash' ? '#fef3c7' : filterSignal === 'shootout' ? '#fee2e2' : '#f8fafc',
-                  color: filterSignal === 'clash' ? '#b45309' : filterSignal === 'shootout' ? '#b91c1c' : '#64748b',
-                  transition: 'all 0.15s'
-                }}
-                title="Cycle: All -> ⚡ Clash Signals (Under) -> 🔥 Shootout Signals (Over) -> Off"
-              >
-                {filterSignal === 'clash' ? '⚡ Clash Under: ON' : filterSignal === 'shootout' ? '🔥 Shootout Over: ON' : '⚡🔥 Signals'}
               </button>
 
               <button
