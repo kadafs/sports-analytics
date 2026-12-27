@@ -3,6 +3,82 @@ import { fetchLiveGistFeed, isLiveEngineOnline, formatLiveUpdatedTime } from '..
 import './LiveBasketballDashboard.css';
 
 const ENGINE_STALE_THRESHOLD_MS = 5 * 60 * 1000;
+const MANUAL_LINES_STORAGE_KEY = 'live_bball_manual_lines_v1';
+const LIVE_EDGE_MIN_PTS = 3.0;
+
+function loadSavedManualLines() {
+  try {
+    const raw = localStorage.getItem(MANUAL_LINES_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function evaluateGameLiveEdge(game, manualEntry) {
+  const ht = game?.halftime_projection;
+  if (!ht) return null;
+
+  const manualLineVal = manualEntry?.line !== undefined && manualEntry.line !== ''
+    ? parseFloat(manualEntry.line)
+    : NaN;
+  const hasManual = Number.isFinite(manualLineVal) && manualLineVal > 0;
+
+  let mode = manualEntry?.mode || '2H';
+  let liveLine = hasManual ? manualLineVal : null;
+  let source = hasManual ? 'manual' : null;
+
+  // Only trust automated live_market when explicitly flagged as real in-play odds
+  if (!hasManual && game?.live_market?.has_live_odds && game.live_market.market_total > 0) {
+    mode = 'FG';
+    liveLine = game.live_market.market_total;
+    source = game.live_market.bookmaker || 'Live';
+  }
+
+  if (liveLine == null) return null;
+
+  const projVal = mode === '2H' ? ht.proj_h2 : ht.proj_final;
+  if (projVal == null) return null;
+
+  const edge = Math.round((projVal - liveLine) * 10) / 10;
+  const absEdge = Math.abs(edge);
+  const marketTag = mode === '2H' ? '2H' : 'LIVE';
+
+  let direction = 'PASS';
+  let pick = `PASS (<${LIVE_EDGE_MIN_PTS} pt)`;
+  let actionable = false;
+  if (edge >= LIVE_EDGE_MIN_PTS) {
+    direction = 'OVER';
+    pick = `OVER ${marketTag}`;
+    actionable = true;
+  } else if (edge <= -LIVE_EDGE_MIN_PTS) {
+    direction = 'UNDER';
+    pick = `UNDER ${marketTag}`;
+    actionable = true;
+  }
+
+  const label = direction === 'PASS' ? 'PASS' : `${direction} ${marketTag}`;
+  const reason = `${mode === '2H' ? '2H Model' : 'Final Proj'} ${projVal.toFixed(1)} vs Live ${marketTag} ${liveLine} (${edge > 0 ? `+${edge.toFixed(1)}` : edge.toFixed(1)} pts)`;
+
+  return {
+    game_id: game.game_id,
+    matchup: `${game.home_team} vs ${game.away_team}`,
+    league: game.league,
+    status: game.status,
+    scores: `${game.scores?.home ?? '—'}-${game.scores?.away ?? '—'}`,
+    mode,
+    projVal,
+    liveLine,
+    edge,
+    absEdge,
+    direction,
+    actionable,
+    signal: label,
+    pick,
+    reason,
+    source,
+  };
+}
 
 export default function LiveBasketballDashboard() {
   const [liveData, setLiveData] = useState(null);
@@ -10,9 +86,28 @@ export default function LiveBasketballDashboard() {
   const [error, setError] = useState(null);
   const [filterMode, setFilterMode] = useState('all'); // 'alerts', 'all', 'ht'
   const [expandedGameId, setExpandedGameId] = useState(null);
+  const [manualLines, setManualLines] = useState(loadSavedManualLines);
   const hasAutoSelectedAlerts = useRef(false);
 
   const GIST_ID = import.meta.env.VITE_LIVE_GIST_ID;
+
+  const updateManualLine = (gameId, patch) => {
+    setManualLines(prev => {
+      const current = prev[gameId] || { mode: '2H', line: '' };
+      const next = { ...prev, [gameId]: { ...current, ...patch } };
+      try { localStorage.setItem(MANUAL_LINES_STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const clearManualLine = (gameId) => {
+    setManualLines(prev => {
+      const next = { ...prev };
+      delete next[gameId];
+      try { localStorage.setItem(MANUAL_LINES_STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
 
   const toggleExpand = (gid) => {
     setExpandedGameId(prev => prev === gid ? null : gid);
@@ -39,8 +134,11 @@ export default function LiveBasketballDashboard() {
 
       setLiveData(data);
       setError(null);
-      // Default to 'alerts' view if alerts exist on first load
-      if (!hasAutoSelectedAlerts.current && data.alerts && data.alerts.length > 0) {
+      // Only auto-open Alerts tab if the backend has genuine verified live-odds alerts
+      const hasVerifiedLiveAlerts = (data.games || []).some(
+        g => g.live_market?.has_live_odds && g.signals?.length > 0
+      );
+      if (!hasAutoSelectedAlerts.current && hasVerifiedLiveAlerts) {
         hasAutoSelectedAlerts.current = true;
         setFilterMode('alerts');
       }
@@ -67,15 +165,20 @@ export default function LiveBasketballDashboard() {
 
   const engineOnline = isLiveEngineOnline(liveData, ENGINE_STALE_THRESHOLD_MS);
   const allGames = liveData?.games || [];
-  const allAlerts = liveData?.alerts || [];
+  const evalByGameId = {};
+  const actionableAlerts = [];
+  for (const g of allGames) {
+    const ev = evaluateGameLiveEdge(g, manualLines[g.game_id]);
+    if (ev) {
+      evalByGameId[g.game_id] = ev;
+      if (ev.actionable) {
+        actionableAlerts.push(ev);
+      }
+    }
+  }
   const htGames = allGames.filter(g => g.status === 'HT');
 
-  let filteredGames = allGames;
-  if (filterMode === 'alerts') {
-    filteredGames = allGames.filter(g => g.primary_signal && g.primary_signal !== 'IN PROGRESS');
-  } else if (filterMode === 'ht') {
-    filteredGames = htGames;
-  }
+  const filteredGames = filterMode === 'ht' ? htGames : allGames;
 
   return (
     <div className="bball-live-dashboard">
@@ -96,7 +199,7 @@ export default function LiveBasketballDashboard() {
             className={`filter-btn ${filterMode === 'alerts' ? 'active' : ''}`}
             onClick={() => setFilterMode('alerts')}
           >
-            🔥 Actionable Alerts ({allAlerts.length})
+            🔥 Actionable Alerts ({actionableAlerts.length})
           </button>
           <button
             className={`filter-btn ${filterMode === 'ht' ? 'active' : ''}`}
@@ -128,22 +231,19 @@ export default function LiveBasketballDashboard() {
         </div>
       </div>
 
-      {/* ── Prominent Actionable Halftime Alerts Carousel/Strip ── */}
-      {allAlerts.length > 0 && (
+      {/* ── Prominent Actionable Live-Line Alerts View ── */}
+      {filterMode === 'alerts' && actionableAlerts.length > 0 && (
         <div className="bball-alerts-section">
           <div className="alerts-heading">
             <span className="alert-fire-icon">🚨</span>
             <h3>HIGH-CONVICTION IN-PLAY SIGNALS</h3>
           </div>
           <div className="alerts-grid">
-            {allAlerts.map((alt, idx) => {
-              const isFade = alt.signal?.includes('FADE');
-              const isBounce = alt.signal?.includes('BOUNCE');
-              const isBlowout = alt.signal?.includes('BLOWOUT');
-              const cardClass = isFade ? 'fade-under' : isBounce ? 'bounce-over' : isBlowout ? 'blowout-under' : 'clutch-under';
+            {actionableAlerts.map((alt) => {
+              const cardClass = alt.direction === 'OVER' ? 'bounce-over' : 'fade-under';
 
               return (
-                <div key={idx} className={`alert-card ${cardClass}`}>
+                <div key={alt.game_id} className={`alert-card ${cardClass}`}>
                   <div className="alert-top">
                     <span className="alert-badge">{alt.signal}</span>
                     <span className="alert-league">{alt.league}</span>
@@ -161,17 +261,17 @@ export default function LiveBasketballDashboard() {
 
                   <div className="alert-numbers">
                     <div className="num-box">
-                      <span className="num-lbl">2H Proj</span>
-                      <span className="num-val">{alt.proj_2h != null ? alt.proj_2h.toFixed(1) : '—'}</span>
+                      <span className="num-lbl">{alt.mode === '2H' ? '2H Proj' : 'Final Proj'}</span>
+                      <span className="num-val">{alt.projVal.toFixed(1)}</span>
                     </div>
                     <div className="num-box">
-                      <span className="num-lbl">Live Line</span>
-                      <span className="num-val line">{alt.live_line != null ? alt.live_line : '—'}</span>
+                      <span className="num-lbl">Live {alt.mode}</span>
+                      <span className="num-val line">{alt.liveLine}</span>
                     </div>
                     <div className="num-box">
                       <span className="num-lbl">Edge</span>
-                      <span className={`num-val edge ${alt.edge_2h > 0 ? 'pos' : 'neg'}`}>
-                        {alt.edge_2h > 0 ? `+${alt.edge_2h.toFixed(1)}` : alt.edge_2h?.toFixed(1) || '—'}
+                      <span className={`num-val edge ${alt.edge > 0 ? 'pos' : 'neg'}`}>
+                        {alt.edge > 0 ? `+${alt.edge.toFixed(1)}` : alt.edge.toFixed(1)}
                       </span>
                     </div>
                     <div className="num-box pick-box">
@@ -186,32 +286,42 @@ export default function LiveBasketballDashboard() {
         </div>
       )}
 
-      {/* ── Main In-Play Games Grid ── */}
-      {filteredGames.length === 0 ? (
+      {/* ── Empty State ── */}
+      {((filterMode === 'alerts' && actionableAlerts.length === 0) || (filterMode !== 'alerts' && filteredGames.length === 0)) && (
         <div className="bball-empty-state">
           <div className="empty-radar-icon">📡</div>
-          <h3>No Live Games Under Current Filter</h3>
+          <h3>{filterMode === 'alerts' ? 'No Live-Line Alerts Active' : 'No Live Games Under Current Filter'}</h3>
           <p>
             {filterMode === 'alerts'
-              ? 'No high-conviction live signals triggered right now. Switch to "All Live Games" to view all games in progress.'
+              ? 'No automated live odds feed is connected yet. Enter a live 2H or Full-Game sportsbook line on any Halftime/2H card under "All Live Games" to detect ±3.0 pt edges.'
               : filterMode === 'ht'
                 ? 'No games currently at Halftime. Switch to "All Live Games" to see active quarters.'
                 : 'The In-Play Engine is continuously monitoring global tip-offs.'}
           </p>
         </div>
-      ) : (
+      )}
+
+      {/* ── Main In-Play Games Grid (Halftime & All Live Games tabs) ── */}
+      {filterMode !== 'alerts' && filteredGames.length > 0 && (
         <div className="bball-games-grid">
           {filteredGames.map((game) => {
             const isHT = game.status === 'HT';
-            const hasSignal = game.primary_signal && game.primary_signal !== 'IN PROGRESS';
+            const liveEval = evalByGameId[game.game_id];
+            const isPaceWatch = ['HOT 1H PACE', 'COLD 1H TEMPO', 'BLOWOUT WATCH'].includes(game.primary_signal);
+            const hasActiveBet = Boolean(liveEval?.actionable);
             const htProj = game.halftime_projection;
             const liveMkt = game.live_market;
+            const preLine = game.pregame?.market_total ?? liveMkt?.pregame_total;
+            const paceVsPregame = (htProj && preLine != null)
+              ? Math.round((htProj.proj_final - preLine) * 10) / 10
+              : null;
+            const manualEntry = manualLines[game.game_id] || { mode: '2H', line: '' };
             const isExpanded = expandedGameId === game.game_id;
 
             return (
               <div
                 key={game.game_id}
-                className={`bball-game-card ${isHT ? 'halftime-card' : ''} ${hasSignal ? 'signal-card' : ''}`}
+                className={`bball-game-card ${isHT ? 'halftime-card' : ''} ${hasActiveBet ? 'signal-card' : ''}`}
                 onClick={() => toggleExpand(game.game_id)}
               >
                 {/* Card Header */}
@@ -222,9 +332,11 @@ export default function LiveBasketballDashboard() {
                     </span>
                     <span className="league-pill">{game.league}</span>
                   </div>
-                  {hasSignal && (
-                    <span className="card-signal-pill">{game.primary_signal}</span>
-                  )}
+                  {hasActiveBet ? (
+                    <span className="card-signal-pill">{liveEval.pick}</span>
+                  ) : isPaceWatch ? (
+                    <span className="card-pace-pill">{game.primary_signal}</span>
+                  ) : null}
                 </div>
 
                 {/* Teams & Score Box */}
@@ -298,18 +410,73 @@ export default function LiveBasketballDashboard() {
                   </div>
                 )}
 
-                {/* Live Odds & Edge Strip */}
-                {liveMkt && liveMkt.market_total != null && (
+                {/* Pre-Game Baseline Reference */}
+                {preLine != null && (
                   <div className="live-odds-strip">
                     <div className="odds-item">
-                      <span className="odds-lbl">Book ({liveMkt.bookmaker || 'Consensus'})</span>
-                      <span className="odds-val">{liveMkt.market_total}</span>
+                      <span className="odds-lbl">Pre-Game Line</span>
+                      <span className="odds-val">{preLine}</span>
                     </div>
-                    {liveMkt.edge_2h != null && (
+                    {paceVsPregame != null && (
                       <div className="odds-item">
-                        <span className="odds-lbl">2H Edge</span>
-                        <span className={`odds-val ${liveMkt.edge_2h > 0 ? 'edge-pos' : 'edge-neg'}`}>
-                          {liveMkt.edge_2h > 0 ? `+${liveMkt.edge_2h.toFixed(1)}` : liveMkt.edge_2h.toFixed(1)}
+                        <span className="odds-lbl">Proj vs Pre-Game</span>
+                        <span className={`odds-val ${paceVsPregame > 0 ? 'edge-pos' : 'edge-neg'}`}>
+                          {paceVsPregame > 0 ? `+${paceVsPregame.toFixed(1)}` : paceVsPregame.toFixed(1)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Manual Live Line Calculator (Required to Emit BET/PICK Alerts) */}
+                {htProj && (
+                  <div
+                    className="live-line-calc"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="calc-controls">
+                      <div className="calc-mode-toggle">
+                        <button
+                          type="button"
+                          className={`calc-mode-btn ${manualEntry.mode === '2H' ? 'active' : ''}`}
+                          onClick={() => updateManualLine(game.game_id, { mode: '2H' })}
+                        >
+                          2H
+                        </button>
+                        <button
+                          type="button"
+                          className={`calc-mode-btn ${manualEntry.mode === 'FG' ? 'active' : ''}`}
+                          onClick={() => updateManualLine(game.game_id, { mode: 'FG' })}
+                        >
+                          FG
+                        </button>
+                      </div>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className="calc-line-input"
+                        placeholder={`Live ${manualEntry.mode} line...`}
+                        value={manualEntry.line}
+                        onChange={(e) => updateManualLine(game.game_id, { line: e.target.value })}
+                      />
+                      {manualEntry.line !== '' && (
+                        <button
+                          type="button"
+                          className="calc-clear-btn"
+                          title="Clear live line"
+                          onClick={() => clearManualLine(game.game_id)}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                    {liveEval && (
+                      <div className="calc-result-row">
+                        <span className={`odds-val ${liveEval.edge > 0 ? 'edge-pos' : 'edge-neg'}`}>
+                          Edge: {liveEval.edge > 0 ? `+${liveEval.edge.toFixed(1)}` : liveEval.edge.toFixed(1)}
+                        </span>
+                        <span className={`calc-pick-badge ${liveEval.actionable ? (liveEval.direction === 'OVER' ? 'pick-over' : 'pick-under') : 'pick-pass'}`}>
+                          {liveEval.pick}
                         </span>
                       </div>
                     )}
@@ -335,18 +502,23 @@ export default function LiveBasketballDashboard() {
                       </div>
                     )}
 
-                    {game.signals && game.signals.length > 0 && (
+                    {game.pace_note && (
                       <div className="expanded-section">
-                        <h5>Active Signal Breakdown</h5>
-                        {game.signals.map((sig, sIdx) => (
-                          <div key={sIdx} className="sig-detail-item">
-                            <div className="sig-head">
-                              <span className="sig-badge">{sig.label}</span>
-                              <span className="sig-pick-pill">PICK: {sig.pick}</span>
-                            </div>
-                            <p className="sig-reason">{sig.reason}</p>
+                        <h5>Pace Summary</h5>
+                        <p className="sig-reason">{game.pace_note}</p>
+                      </div>
+                    )}
+
+                    {liveEval && (
+                      <div className="expanded-section">
+                        <h5>Live-Line Evaluation ({liveEval.source === 'manual' ? 'Manual Line' : liveEval.source})</h5>
+                        <div className="sig-detail-item">
+                          <div className="sig-head">
+                            <span className="sig-badge">{liveEval.signal}</span>
+                            <span className="sig-pick-pill">{liveEval.pick}</span>
                           </div>
-                        ))}
+                          <p className="sig-reason">{liveEval.reason}</p>
+                        </div>
                       </div>
                     )}
                   </div>

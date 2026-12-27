@@ -559,6 +559,114 @@
   color: #ef4444;
 }
 
+.card-pace-pill {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--text-secondary, #94a3b8);
+  background: var(--bg-row-alt, #1a2035);
+  border: 1px solid var(--border, #252d3d);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+.live-line-calc {
+  background: var(--bg-row-alt, #1a2035);
+  border: 1px solid var(--border-soft, #1e2638);
+  border-radius: 6px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.calc-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.calc-mode-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border, #252d3d);
+  border-radius: 4px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.calc-mode-btn {
+  background: var(--bg-card, #161b27);
+  color: var(--text-muted, #64748b);
+  border: none;
+  padding: 4px 7px;
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calc-mode-btn.active {
+  background: #f97316;
+  color: #ffffff;
+}
+
+.calc-line-input {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-card, #161b27);
+  border: 1px solid var(--border, #252d3d);
+  border-radius: 4px;
+  color: var(--text-primary, #e2e8f0);
+  padding: 4px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  outline: none;
+}
+
+.calc-line-input:focus {
+  border-color: #f97316;
+}
+
+.calc-clear-btn {
+  background: transparent;
+  border: 1px solid var(--border, #252d3d);
+  color: var(--text-muted, #64748b);
+  border-radius: 4px;
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.calc-result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.calc-pick-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.calc-pick-badge.pick-over {
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.calc-pick-badge.pick-under {
+  color: #f97316;
+  background: rgba(249, 115, 22, 0.16);
+}
+
+.calc-pick-badge.pick-pass {
+  color: var(--text-muted, #64748b);
+  background: var(--bg-card, #161b27);
+}
+
 /* Expand / Collapse Indicator */
 .expand-indicator {
   text-align: center;
