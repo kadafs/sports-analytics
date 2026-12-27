@@ -1,12 +1,18 @@
 import React, { useState, useEffect } from 'react';
+import { fetchLiveGistFeed, isLiveEngineOnline, formatLiveUpdatedTime } from '../api';
 import './LiveDashboard.css';
 import LiveBasketballDashboard from './LiveBasketballDashboard';
+
+const ENGINE_STALE_THRESHOLD_MS = 10 * 60 * 1000;
 
 export default function LiveDashboard({ sport = 'football' }) {
   if (sport === 'basketball') {
     return <LiveBasketballDashboard />;
   }
+  return <LiveFootballDashboard />;
+}
 
+function LiveFootballDashboard() {
   const [liveData, setLiveData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -14,13 +20,6 @@ export default function LiveDashboard({ sport = 'football' }) {
   const [expandedMatchId, setExpandedMatchId] = useState(null);
 
   const GIST_ID = import.meta.env.VITE_LIVE_GIST_ID;
-  const ENGINE_STALE_THRESHOLD_MS = 10 * 60 * 1000;
-
-  const isEngineOnline = (data) => {
-    if (!data?.updated_at) return false;
-    const lastUpdate = new Date(data.updated_at).getTime();
-    return (Date.now() - lastUpdate) < ENGINE_STALE_THRESHOLD_MS;
-  };
 
   const toggleExpand = (fixId) => {
     setExpandedMatchId(prev => prev === fixId ? null : fixId);
@@ -28,46 +27,13 @@ export default function LiveDashboard({ sport = 'football' }) {
 
   useEffect(() => {
     const fetchData = async () => {
-      let data = null;
-      let gistReachable = false;
+      let { data, gistReachable } = await fetchLiveGistFeed({
+        gistId: GIST_ID,
+        gistFilename: 'live_momentum.json',
+        fallbackUrls: ['/data/football/live_momentum.json', '/live_momentum.json'],
+      });
 
-      // 1. Try Gist first if GIST_ID is present
-      if (GIST_ID) {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, { cache: 'no-store' });
-          if (res.ok) {
-            gistReachable = true;
-            const json = await res.json();
-            const fileContent = json.files?.["live_momentum.json"]?.content;
-            if (fileContent) {
-              data = JSON.parse(fileContent);
-            }
-          }
-        } catch (err) {
-          console.warn("Gist fetch error for live football, attempting fallback:", err);
-        }
-      }
-
-      // 2. Fallback to local static file
-      if (!data) {
-        try {
-          const res = await fetch(`/data/football/live_momentum.json?t=${Date.now()}`);
-          if (res.ok) {
-            data = await res.json();
-          }
-        } catch (err) {
-          try {
-            const res2 = await fetch(`/live_momentum.json?t=${Date.now()}`);
-            if (res2.ok) {
-              data = await res2.json();
-            }
-          } catch (e) {
-            // ignore
-          }
-        }
-      }
-
-      // 3. If Gist is reachable but live_momentum.json has not yet been seeded
+      // If Gist is reachable but live_momentum.json has not yet been seeded
       if (!data && gistReachable) {
         data = {
           updated_at: null,
@@ -107,6 +73,7 @@ export default function LiveDashboard({ sport = 'football' }) {
     return <div className="live-dashboard-error">{error}</div>;
   }
 
+  const engineOnline = isLiveEngineOnline(liveData, ENGINE_STALE_THRESHOLD_MS);
   const allMatches = liveData?.matches || [];
   const actionableMatches = allMatches.filter(m => (m.triggers && m.triggers.length > 0) || Math.abs(m.momentum_diff || 0) >= 20);
   const matchesToDisplay = viewMode === 'actionable' ? actionableMatches : allMatches;
@@ -144,12 +111,12 @@ export default function LiveDashboard({ sport = 'football' }) {
       {/* ── Status Meta Bar ── */}
       <div className="live-meta">
         <div className="meta-left">
-          <span className={`status-indicator ${isEngineOnline(liveData) ? 'online' : 'standby'}`}></span>
+          <span className={`status-indicator ${engineOnline ? 'online' : 'standby'}`}></span>
           <span>
-            {isEngineOnline(liveData) ? 'Live Polling Active' : 'Standby / Offline'}
+            {engineOnline ? 'Live Polling Active' : 'Standby / Offline'}
           </span>
           <span className="meta-divider">•</span>
-          <span>Last Updated: {liveData?.updated_at ? new Date(liveData.updated_at).toLocaleTimeString() : '—'}</span>
+          <span>Last Updated: {formatLiveUpdatedTime(liveData?.updated_at)}</span>
         </div>
         <div className="meta-right">
           <span>Tracking <strong>{allMatches.length}</strong> active matches</span>

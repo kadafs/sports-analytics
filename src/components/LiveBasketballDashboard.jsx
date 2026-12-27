@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { fetchLiveGistFeed, isLiveEngineOnline, formatLiveUpdatedTime } from '../api';
 import './LiveBasketballDashboard.css';
+
+const ENGINE_STALE_THRESHOLD_MS = 5 * 60 * 1000;
 
 export default function LiveBasketballDashboard() {
   const [liveData, setLiveData] = useState(null);
@@ -7,15 +10,9 @@ export default function LiveBasketballDashboard() {
   const [error, setError] = useState(null);
   const [filterMode, setFilterMode] = useState('all'); // 'alerts', 'all', 'ht'
   const [expandedGameId, setExpandedGameId] = useState(null);
+  const hasAutoSelectedAlerts = useRef(false);
 
   const GIST_ID = import.meta.env.VITE_LIVE_GIST_ID;
-  const ENGINE_STALE_THRESHOLD_MS = 5 * 60 * 1000;
-
-  const isEngineOnline = (data) => {
-    if (!data?.updated_at) return false;
-    const lastUpdate = new Date(data.updated_at).getTime();
-    return (Date.now() - lastUpdate) < ENGINE_STALE_THRESHOLD_MS;
-  };
 
   const toggleExpand = (gid) => {
     setExpandedGameId(prev => prev === gid ? null : gid);
@@ -23,39 +20,13 @@ export default function LiveBasketballDashboard() {
 
   useEffect(() => {
     const fetchData = async () => {
-      let data = null;
-      let gistReachable = false;
+      let { data } = await fetchLiveGistFeed({
+        gistId: GIST_ID,
+        gistFilename: 'live_basketball.json',
+        fallbackUrls: ['/data/basketball/live_inplay_predictions.json'],
+      });
 
-      // 1. Try Gist first if GIST_ID is present
-      if (GIST_ID) {
-        try {
-          const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, { cache: 'no-store' });
-          if (res.ok) {
-            gistReachable = true;
-            const json = await res.json();
-            const content = json.files?.["live_basketball.json"]?.content;
-            if (content) {
-              data = JSON.parse(content);
-            }
-          }
-        } catch (err) {
-          console.warn("Gist fetch error for live basketball, attempting fallback:", err);
-        }
-      }
-
-      // 2. Fallback to local static file
-      if (!data) {
-        try {
-          const res = await fetch(`/data/basketball/live_inplay_predictions.json?t=${Date.now()}`);
-          if (res.ok) {
-            data = await res.json();
-          }
-        } catch (err) {
-          console.warn("Local fallback error for live basketball:", err);
-        }
-      }
-
-      // 3. Fallback standby state so the radar stays gracefully connected
+      // Fallback standby state so the radar stays gracefully connected
       if (!data) {
         data = {
           updated_at: null,
@@ -69,7 +40,8 @@ export default function LiveBasketballDashboard() {
       setLiveData(data);
       setError(null);
       // Default to 'alerts' view if alerts exist on first load
-      if (data.alerts && data.alerts.length > 0 && filterMode === 'all') {
+      if (!hasAutoSelectedAlerts.current && data.alerts && data.alerts.length > 0) {
+        hasAutoSelectedAlerts.current = true;
         setFilterMode('alerts');
       }
       setLoading(false);
@@ -93,6 +65,7 @@ export default function LiveBasketballDashboard() {
     return <div className="bball-live-error">{error}</div>;
   }
 
+  const engineOnline = isLiveEngineOnline(liveData, ENGINE_STALE_THRESHOLD_MS);
   const allGames = liveData?.games || [];
   const allAlerts = liveData?.alerts || [];
   const htGames = allGames.filter(g => g.status === 'HT');
@@ -143,12 +116,12 @@ export default function LiveBasketballDashboard() {
       {/* ── Status Bar ── */}
       <div className="bball-live-meta">
         <div className="meta-left">
-          <span className="status-indicator online"></span>
+          <span className={`status-indicator ${engineOnline ? 'online' : 'standby'}`}></span>
           <span>
-            {isEngineOnline(liveData) ? 'Live Polling Active' : 'Offline / Standby'}
+            {engineOnline ? 'Live Polling Active' : 'Offline / Standby'}
           </span>
           <span className="meta-divider">•</span>
-          <span>Last Updated: {liveData?.updated_at ? new Date(liveData.updated_at).toLocaleTimeString() : '—'}</span>
+          <span>Last Updated: {formatLiveUpdatedTime(liveData?.updated_at)}</span>
         </div>
         <div className="meta-right">
           <span>Tracking <strong>{allGames.length}</strong> matches across active leagues</span>

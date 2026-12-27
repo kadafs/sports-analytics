@@ -121,3 +121,86 @@ export async function fetchDartsDaily() {
   } catch (e) {}
   return null
 }
+
+/**
+ * Parse an ISO timestamp string as UTC when it carries no timezone designator.
+ * Backend UTC jobs sometimes emit naive ISO strings without a trailing 'Z'.
+ */
+export function parseUtcTimestampMs(ts) {
+  if (!ts) return NaN
+  const raw = String(ts).trim()
+  if (!raw) return NaN
+  const hasTz = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw)
+  return Date.parse(hasTz ? raw : `${raw}Z`)
+}
+
+export function formatLiveUpdatedTime(ts) {
+  const ms = parseUtcTimestampMs(ts)
+  return Number.isFinite(ms) ? new Date(ms).toLocaleTimeString() : '—'
+}
+
+export function isLiveEngineOnline(data, thresholdMs = 5 * 60 * 1000) {
+  const ms = parseUtcTimestampMs(data?.updated_at)
+  return Number.isFinite(ms) && (Date.now() - ms) < thresholdMs
+}
+
+/**
+ * Fetch a live JSON payload from GitHub Gist without burning REST API IP rate limits:
+ *   1. Direct Gist raw CDN URL (no 60 req/hr REST limit, cache-busted by ?t=...)
+ *   2. GitHub REST Gist API fallback
+ *   3. Local/static fallback URLs (ignoring HTML SPA rewrites)
+ */
+export async function fetchLiveGistFeed({ gistId, gistFilename, fallbackUrls = [] }) {
+  let data = null
+  let gistReachable = false
+
+  if (gistId && gistFilename) {
+    try {
+      const rawRes = await fetch(
+        `https://gist.githubusercontent.com/raw/${gistId}/${gistFilename}?t=${Date.now()}`,
+        { cache: 'no-store' }
+      )
+      const contentType = (rawRes.headers.get('content-type') || '').toLowerCase()
+      if (rawRes.ok && !contentType.includes('text/html')) {
+        data = await rawRes.json()
+        gistReachable = true
+      }
+    } catch (err) {
+      console.warn(`Raw Gist fetch error for ${gistFilename}:`, err)
+    }
+
+    if (!data) {
+      try {
+        const apiRes = await fetch(`https://api.github.com/gists/${gistId}`, { cache: 'no-store' })
+        if (apiRes.ok) {
+          gistReachable = true
+          const json = await apiRes.json()
+          const content = json.files?.[gistFilename]?.content
+          if (content) {
+            data = JSON.parse(content)
+          }
+        }
+      } catch (err) {
+        console.warn(`Gist API fallback error for ${gistFilename}:`, err)
+      }
+    }
+  }
+
+  if (!data) {
+    for (const url of fallbackUrls) {
+      try {
+        const sep = url.includes('?') ? '&' : '?'
+        const res = await fetch(`${url}${sep}t=${Date.now()}`, { cache: 'no-store' })
+        const contentType = (res.headers.get('content-type') || '').toLowerCase()
+        if (res.ok && !contentType.includes('text/html')) {
+          data = await res.json()
+          break
+        }
+      } catch (err) {
+        // try next fallback URL
+      }
+    }
+  }
+
+  return { data, gistReachable }
+}
