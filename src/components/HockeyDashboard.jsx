@@ -6,6 +6,7 @@ const DEFAULT_ASC_COLS = new Set(['overall_rank', 'def_reg', 'xga_rate', 'p1_ga'
 const LEAGUE_TABS = ['ALL', 'NHL', 'AHL', 'PWHL']
 const TOTAL_LINE_OPTIONS = ['4.5', '5.5', '6.0', '6.5', '7.5']
 const P1_LINE_OPTIONS = ['0.5', '1.5', '2.5']
+const TEAM_TOTAL_LINE_OPTIONS = ['1.5', '2.5', '3.5']
 
 function fmtNum(v, d = 2, suffix = '') {
   if (v == null || Number.isNaN(Number(v))) return '—'
@@ -55,7 +56,7 @@ export default function HockeyDashboard() {
 
   // Board sub-controls
   const [boardSource, setBoardSource] = useState('upcoming') // 'upcoming' | 'recent'
-  const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'strong' | 'ev' | 'ou55' | 'p1_15'
+  const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'strong' | 'ev' | 'ou55' | 'p1_15' | 'tt_o25' | 'tt_u35'
   const [dateFilter, setDateFilter] = useState('all')
 
   // Power Rankings controls
@@ -81,6 +82,13 @@ export default function HockeyDashboard() {
   const [totLine, setTotLine] = useState('5.5')
   const [oddsTotOver, setOddsTotOver] = useState('')
   const [oddsTotUnder, setOddsTotUnder] = useState('')
+  const [ttSettlement, setTtSettlement] = useState('incl_ot') // 'incl_ot' | 'reg_60m'
+  const [homeTtLine, setHomeTtLine] = useState('2.5')
+  const [oddsHomeTtOver, setOddsHomeTtOver] = useState('')
+  const [oddsHomeTtUnder, setOddsHomeTtUnder] = useState('')
+  const [awayTtLine, setAwayTtLine] = useState('2.5')
+  const [oddsAwayTtOver, setOddsAwayTtOver] = useState('')
+  const [oddsAwayTtUnder, setOddsAwayTtUnder] = useState('')
   const [p1Line, setP1Line] = useState('1.5')
   const [oddsP1Over, setOddsP1Over] = useState('')
   const [oddsP1Under, setOddsP1Under] = useState('')
@@ -203,6 +211,19 @@ export default function HockeyDashboard() {
       add(`1st Period Under ${p1Line}`, ouP1.under, oddsP1Under)
     }
 
+    const ttBucket = projection.team_totals_ou?.[ttSettlement] || projection.team_totals_ou?.incl_ot
+    const ttTag = ttSettlement === 'reg_60m' ? '60m' : 'Incl. OT'
+    const ttH = ttBucket?.home?.[homeTtLine]
+    if (ttH) {
+      add(`${hNm} TT Over ${homeTtLine} (${ttTag})`, ttH.over, oddsHomeTtOver)
+      add(`${hNm} TT Under ${homeTtLine} (${ttTag})`, ttH.under, oddsHomeTtUnder)
+    }
+    const ttA = ttBucket?.away?.[awayTtLine]
+    if (ttA) {
+      add(`${aNm} TT Over ${awayTtLine} (${ttTag})`, ttA.over, oddsAwayTtOver)
+      add(`${aNm} TT Under ${awayTtLine} (${ttTag})`, ttA.under, oddsAwayTtUnder)
+    }
+
     add('BTTS 2+ Yes', projection.btts_2plus, oddsBttsYes)
     add('BTTS 2+ No', 1 - projection.btts_2plus, oddsBttsNo)
     return out.sort((a, b) => b.evPct - a.evPct)
@@ -210,6 +231,8 @@ export default function HockeyDashboard() {
     projection, homeTeamObj, awayTeamObj,
     oddsMlHome, oddsMlAway, oddsRegHome, oddsRegDraw, oddsRegAway,
     plLine, oddsPlHome, oddsPlAway, totLine, oddsTotOver, oddsTotUnder,
+    ttSettlement, homeTtLine, oddsHomeTtOver, oddsHomeTtUnder,
+    awayTtLine, oddsAwayTtOver, oddsAwayTtUnder,
     p1Line, oddsP1Over, oddsP1Under, oddsBttsYes, oddsBttsNo,
   ])
 
@@ -244,6 +267,10 @@ export default function HockeyDashboard() {
     }
     setOddsP1Over('')
     setOddsP1Under('')
+    setOddsHomeTtOver('')
+    setOddsHomeTtUnder('')
+    setOddsAwayTtOver('')
+    setOddsAwayTtUnder('')
     setOddsBttsYes('')
     setOddsBttsNo('')
     setSubTab('calculator')
@@ -328,6 +355,14 @@ export default function HockeyDashboard() {
       const p1 = m.p1_ou?.['1.5']
       return p1 && Math.max(p1.over ?? 0, p1.under ?? 0) >= 0.58
     }
+    if (boardFilter === 'tt_o25') {
+      const tt = m.team_totals_ou?.incl_ot
+      return tt && Math.max(tt.home?.['2.5']?.over ?? 0, tt.away?.['2.5']?.over ?? 0) >= 0.65
+    }
+    if (boardFilter === 'tt_u35') {
+      const tt = m.team_totals_ou?.incl_ot
+      return tt && Math.max(tt.home?.['3.5']?.under ?? 0, tt.away?.['3.5']?.under ?? 0) >= 0.70
+    }
     return true
   })
 
@@ -392,7 +427,7 @@ export default function HockeyDashboard() {
               </h2>
               {effectiveSource === 'upcoming' ? (
                 <p>
-                  Includes Reg 60m (3-Way), Incl. OT Moneyline, Puckline ±1.5, Totals O/U, 1P O/U 1.5, BTTS 2+, and OddsAPI EV edges
+                  Includes Reg 60m (3-Way), Incl. OT Moneyline, Puckline ±1.5, Totals O/U, Individual Team Totals (Incl. OT &amp; 60m), 1P O/U 1.5, BTTS 2+, and OddsAPI EV edges
                 </p>
               ) : (
                 gradeSummary.evaluated > 0 && (
@@ -400,6 +435,8 @@ export default function HockeyDashboard() {
                     Zero-Lookahead Verification ({gradeSummary.evaluated} games): ML <b>{gradeSummary.ml_accuracy_pct}%</b>
                     {gradeSummary.strong_n > 0 && ` · STRONG ${gradeSummary.strong_correct}/${gradeSummary.strong_n} (${gradeSummary.strong_accuracy_pct}%)`}
                     {gradeSummary.ou55_accuracy_pct != null && ` · O/U 5.5: ${gradeSummary.ou55_accuracy_pct}%`}
+                    {gradeSummary.tt_o25_65_accuracy_pct != null && ` · TT O2.5 ≥65%: ${gradeSummary.tt_o25_65_accuracy_pct}% (${gradeSummary.tt_o25_65_n})`}
+                    {gradeSummary.tt_u35_70_accuracy_pct != null && ` · TT U3.5 ≥70%: ${gradeSummary.tt_u35_70_accuracy_pct}% (${gradeSummary.tt_u35_70_n})`}
                     {gradeSummary.p1_15_accuracy_pct != null && ` · 1P O/U 1.5: ${gradeSummary.p1_15_accuracy_pct}%`}
                   </p>
                 )
@@ -448,6 +485,12 @@ export default function HockeyDashboard() {
               <button className={`trank-tab ${boardFilter === 'p1_15' ? 'active' : ''}`} onClick={() => setBoardFilter('p1_15')}>
                 1P 1.5 ≥58%
               </button>
+              <button className={`trank-tab ${boardFilter === 'tt_o25' ? 'active' : ''}`} onClick={() => setBoardFilter('tt_o25')}>
+                TT O2.5 ≥65%
+              </button>
+              <button className={`trank-tab ${boardFilter === 'tt_u35' ? 'active' : ''}`} onClick={() => setBoardFilter('tt_u35')}>
+                TT U3.5 ≥70%
+              </button>
             </div>
           </div>
 
@@ -461,6 +504,7 @@ export default function HockeyDashboard() {
                   <th className="trank-th" title="Regulation 60m 3-Way (Home / Draw / Away)">60m Reg (1-X-2)</th>
                   <th className="trank-th" title="Expected Final Score & Match Total Goals">Exp Goals</th>
                   <th className="trank-th" title="Totals Over/Under 5.5 & 6.5 Probabilities">Totals O/U</th>
+                  <th className="trank-th" title="Individual Team Totals (Incl. OT): Away & Home O2.5 / U3.5">Indiv. Totals</th>
                   <th className="trank-th" title="Puckline -1.5 / +1.5 Cover Probabilities">Puckline ±1.5</th>
                   <th className="trank-th" title="1st Period O/U 1.5 & Both Teams Score 2+">1P / BTTS 2+</th>
                   <th className="trank-th">Tier</th>
@@ -475,6 +519,7 @@ export default function HockeyDashboard() {
                   const reg = m.reg_60m || {}
                   const o55 = m.totals_ou?.['5.5'] || {}
                   const o65 = m.totals_ou?.['6.5'] || {}
+                  const ttOt = m.team_totals_ou?.incl_ot || {}
                   const pl = m.puckline || {}
                   const p1 = m.p1_ou?.['1.5'] || {}
                   const tp = m.top_play
@@ -523,6 +568,22 @@ export default function HockeyDashboard() {
                       <td className="trank-td trank-mono">
                         <div>5.5: O {(o55.over * 100).toFixed(0)}% / U {(o55.under * 100).toFixed(0)}%</div>
                         <div className="trank-subpct">6.5: O {(o65.over * 100).toFixed(0)}% / U {(o65.under * 100).toFixed(0)}%</div>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        {ttOt.away?.['2.5'] && ttOt.home?.['2.5'] ? (
+                          <>
+                            <div>
+                              A: <span className={ttOt.away['2.5'].over >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>O2.5 {(ttOt.away['2.5'].over * 100).toFixed(0)}%</span>
+                              {' · '}
+                              <span className={ttOt.away['3.5']?.under >= 0.70 ? 'trank-pos-hi trank-bold' : ''}>U3.5 {(ttOt.away['3.5'].under * 100).toFixed(0)}%</span>
+                            </div>
+                            <div className="trank-subpct">
+                              H: <span className={ttOt.home['2.5'].over >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>O2.5 {(ttOt.home['2.5'].over * 100).toFixed(0)}%</span>
+                              {' · '}
+                              <span className={ttOt.home['3.5']?.under >= 0.70 ? 'trank-pos-hi trank-bold' : ''}>U3.5 {(ttOt.home['3.5'].under * 100).toFixed(0)}%</span>
+                            </div>
+                          </>
+                        ) : '—'}
                       </td>
                       <td className="trank-td trank-mono">
                         <div>H-1.5: {(pl['home_-1.5'] * 100).toFixed(0)}% · A+1.5: {(pl['away_+1.5'] * 100).toFixed(0)}%</div>
@@ -705,6 +766,26 @@ export default function HockeyDashboard() {
                 <div className="darts-kpi-val">{(projection.btts_2plus * 100).toFixed(1)}%</div>
                 <div className="darts-kpi-sub">Fair {(1 / Math.max(projection.btts_2plus, 1e-4)).toFixed(2)}</div>
               </div>
+              {(() => {
+                const ttBucket = projection.team_totals_ou?.[ttSettlement] || projection.team_totals_ou?.incl_ot
+                const hTt = ttBucket?.home?.[homeTtLine]
+                const aTt = ttBucket?.away?.[awayTtLine]
+                const tag = ttSettlement === 'reg_60m' ? '60m' : 'Incl. OT'
+                return (
+                  <>
+                    <div className="darts-kpi">
+                      <div className="darts-kpi-lbl">{awayTeamObj.team} TT {awayTtLine} ({tag})</div>
+                      <div className="darts-kpi-val">{aTt ? `O ${(aTt.over * 100).toFixed(1)}%` : '—'}</div>
+                      <div className="darts-kpi-sub">{aTt ? `U ${(aTt.under * 100).toFixed(1)}% · Fair O ${(1 / Math.max(aTt.over, 1e-4)).toFixed(2)}` : '—'}</div>
+                    </div>
+                    <div className="darts-kpi">
+                      <div className="darts-kpi-lbl">{homeTeamObj.team} TT {homeTtLine} ({tag})</div>
+                      <div className="darts-kpi-val">{hTt ? `O ${(hTt.over * 100).toFixed(1)}%` : '—'}</div>
+                      <div className="darts-kpi-sub">{hTt ? `U ${(hTt.under * 100).toFixed(1)}% · Fair O ${(1 / Math.max(hTt.over, 1e-4)).toFixed(2)}` : '—'}</div>
+                    </div>
+                  </>
+                )
+              })()}
             </div>
 
             <div className="darts-scores-strip">
@@ -764,6 +845,52 @@ export default function HockeyDashboard() {
                 <div className="darts-odds-row">
                   <input className="darts-input" placeholder={`Over ${totLine}`} value={oddsTotOver} onChange={e => setOddsTotOver(e.target.value)} />
                   <input className="darts-input" placeholder={`Under ${totLine}`} value={oddsTotUnder} onChange={e => setOddsTotUnder(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr" style={{ flexWrap: 'wrap', gap: 6 }}>
+                  <span>{awayTeamObj.team} Total O/U</span>
+                  <select className="darts-mini-select" value={awayTtLine} onChange={e => setAwayTtLine(e.target.value)}>
+                    {TEAM_TOTAL_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                  <span style={{ display: 'inline-flex', gap: 4, marginLeft: 'auto' }}>
+                    <button
+                      type="button"
+                      className={`trank-tab ${ttSettlement === 'incl_ot' ? 'active' : ''}`}
+                      style={{ padding: '2px 7px', fontSize: 11 }}
+                      title="Includes OT & Shootout winning goal (DraftKings, Bet365, Pinnacle OT Team Total)"
+                      onClick={() => setTtSettlement('incl_ot')}
+                    >
+                      Incl. OT
+                    </button>
+                    <button
+                      type="button"
+                      className={`trank-tab ${ttSettlement === 'reg_60m' ? 'active' : ''}`}
+                      style={{ padding: '2px 7px', fontSize: 11 }}
+                      title="60-Minute Regulation Only (Pinnacle/Marathon/Betano Total - Team)"
+                      onClick={() => setTtSettlement('reg_60m')}
+                    >
+                      60m Reg
+                    </button>
+                  </span>
+                </div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder={`Away O ${awayTtLine}`} value={oddsAwayTtOver} onChange={e => setOddsAwayTtOver(e.target.value)} />
+                  <input className="darts-input" placeholder={`Away U ${awayTtLine}`} value={oddsAwayTtUnder} onChange={e => setOddsAwayTtUnder(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">
+                  {homeTeamObj.team} Total O/U ({ttSettlement === 'reg_60m' ? '60m Reg' : 'Incl. OT'})
+                  <select className="darts-mini-select" value={homeTtLine} onChange={e => setHomeTtLine(e.target.value)}>
+                    {TEAM_TOTAL_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder={`Home O ${homeTtLine}`} value={oddsHomeTtOver} onChange={e => setOddsHomeTtOver(e.target.value)} />
+                  <input className="darts-input" placeholder={`Home U ${homeTtLine}`} value={oddsHomeTtUnder} onChange={e => setOddsHomeTtUnder(e.target.value)} />
                 </div>
               </div>
 
@@ -829,6 +956,21 @@ export default function HockeyDashboard() {
                       </div>
                     )
                   })}
+                  {(() => {
+                    const ttBucket = projection.team_totals_ou?.[ttSettlement] || projection.team_totals_ou?.incl_ot
+                    const tag = ttSettlement === 'reg_60m' ? '60m' : 'OT'
+                    if (!ttBucket) return null
+                    return [
+                      ...TEAM_TOTAL_LINE_OPTIONS.map(l => ({ key: `a-${l}`, label: `${awayTeamObj.team} ${l} (${tag})`, v: ttBucket.away[l] })),
+                      ...TEAM_TOTAL_LINE_OPTIONS.map(l => ({ key: `h-${l}`, label: `${homeTeamObj.team} ${l} (${tag})`, v: ttBucket.home[l] })),
+                    ].map(row => (
+                      <div key={row.key} className="darts-quick-row">
+                        <span>{row.label}</span>
+                        <span>O {(row.v.over * 100).toFixed(1)}% ({(1 / Math.max(row.v.over, 1e-4)).toFixed(2)})</span>
+                        <span>U {(row.v.under * 100).toFixed(1)}% ({(1 / Math.max(row.v.under, 1e-4)).toFixed(2)})</span>
+                      </div>
+                    ))
+                  })()}
                 </div>
               </div>
             )}

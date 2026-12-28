@@ -12,6 +12,41 @@ export { parseOddsToDecimal, decimalToAmerican }
 const MAX_GOALS = 14
 const TOTAL_LINES = ['4.5', '5.5', '6.0', '6.5', '7.5']
 const P1_LINES = ['0.5', '1.5', '2.5']
+const TEAM_TOTAL_LINES = ['1.5', '2.5', '3.5']
+
+function teamTotalsFromMatrix(mat) {
+  const n = mat.length
+  const pmfH = new Float64Array(n)
+  const pmfA = new Float64Array(n)
+  let totalSum = 0
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      const p = mat[i][j]
+      pmfH[i] += p
+      pmfA[j] += p
+      totalSum += p
+    }
+  }
+  const inv = totalSum > 0 ? 1 / totalSum : 1
+  const calcSide = (pmf) => {
+    const out = {}
+    for (const ls of TEAM_TOTAL_LINES) {
+      const lv = parseFloat(ls)
+      let over = 0
+      let under = 0
+      for (let k = 0; k < n; k++) {
+        if (k > lv) over += pmf[k] * inv
+        else if (k < lv) under += pmf[k] * inv
+      }
+      out[ls] = {
+        over: Number(over.toFixed(4)),
+        under: Number(under.toFixed(4)),
+      }
+    }
+    return out
+  }
+  return { home: calcSide(pmfH), away: calcSide(pmfA) }
+}
 
 const DEFAULT_BASE = {
   reg_gf_per_game: 2.95,
@@ -311,6 +346,10 @@ export function evaluateHockeyMatchup(
       'away_-2.5': pAm25,
     },
     totals_ou: totalsOu,
+    team_totals_ou: {
+      incl_ot: teamTotalsFromMatrix(finMat),
+      reg_60m: teamTotalsFromMatrix(adjReg),
+    },
     p1_ou: p1Ou,
     btts_2plus: btts2,
   }
