@@ -55,6 +55,8 @@ const DEFAULT_BASE = {
   home_ot_win_prob: 0.525,
   pp_pct: 0.21,
   pp_opps_per_game: 2.9,
+  pre_en_damp: 0.985,
+  elo_shift_scale: 0.12,
 }
 
 function poissonPmf(lam, kMax = MAX_GOALS) {
@@ -109,7 +111,7 @@ export function evaluateHockeyMatchup(
     en1Tie = 0.12,
     en2Eng = 0.20,
     goalieWeight = 0.55,
-    eloShiftScale = 0.12,
+    eloShiftScale = null,
     stWeight = 0.40,
   } = options
 
@@ -161,8 +163,10 @@ export function evaluateHockeyMatchup(
     muA -= 0.03
   }
 
+  const effEloScale = eloShiftScale ?? base.elo_shift_scale ?? 0.12
+  const preEnDamp = base.pre_en_damp ?? 0.985
   const eloDiff = ((home?.elo ?? 1500) + 28.0) - (away?.elo ?? 1500)
-  const eloShift = Math.max(-0.25, Math.min(0.25, (eloDiff / 400.0) * eloShiftScale))
+  const eloShift = Math.max(-0.25, Math.min(0.25, (eloDiff / 400.0) * effEloScale))
   muH += eloShift
   muA -= eloShift
 
@@ -184,8 +188,8 @@ export function evaluateHockeyMatchup(
 
   const n = MAX_GOALS + 1
   const regMat = Array.from({ length: n }, () => new Float64Array(n))
-  const ph = poissonPmf(muH * 0.985)
-  const pa = poissonPmf(muA * 0.985)
+  const ph = poissonPmf(muH * preEnDamp)
+  const pa = poissonPmf(muA * preEnDamp)
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       regMat[i][j] = ph[i] * pa[j]

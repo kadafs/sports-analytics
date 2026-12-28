@@ -3,7 +3,45 @@ import { fetchHockeyRankings, fetchHockeyDaily } from '../api'
 import { evaluateHockeyMatchup, parseOddsToDecimal, decimalToAmerican, calcHockeyEv } from '../hockeyEngine'
 
 const DEFAULT_ASC_COLS = new Set(['overall_rank', 'def_reg', 'xga_rate', 'p1_ga'])
-const LEAGUE_TABS = ['ALL', 'NHL', 'AHL', 'PWHL']
+const NA_LEAGUES = new Set(['NHL', 'AHL', 'PWHL'])
+const EURO_TIER_A = new Set(['LIIGA', 'SHL', 'ALLSVENSKAN', 'MESTIS'])
+const LEAGUE_ORDER = [
+  'NHL', 'AHL', 'PWHL',
+  'LIIGA', 'SHL', 'ALLSVENSKAN', 'MESTIS',
+  'DEL', 'DEL2', 'SWISS_NL', 'CZECH_EXTRALIGA', 'ICEHL', 'KHL', 'DENMARK', 'NORWAY',
+]
+const LEAGUE_LABELS = {
+  NHL: 'NHL',
+  AHL: 'AHL',
+  PWHL: 'PWHL',
+  LIIGA: 'Finland Liiga',
+  SHL: 'Sweden SHL',
+  ALLSVENSKAN: 'HockeyAllsvenskan',
+  MESTIS: 'Finland Mestis',
+  DEL: 'Germany DEL',
+  DEL2: 'Germany DEL2',
+  SWISS_NL: 'Swiss NL',
+  CZECH_EXTRALIGA: 'Czech Extraliga',
+  ICEHL: 'Austria ICEHL',
+  KHL: 'KHL',
+  DENMARK: 'Denmark Metal',
+  NORWAY: 'Norway EHL',
+}
+const REGION_TABS = [
+  { id: 'ALL', label: 'All Regions' },
+  { id: 'NA', label: 'North America' },
+  { id: 'EURO_A', label: 'Europe Auto-EV' },
+  { id: 'EURO_B', label: 'Europe Tier B' },
+]
+
+function matchesRegion(lg, regionFilter) {
+  if (regionFilter === 'ALL') return true
+  if (regionFilter === 'NA') return NA_LEAGUES.has(lg)
+  if (regionFilter === 'EURO_A') return EURO_TIER_A.has(lg)
+  if (regionFilter === 'EURO_B') return !NA_LEAGUES.has(lg) && !EURO_TIER_A.has(lg)
+  return true
+}
+
 const TOTAL_LINE_OPTIONS = ['4.5', '5.5', '6.0', '6.5', '7.5']
 const P1_LINE_OPTIONS = ['0.5', '1.5', '2.5']
 const TEAM_TOTAL_LINE_OPTIONS = ['1.5', '2.5', '3.5']
@@ -52,6 +90,7 @@ export default function HockeyDashboard() {
   const [loading, setLoading] = useState(true)
 
   const [subTab, setSubTab] = useState('boards') // 'boards' | 'calculator' | 'power'
+  const [regionFilter, setRegionFilter] = useState('ALL') // 'ALL' | 'NA' | 'EURO_A' | 'EURO_B'
   const [leagueFilter, setLeagueFilter] = useState('ALL')
 
   // Board sub-controls
@@ -300,9 +339,23 @@ export default function HockeyDashboard() {
     [upcomingMatches]
   )
 
+  const availableLeagues = useMemo(() => {
+    const present = new Set([
+      ...teams.map(t => t.league),
+      ...upcomingMatches.map(m => m.league),
+      ...recentMatches.map(m => m.league),
+    ].filter(Boolean))
+    const ordered = LEAGUE_ORDER.filter(lg => present.has(lg))
+    for (const lg of [...present].sort()) {
+      if (!ordered.includes(lg)) ordered.push(lg)
+    }
+    return ordered
+  }, [teams, upcomingMatches, recentMatches])
+
   const filteredRankings = useMemo(() => {
     const q = search.trim().toLowerCase()
     const rows = teams.filter(t => {
+      if (!matchesRegion(t.league, regionFilter)) return false
       if (leagueFilter !== 'ALL' && t.league !== leagueFilter) return false
       if ((t.matches_played || 0) < minMatches) return false
       if (q && !(t.team_name || '').toLowerCase().includes(q) && !t.team.toLowerCase().includes(q)) return false
@@ -318,7 +371,7 @@ export default function HockeyDashboard() {
       return sortDir === 'asc' ? cmp : -cmp
     })
     return rows
-  }, [teams, leagueFilter, minMatches, search, sortCol, sortDir])
+  }, [teams, regionFilter, leagueFilter, minMatches, search, sortCol, sortDir])
 
   function colVal(row, col) {
     if (col === 'goalie_gsax') return row.default_goalie?.gsax_per_60 ?? null
@@ -327,7 +380,7 @@ export default function HockeyDashboard() {
   }
 
   if (loading) {
-    return <div className="loading">Loading North American Hockey Engine…</div>
+    return <div className="loading">Loading Global Hockey Engine…</div>
   }
 
   if (!rankingsPayload || teams.length === 0) {
@@ -340,7 +393,7 @@ export default function HockeyDashboard() {
 
   const effectiveSource = (boardSource === 'upcoming' && upcomingMatches.length > 0) ? 'upcoming' : 'recent'
   const rawBoard = (effectiveSource === 'upcoming' ? upcomingMatches : recentMatches).filter(
-    m => leagueFilter === 'ALL' || m.league === leagueFilter
+    m => matchesRegion(m.league, regionFilter) && (leagueFilter === 'ALL' || m.league === leagueFilter)
   )
 
   const boardMatchesToShow = rawBoard.filter(m => {
@@ -371,10 +424,10 @@ export default function HockeyDashboard() {
       {/* Header Card */}
       <div className="trank-header-card">
         <div className="trank-title-block">
-          <h2>Blowrout H-Index — USA &amp; Canada Ice Hockey Engine</h2>
+          <h2>Blowrout H-Index — Global Ice Hockey Engine</h2>
           <p>
-            {rankingsPayload.total_matches_indexed?.toLocaleString()} NHL / AHL / PWHL games indexed through {rankingsPayload.latest_match_date} ·{' '}
-            {teams.length} teams · Bivariate Pace Poisson + Period Monte Carlo
+            {rankingsPayload.total_matches_indexed?.toLocaleString()} NA &amp; European games indexed through {rankingsPayload.latest_match_date} ·{' '}
+            {teams.length} teams across {availableLeagues.length} leagues · Bivariate Pace Poisson + Period Monte Carlo
           </p>
         </div>
 
@@ -400,18 +453,40 @@ export default function HockeyDashboard() {
         </div>
       </div>
 
-      {/* Shared League Selector */}
+      {/* Shared Region & League Selector */}
       {subTab !== 'calculator' && (
-        <div className="trank-filters" style={{ marginBottom: 4 }}>
-          {LEAGUE_TABS.map(lg => (
+        <div className="trank-filters" style={{ marginBottom: 4, flexWrap: 'wrap', gap: 6 }}>
+          {REGION_TABS.map(rt => (
             <button
-              key={lg}
-              className={`trank-tab ${leagueFilter === lg ? 'active' : ''}`}
-              onClick={() => setLeagueFilter(lg)}
+              key={rt.id}
+              className={`trank-tab ${regionFilter === rt.id ? 'active' : ''}`}
+              onClick={() => {
+                setRegionFilter(rt.id)
+                if (leagueFilter !== 'ALL' && !matchesRegion(leagueFilter, rt.id)) {
+                  setLeagueFilter('ALL')
+                }
+              }}
             >
-              {lg === 'ALL' ? 'All Leagues' : lg}
+              {rt.label}
             </button>
           ))}
+          <select
+            className="control-select"
+            value={leagueFilter}
+            onChange={e => setLeagueFilter(e.target.value)}
+            title="Filter specific league"
+          >
+            <option value="ALL">
+              All Leagues ({availableLeagues.filter(lg => matchesRegion(lg, regionFilter)).length})
+            </option>
+            {availableLeagues
+              .filter(lg => matchesRegion(lg, regionFilter))
+              .map(lg => (
+                <option key={lg} value={lg}>
+                  {LEAGUE_LABELS[lg] || lg}
+                </option>
+              ))}
+          </select>
         </div>
       )}
 
@@ -422,7 +497,7 @@ export default function HockeyDashboard() {
             <div className="trank-title-block">
               <h2>
                 {effectiveSource === 'upcoming'
-                  ? `Upcoming North American Fixtures (${boardMatchesToShow.length})`
+                  ? `Upcoming Fixtures (${boardMatchesToShow.length})`
                   : `Latest Graded Slate (${(gradeSummary.dates || []).join(', ')})`}
               </h2>
               {effectiveSource === 'upcoming' ? (
@@ -653,8 +728,8 @@ export default function HockeyDashboard() {
                     }
                   }}
                 >
-                  {['NHL', 'AHL', 'PWHL'].filter(lg => (teamsByLeague[lg] || []).length > 0).map(lg => (
-                    <option key={lg} value={lg}>{lg}</option>
+                  {availableLeagues.filter(lg => (teamsByLeague[lg] || []).length >= 2).map(lg => (
+                    <option key={lg} value={lg}>{LEAGUE_LABELS[lg] || lg}</option>
                   ))}
                 </select>
               </div>
@@ -985,7 +1060,7 @@ export default function HockeyDashboard() {
             <input
               type="text"
               className="trank-search"
-              placeholder="Search team (e.g. Edmonton, Colorado, Hershey, Toronto)..."
+              placeholder="Search team (e.g. Edmonton, Colorado, Frolunda, Tappara, Davos)..."
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
