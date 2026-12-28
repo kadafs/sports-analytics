@@ -9,6 +9,7 @@ import LiveDashboard from './components/LiveDashboard'
 import PlayerPropsDashboard from './components/PlayerPropsDashboard'
 import FibaTrankDashboard from './components/FibaTrankDashboard'
 import DartsDashboard from './components/DartsDashboard'
+import HockeyDashboard from './components/HockeyDashboard'
 
 function isWomensLeague(league = '') {
   const l = league.toLowerCase()
@@ -1057,7 +1058,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (sport === 'darts') {
+    if (sport === 'darts' || sport === 'hockey') {
       setDates([])
       setData(null)
       setError(null)
@@ -1137,7 +1138,7 @@ export default function App() {
   }, [sport])
 
   useEffect(() => {
-    if (!selectedDate || sport === 'darts') return
+    if (!selectedDate || sport === 'darts' || sport === 'hockey') return
     let isActive = true
     setLoading(true); setError(null);
     fetchPredictions(selectedDate, sport)
@@ -1246,7 +1247,7 @@ export default function App() {
         toggleNightShift={toggleNightShift}
       />
       <div className="main-wrapper">
-        {sport === 'darts' ? (
+        {sport === 'darts' || sport === 'hockey' ? (
           <>
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
               <button
@@ -1257,7 +1258,7 @@ export default function App() {
                 {nightShift ? '🌙' : '☀️'}
               </button>
             </div>
-            <DartsDashboard />
+            {sport === 'darts' ? <DartsDashboard /> : <HockeyDashboard />}
           </>
         ) : (
         <>

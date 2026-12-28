@@ -122,6 +122,22 @@ export async function fetchDartsDaily() {
   return null
 }
 
+export async function fetchHockeyRankings() {
+  try {
+    const r = await fetch(`${DATA}/hockey/hockey_power_rankings.json?t=${Date.now()}`)
+    if (r.ok) return r.json()
+  } catch (e) {}
+  return null
+}
+
+export async function fetchHockeyDaily() {
+  try {
+    const r = await fetch(`${DATA}/hockey/hockey_daily_predictions.json?t=${Date.now()}`)
+    if (r.ok) return r.json()
+  } catch (e) {}
+  return null
+}
+
 /**
  * Parse an ISO timestamp string as UTC when it carries no timezone designator.
  * Backend UTC jobs sometimes emit naive ISO strings without a trailing 'Z'.

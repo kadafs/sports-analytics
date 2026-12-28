@@ -9,7 +9,7 @@ export default function Header({
 }) {
   const selectedIdx = dates?.findIndex(d => d.date === selected) ?? -1
   const start = Math.max(0, selectedIdx - 2)
-  const visible = sport === 'darts' ? [] : (dates?.slice(start, start + 5) || [])
+  const visible = (sport === 'darts' || sport === 'hockey') ? [] : (dates?.slice(start, start + 5) || [])
 
   const now = new Date()
   const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -63,6 +63,12 @@ export default function Header({
               onClick={() => setSport('darts')}
             >
               {'\uD83C\uDFAF'} Darts
+            </button>
+            <button
+              className={`sport-btn ${sport === 'hockey' ? 'active' : ''}`}
+              onClick={() => setSport('hockey')}
+            >
+              {'\uD83C\uDFD2'} Hockey
             </button>
           </div>
         </div>

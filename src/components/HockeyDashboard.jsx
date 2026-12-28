@@ -1,0 +1,938 @@
+import { useState, useEffect, useMemo } from 'react'
+import { fetchHockeyRankings, fetchHockeyDaily } from '../api'
+import { evaluateHockeyMatchup, parseOddsToDecimal, decimalToAmerican, calcHockeyEv } from '../hockeyEngine'
+
+const DEFAULT_ASC_COLS = new Set(['overall_rank', 'def_reg', 'xga_rate', 'p1_ga'])
+const LEAGUE_TABS = ['ALL', 'NHL', 'AHL', 'PWHL']
+const TOTAL_LINE_OPTIONS = ['4.5', '5.5', '6.0', '6.5', '7.5']
+const P1_LINE_OPTIONS = ['0.5', '1.5', '2.5']
+
+function fmtNum(v, d = 2, suffix = '') {
+  if (v == null || Number.isNaN(Number(v))) return '—'
+  return `${Number(v).toFixed(d)}${suffix}`
+}
+
+function formatUtcShort(isoStr) {
+  if (!isoStr) return ''
+  const ms = Date.parse(isoStr)
+  if (!Number.isFinite(ms)) return ''
+  return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+}
+
+function buildFallbackTeam(league, teamCode, teamName, prof) {
+  return {
+    league,
+    team: teamCode,
+    team_name: teamName || teamCode,
+    overall_rank: null,
+    league_rank: null,
+    matches_played: prof?.matches_played ?? 0,
+    h_index: 100.0,
+    elo: prof?.elo ?? 1500.0,
+    pts_pct: prof?.pts_pct ?? 50.0,
+    att_reg: prof?.att_reg ?? 2.95,
+    def_reg: prof?.def_reg ?? 2.95,
+    att_recent: prof?.att_reg ?? 2.95,
+    def_recent: prof?.def_reg ?? 2.95,
+    xgf_rate: prof?.xgf ?? 2.95,
+    xga_rate: prof?.xga ?? 2.95,
+    shot_share: prof?.shot_share ?? 50.0,
+    pp_pct: prof?.pp_pct ?? 20.0,
+    pk_pct: prof?.pk_pct ?? 80.0,
+    p1_gf: (prof?.att_reg ?? 2.95) * 0.295,
+    p1_ga: (prof?.def_reg ?? 2.95) * 0.295,
+    default_goalie: prof?.goalie || null,
+  }
+}
+
+export default function HockeyDashboard() {
+  const [rankingsPayload, setRankingsPayload] = useState(null)
+  const [dailyPayload, setDailyPayload] = useState(null)
+  const [loading, setLoading] = useState(true)
+
+  const [subTab, setSubTab] = useState('boards') // 'boards' | 'calculator' | 'power'
+  const [leagueFilter, setLeagueFilter] = useState('ALL')
+
+  // Board sub-controls
+  const [boardSource, setBoardSource] = useState('upcoming') // 'upcoming' | 'recent'
+  const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'strong' | 'ev' | 'ou55' | 'p1_15'
+  const [dateFilter, setDateFilter] = useState('all')
+
+  // Power Rankings controls
+  const [search, setSearch] = useState('')
+  const [minMatches, setMinMatches] = useState(5)
+  const [sortCol, setSortCol] = useState('h_index')
+  const [sortDir, setSortDir] = useState('desc')
+
+  // Calculator state
+  const [calcLeague, setCalcLeague] = useState('NHL')
+  const [homeKey, setHomeKey] = useState('')
+  const [awayKey, setAwayKey] = useState('')
+  const [homeB2b, setHomeB2b] = useState(false)
+  const [awayB2b, setAwayB2b] = useState(false)
+  const [oddsMlHome, setOddsMlHome] = useState('')
+  const [oddsMlAway, setOddsMlAway] = useState('')
+  const [oddsRegHome, setOddsRegHome] = useState('')
+  const [oddsRegDraw, setOddsRegDraw] = useState('')
+  const [oddsRegAway, setOddsRegAway] = useState('')
+  const [plLine, setPlLine] = useState('-1.5')
+  const [oddsPlHome, setOddsPlHome] = useState('')
+  const [oddsPlAway, setOddsPlAway] = useState('')
+  const [totLine, setTotLine] = useState('5.5')
+  const [oddsTotOver, setOddsTotOver] = useState('')
+  const [oddsTotUnder, setOddsTotUnder] = useState('')
+  const [p1Line, setP1Line] = useState('1.5')
+  const [oddsP1Over, setOddsP1Over] = useState('')
+  const [oddsP1Under, setOddsP1Under] = useState('')
+  const [oddsBttsYes, setOddsBttsYes] = useState('')
+  const [oddsBttsNo, setOddsBttsNo] = useState('')
+
+  useEffect(() => {
+    let alive = true
+    setLoading(true)
+    Promise.all([fetchHockeyRankings(), fetchHockeyDaily()])
+      .then(([rData, dData]) => {
+        if (!alive) return
+        setRankingsPayload(rData)
+        setDailyPayload(dData)
+        const up = dData?.upcoming_matches || []
+        const teams = rData?.teams || []
+        if (up.length > 0) {
+          setSubTab('boards')
+          setBoardSource('upcoming')
+          setCalcLeague(up[0].league || 'NHL')
+          setHomeKey(`${up[0].league}::${up[0].home_team}`)
+          setAwayKey(`${up[0].league}::${up[0].away_team}`)
+        } else {
+          setBoardSource('recent')
+          if (teams.length >= 2) {
+            const nhl = teams.filter(t => t.league === 'NHL')
+            const pool = nhl.length >= 2 ? nhl : teams
+            setCalcLeague(pool[0].league)
+            setHomeKey(`${pool[0].league}::${pool[0].team}`)
+            setAwayKey(`${pool[1].league}::${pool[1].team}`)
+          }
+        }
+        setLoading(false)
+      })
+      .catch(() => {
+        if (alive) setLoading(false)
+      })
+    return () => { alive = false }
+  }, [])
+
+  const teams = rankingsPayload?.teams || []
+  const baselines = rankingsPayload?.league_baselines || {}
+  const upcomingMatches = dailyPayload?.upcoming_matches || []
+  const recentMatches = dailyPayload?.recent_matches || []
+  const gradeSummary = dailyPayload?.grade_summary || {}
+
+  const { teamMap, teamsByLeague } = useMemo(() => {
+    const map = new Map()
+    const byLg = { NHL: [], AHL: [], PWHL: [] }
+    for (const t of teams) {
+      const k = `${t.league}::${t.team}`
+      map.set(k, t)
+      if (!byLg[t.league]) byLg[t.league] = []
+      byLg[t.league].push(t)
+    }
+    for (const match of [...upcomingMatches, ...recentMatches]) {
+      const hk = `${match.league}::${match.home_team}`
+      const ak = `${match.league}::${match.away_team}`
+      if (!map.has(hk)) {
+        const fb = buildFallbackTeam(match.league, match.home_team, match.home_name, match.profiles?.home)
+        map.set(hk, fb)
+        ;(byLg[match.league] ||= []).push(fb)
+      }
+      if (!map.has(ak)) {
+        const fb = buildFallbackTeam(match.league, match.away_team, match.away_name, match.profiles?.away)
+        map.set(ak, fb)
+        ;(byLg[match.league] ||= []).push(fb)
+      }
+    }
+    for (const lg of Object.keys(byLg)) {
+      byLg[lg].sort((a, b) => (a.team_name || a.team).localeCompare(b.team_name || b.team))
+    }
+    return { teamMap: map, teamsByLeague: byLg }
+  }, [teams, upcomingMatches, recentMatches])
+
+  const leaguePool = teamsByLeague[calcLeague] || teamsByLeague.NHL || teams
+  const homeTeamObj = teamMap.get(homeKey) || leaguePool[0] || null
+  const awayTeamObj = teamMap.get(awayKey) || leaguePool[1] || leaguePool[0] || null
+
+  const projection = useMemo(() => {
+    if (!homeTeamObj || !awayTeamObj) return null
+    const base = baselines[homeTeamObj.league] || baselines.NHL
+    return evaluateHockeyMatchup(homeTeamObj, awayTeamObj, base, { homeB2b, awayB2b })
+  }, [homeTeamObj, awayTeamObj, baselines, homeB2b, awayB2b])
+
+  const edges = useMemo(() => {
+    if (!projection || !homeTeamObj || !awayTeamObj) return []
+    const out = []
+    const hNm = homeTeamObj.team_name || homeTeamObj.team
+    const aNm = awayTeamObj.team_name || awayTeamObj.team
+    const add = (label, prob, raw) => {
+      const dec = parseOddsToDecimal(raw)
+      if (!dec || prob == null) return
+      const res = calcHockeyEv(prob, dec)
+      if (res) out.push({ label, ...res })
+    }
+    add(`ML ${hNm} (Incl. OT)`, projection.p_home_win, oddsMlHome)
+    add(`ML ${aNm} (Incl. OT)`, projection.p_away_win, oddsMlAway)
+    add(`60m Reg ${hNm}`, projection.reg_60m.home, oddsRegHome)
+    add('60m Reg Draw', projection.reg_60m.draw, oddsRegDraw)
+    add(`60m Reg ${aNm}`, projection.reg_60m.away, oddsRegAway)
+
+    if (plLine === '-1.5') {
+      add(`${hNm} -1.5`, projection.puckline['home_-1.5'], oddsPlHome)
+      add(`${aNm} +1.5`, projection.puckline['away_+1.5'], oddsPlAway)
+    } else {
+      add(`${hNm} +1.5`, projection.puckline['home_+1.5'], oddsPlHome)
+      add(`${aNm} -1.5`, projection.puckline['away_-1.5'], oddsPlAway)
+    }
+
+    const ouTot = projection.totals_ou?.[totLine]
+    if (ouTot) {
+      add(`Total Over ${totLine}`, ouTot.over_dnp ?? ouTot.over, oddsTotOver)
+      add(`Total Under ${totLine}`, ouTot.under_dnp ?? ouTot.under, oddsTotUnder)
+    }
+
+    const ouP1 = projection.p1_ou?.[p1Line]
+    if (ouP1) {
+      add(`1st Period Over ${p1Line}`, ouP1.over, oddsP1Over)
+      add(`1st Period Under ${p1Line}`, ouP1.under, oddsP1Under)
+    }
+
+    add('BTTS 2+ Yes', projection.btts_2plus, oddsBttsYes)
+    add('BTTS 2+ No', 1 - projection.btts_2plus, oddsBttsNo)
+    return out.sort((a, b) => b.evPct - a.evPct)
+  }, [
+    projection, homeTeamObj, awayTeamObj,
+    oddsMlHome, oddsMlAway, oddsRegHome, oddsRegDraw, oddsRegAway,
+    plLine, oddsPlHome, oddsPlAway, totLine, oddsTotOver, oddsTotUnder,
+    p1Line, oddsP1Over, oddsP1Under, oddsBttsYes, oddsBttsNo,
+  ])
+
+  const loadMatchIntoCalculator = (m) => {
+    setCalcLeague(m.league)
+    setHomeKey(`${m.league}::${m.home_team}`)
+    setAwayKey(`${m.league}::${m.away_team}`)
+    setHomeB2b(Boolean(m.profiles?.home?.is_b2b))
+    setAwayB2b(Boolean(m.profiles?.away?.is_b2b))
+
+    const o = m.market_odds
+    setOddsMlHome(o?.ml_home_odd ? String(o.ml_home_odd) : '')
+    setOddsMlAway(o?.ml_away_odd ? String(o.ml_away_odd) : '')
+    setOddsRegHome(o?.reg_home_odd ? String(o.reg_home_odd) : '')
+    setOddsRegDraw(o?.reg_draw_odd ? String(o.reg_draw_odd) : '')
+    setOddsRegAway(o?.reg_away_odd ? String(o.reg_away_odd) : '')
+    if (o?.puckline_home != null && (o.puckline_home === -1.5 || o.puckline_home === 1.5)) {
+      setPlLine(String(o.puckline_home))
+      setOddsPlHome(o.puckline_home_odd ? String(o.puckline_home_odd) : '')
+      setOddsPlAway(o.puckline_away_odd ? String(o.puckline_away_odd) : '')
+    } else {
+      setOddsPlHome('')
+      setOddsPlAway('')
+    }
+    if (o?.total_line != null && TOTAL_LINE_OPTIONS.includes(String(o.total_line))) {
+      setTotLine(String(o.total_line))
+      setOddsTotOver(o.total_over_odd ? String(o.total_over_odd) : '')
+      setOddsTotUnder(o.total_under_odd ? String(o.total_under_odd) : '')
+    } else {
+      setOddsTotOver('')
+      setOddsTotUnder('')
+    }
+    setOddsP1Over('')
+    setOddsP1Under('')
+    setOddsBttsYes('')
+    setOddsBttsNo('')
+    setSubTab('calculator')
+  }
+
+  const handleSort = (col) => {
+    if (sortCol === col) setSortDir(prev => (prev === 'desc' ? 'asc' : 'desc'))
+    else {
+      setSortCol(col)
+      setSortDir(DEFAULT_ASC_COLS.has(col) ? 'asc' : 'desc')
+    }
+  }
+
+  const Th = ({ col, label, title }) => (
+    <th
+      className={`trank-th ${sortCol === col ? 'sorted' : ''}`}
+      onClick={() => handleSort(col)}
+      title={title}
+    >
+      {label}
+      {sortCol === col && <span className="trank-arrow">{sortDir === 'desc' ? '▼' : '▲'}</span>}
+    </th>
+  )
+
+  const upcomingDates = useMemo(
+    () => [...new Set(upcomingMatches.map(m => m.match_date).filter(Boolean))],
+    [upcomingMatches]
+  )
+
+  const filteredRankings = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    const rows = teams.filter(t => {
+      if (leagueFilter !== 'ALL' && t.league !== leagueFilter) return false
+      if ((t.matches_played || 0) < minMatches) return false
+      if (q && !(t.team_name || '').toLowerCase().includes(q) && !t.team.toLowerCase().includes(q)) return false
+      return true
+    })
+    rows.sort((a, b) => {
+      const av = colVal(a, sortCol)
+      const bv = colVal(b, sortCol)
+      if (av == null && bv == null) return 0
+      if (av == null) return 1
+      if (bv == null) return -1
+      const cmp = typeof av === 'string' ? av.localeCompare(bv) : (av - bv)
+      return sortDir === 'asc' ? cmp : -cmp
+    })
+    return rows
+  }, [teams, leagueFilter, minMatches, search, sortCol, sortDir])
+
+  function colVal(row, col) {
+    if (col === 'goalie_gsax') return row.default_goalie?.gsax_per_60 ?? null
+    if (col === 'goalie_sv') return row.default_goalie?.save_pct ?? null
+    return row[col]
+  }
+
+  if (loading) {
+    return <div className="loading">Loading North American Hockey Engine…</div>
+  }
+
+  if (!rankingsPayload || teams.length === 0) {
+    return (
+      <div className="empty-state">
+        <p>Hockey H-Index data not synced yet. Run <code>python hockey/run_hockey_daily.py</code> to generate data.</p>
+      </div>
+    )
+  }
+
+  const effectiveSource = (boardSource === 'upcoming' && upcomingMatches.length > 0) ? 'upcoming' : 'recent'
+  const rawBoard = (effectiveSource === 'upcoming' ? upcomingMatches : recentMatches).filter(
+    m => leagueFilter === 'ALL' || m.league === leagueFilter
+  )
+
+  const boardMatchesToShow = rawBoard.filter(m => {
+    if (effectiveSource === 'upcoming' && dateFilter !== 'all' && m.match_date !== dateFilter) return false
+    if (boardFilter === 'strong') return m.alignment === 'STRONG'
+    if (boardFilter === 'ev') return m.top_play && m.top_play.ev_pct >= 0.5
+    if (boardFilter === 'ou55') {
+      const o = m.totals_ou?.['5.5']
+      return o && Math.max(o.over ?? 0, o.under ?? 0) >= 0.60
+    }
+    if (boardFilter === 'p1_15') {
+      const p1 = m.p1_ou?.['1.5']
+      return p1 && Math.max(p1.over ?? 0, p1.under ?? 0) >= 0.58
+    }
+    return true
+  })
+
+  return (
+    <div className="trank-wrapper">
+      {/* Header Card */}
+      <div className="trank-header-card">
+        <div className="trank-title-block">
+          <h2>Blowrout H-Index — USA &amp; Canada Ice Hockey Engine</h2>
+          <p>
+            {rankingsPayload.total_matches_indexed?.toLocaleString()} NHL / AHL / PWHL games indexed through {rankingsPayload.latest_match_date} ·{' '}
+            {teams.length} teams · Bivariate Pace Poisson + Period Monte Carlo
+          </p>
+        </div>
+
+        <div className="trank-tabs">
+          <button
+            className={`trank-tab ${subTab === 'boards' ? 'active' : ''}`}
+            onClick={() => setSubTab('boards')}
+          >
+            {upcomingMatches.length > 0 ? `Upcoming Slate (${upcomingMatches.length})` : `Latest Graded (${recentMatches.length})`}
+          </button>
+          <button
+            className={`trank-tab ${subTab === 'calculator' ? 'active' : ''}`}
+            onClick={() => setSubTab('calculator')}
+          >
+            Matchup &amp; EV Calculator
+          </button>
+          <button
+            className={`trank-tab ${subTab === 'power' ? 'active' : ''}`}
+            onClick={() => setSubTab('power')}
+          >
+            H-Index Power Rankings
+          </button>
+        </div>
+      </div>
+
+      {/* Shared League Selector */}
+      {subTab !== 'calculator' && (
+        <div className="trank-filters" style={{ marginBottom: 4 }}>
+          {LEAGUE_TABS.map(lg => (
+            <button
+              key={lg}
+              className={`trank-tab ${leagueFilter === lg ? 'active' : ''}`}
+              onClick={() => setLeagueFilter(lg)}
+            >
+              {lg === 'ALL' ? 'All Leagues' : lg}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* TAB 1: UPCOMING SLATE / LATEST GRADED */}
+      {subTab === 'boards' && (
+        <>
+          <div className="trank-header-card">
+            <div className="trank-title-block">
+              <h2>
+                {effectiveSource === 'upcoming'
+                  ? `Upcoming North American Fixtures (${boardMatchesToShow.length})`
+                  : `Latest Graded Slate (${(gradeSummary.dates || []).join(', ')})`}
+              </h2>
+              {effectiveSource === 'upcoming' ? (
+                <p>
+                  Includes Reg 60m (3-Way), Incl. OT Moneyline, Puckline ±1.5, Totals O/U, 1P O/U 1.5, BTTS 2+, and OddsAPI EV edges
+                </p>
+              ) : (
+                gradeSummary.evaluated > 0 && (
+                  <p>
+                    Zero-Lookahead Verification ({gradeSummary.evaluated} games): ML <b>{gradeSummary.ml_accuracy_pct}%</b>
+                    {gradeSummary.strong_n > 0 && ` · STRONG ${gradeSummary.strong_correct}/${gradeSummary.strong_n} (${gradeSummary.strong_accuracy_pct}%)`}
+                    {gradeSummary.ou55_accuracy_pct != null && ` · O/U 5.5: ${gradeSummary.ou55_accuracy_pct}%`}
+                    {gradeSummary.p1_15_accuracy_pct != null && ` · 1P O/U 1.5: ${gradeSummary.p1_15_accuracy_pct}%`}
+                  </p>
+                )
+              )}
+            </div>
+
+            <div className="trank-filters">
+              {upcomingMatches.length > 0 && (
+                <>
+                  <button
+                    className={`trank-tab ${effectiveSource === 'upcoming' ? 'active' : ''}`}
+                    onClick={() => setBoardSource('upcoming')}
+                  >
+                    Upcoming ({upcomingMatches.filter(m => leagueFilter === 'ALL' || m.league === leagueFilter).length})
+                  </button>
+                  <button
+                    className={`trank-tab ${effectiveSource === 'recent' ? 'active' : ''}`}
+                    onClick={() => setBoardSource('recent')}
+                  >
+                    Latest Graded ({recentMatches.filter(m => leagueFilter === 'ALL' || m.league === leagueFilter).length})
+                  </button>
+                </>
+              )}
+              {effectiveSource === 'upcoming' && upcomingDates.length > 1 && (
+                <select className="control-select" value={dateFilter} onChange={e => setDateFilter(e.target.value)}>
+                  <option value="all">All Dates ({rawBoard.length})</option>
+                  {upcomingDates.map(d => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              )}
+              <button className={`trank-tab ${boardFilter === 'all' ? 'active' : ''}`} onClick={() => setBoardFilter('all')}>
+                All ({rawBoard.length})
+              </button>
+              <button className={`trank-tab ${boardFilter === 'strong' ? 'active' : ''}`} onClick={() => setBoardFilter('strong')}>
+                STRONG Alignment
+              </button>
+              {effectiveSource === 'upcoming' && (
+                <button className={`trank-tab ${boardFilter === 'ev' ? 'active' : ''}`} onClick={() => setBoardFilter('ev')}>
+                  +EV Plays
+                </button>
+              )}
+              <button className={`trank-tab ${boardFilter === 'ou55' ? 'active' : ''}`} onClick={() => setBoardFilter('ou55')}>
+                O/U 5.5 ≥60%
+              </button>
+              <button className={`trank-tab ${boardFilter === 'p1_15' ? 'active' : ''}`} onClick={() => setBoardFilter('p1_15')}>
+                1P 1.5 ≥58%
+              </button>
+            </div>
+          </div>
+
+          <div className="trank-table-scroll">
+            <table className="trank-table">
+              <thead>
+                <tr>
+                  <th className="trank-th">League / Time</th>
+                  <th className="trank-th">Matchup (Away @ Home)</th>
+                  <th className="trank-th" title="Incl. OT/SO Consensus Moneyline Probability & Fair Odds">ML Fair</th>
+                  <th className="trank-th" title="Regulation 60m 3-Way (Home / Draw / Away)">60m Reg (1-X-2)</th>
+                  <th className="trank-th" title="Expected Final Score & Match Total Goals">Exp Goals</th>
+                  <th className="trank-th" title="Totals Over/Under 5.5 & 6.5 Probabilities">Totals O/U</th>
+                  <th className="trank-th" title="Puckline -1.5 / +1.5 Cover Probabilities">Puckline ±1.5</th>
+                  <th className="trank-th" title="1st Period O/U 1.5 & Both Teams Score 2+">1P / BTTS 2+</th>
+                  <th className="trank-th">Tier</th>
+                  <th className="trank-th">Book EV / Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {boardMatchesToShow.map((m) => {
+                  const act = m.actual
+                  const hp = m.profiles?.home
+                  const ap = m.profiles?.away
+                  const reg = m.reg_60m || {}
+                  const o55 = m.totals_ou?.['5.5'] || {}
+                  const o65 = m.totals_ou?.['6.5'] || {}
+                  const pl = m.puckline || {}
+                  const p1 = m.p1_ou?.['1.5'] || {}
+                  const tp = m.top_play
+                  const mkt = m.market_odds
+
+                  return (
+                    <tr key={m.match_id} className="trank-row">
+                      <td className="trank-td trank-mono" style={{ textAlign: 'left' }}>
+                        <div className="trank-bold" style={{ color: 'var(--text-header)' }}>
+                          <span className="trank-tier-pill trank-tier-b" style={{ marginRight: 5 }}>{m.league}</span>
+                          {m.match_date}
+                        </div>
+                        <div className="trank-league-sub">
+                          {formatUtcShort(m.start_time_utc) || m.status}
+                        </div>
+                      </td>
+                      <td className="trank-td trank-team-cell">
+                        <div className="trank-team-name">
+                          <span style={m.pick_side === 'away' ? { color: '#38bdf8' } : {}}>{m.away_name}</span>
+                          {ap?.is_b2b && <span className="trank-tier-pill" style={{ marginLeft: 4, background: 'rgba(234,179,8,0.16)', color: '#eab308' }}>B2B</span>}
+                          {' @ '}
+                          <span style={m.pick_side === 'home' ? { color: '#38bdf8' } : {}}>{m.home_name}</span>
+                          {hp?.is_b2b && <span className="trank-tier-pill" style={{ marginLeft: 4, background: 'rgba(234,179,8,0.16)', color: '#eab308' }}>B2B</span>}
+                        </div>
+                        <div className="trank-league-sub">
+                          Elo: {ap?.elo?.toFixed(0)} vs {hp?.elo?.toFixed(0)} ·
+                          G: {ap?.goalie ? `${ap.goalie.name} (${ap.goalie.save_pct}%)` : '—'} / {hp?.goalie ? `${hp.goalie.name} (${hp.goalie.save_pct}%)` : '—'}
+                        </div>
+                      </td>
+                      <td className="trank-td trank-mono trank-bold">
+                        <div>
+                          <span style={m.pick_side === 'away' ? { color: '#38bdf8' } : {}}>{(m.p_away_win * 100).toFixed(1)}%</span>
+                          {' / '}
+                          <span style={m.pick_side === 'home' ? { color: '#38bdf8' } : {}}>{(m.p_home_win * 100).toFixed(1)}%</span>
+                        </div>
+                        <div className="trank-subpct">{m.fair_odds_away.toFixed(2)} / {m.fair_odds_home.toFixed(2)}</div>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        <div>{(reg.away * 100).toFixed(0)}% / {(reg.draw * 100).toFixed(0)}% / {(reg.home * 100).toFixed(0)}%</div>
+                        <div className="trank-subpct">Draw {reg.fair_odds_draw?.toFixed(2)}</div>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        <div className="trank-bold">{m.expected_total_goals.toFixed(2)}</div>
+                        <div className="trank-subpct">{m.expected_away_goals.toFixed(2)} - {m.expected_home_goals.toFixed(2)}</div>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        <div>5.5: O {(o55.over * 100).toFixed(0)}% / U {(o55.under * 100).toFixed(0)}%</div>
+                        <div className="trank-subpct">6.5: O {(o65.over * 100).toFixed(0)}% / U {(o65.under * 100).toFixed(0)}%</div>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        <div>H-1.5: {(pl['home_-1.5'] * 100).toFixed(0)}% · A+1.5: {(pl['away_+1.5'] * 100).toFixed(0)}%</div>
+                        <div className="trank-subpct">A-1.5: {(pl['away_-1.5'] * 100).toFixed(0)}% · H+1.5: {(pl['home_+1.5'] * 100).toFixed(0)}%</div>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        <div>1P O1.5: {(p1.over * 100).toFixed(0)}%</div>
+                        <div className="trank-subpct">BTTS 2+: {(m.btts_2plus * 100).toFixed(0)}%</div>
+                      </td>
+                      <td className="trank-td">
+                        <span className={`trank-tier-pill ${m.alignment === 'STRONG' ? 'trank-tier-s' : (m.alignment === 'LEAN' ? 'trank-tier-b' : '')}`}>
+                          {m.alignment}
+                        </span>
+                      </td>
+                      <td className="trank-td trank-mono">
+                        {act ? (
+                          <div>
+                            <div className={act.ml_correct ? 'trank-pos-hi trank-bold' : 'trank-neg'}>
+                              {act.away_goals}-{act.home_goals} {act.outcome_type !== 'REG' ? act.outcome_type : ''} {act.ml_correct ? '✓' : '✗'}
+                            </div>
+                            <div className="trank-subpct">1P: {act.p1_total} · Tot: {act.total_goals}</div>
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
+                            {tp ? (
+                              <span className={`trank-tier-pill ${tp.tier === 'BET' ? 'trank-tier-a' : 'trank-tier-b'}`}>
+                                {tp.tier} {tp.market} +{tp.ev_pct.toFixed(1)}%
+                              </span>
+                            ) : mkt?.total_line ? (
+                              <span className="trank-subpct">
+                                Mkt {mkt.total_line}{mkt.ml_away_odd && mkt.ml_home_odd ? ` · ML ${mkt.ml_away_odd}/${mkt.ml_home_odd}` : (mkt.reg_away_odd && mkt.reg_home_odd ? ` · Reg ${mkt.reg_away_odd}/${mkt.reg_home_odd}` : '')}
+                              </span>
+                            ) : null}
+                            <button className="control-btn" onClick={() => loadMatchIntoCalculator(m)}>
+                              Scan EV
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+
+      {/* TAB 2: INTERACTIVE MATCHUP & EV CALCULATOR */}
+      {subTab === 'calculator' && projection && homeTeamObj && awayTeamObj && (
+        <div className="darts-calc-grid">
+          <div className="darts-card">
+            <div className="darts-card-title">Matchup Setup &amp; Pre-Game Profile</div>
+            <div className="darts-selectors" style={{ gridTemplateColumns: '0.8fr 1.2fr auto 1.2fr' }}>
+              <div className="darts-field">
+                <label>League</label>
+                <select
+                  className="control-select"
+                  value={calcLeague}
+                  onChange={e => {
+                    const lg = e.target.value
+                    setCalcLeague(lg)
+                    const p = teamsByLeague[lg] || []
+                    if (p.length >= 2) {
+                      setHomeKey(`${lg}::${p[0].team}`)
+                      setAwayKey(`${lg}::${p[1].team}`)
+                    }
+                  }}
+                >
+                  {['NHL', 'AHL', 'PWHL'].filter(lg => (teamsByLeague[lg] || []).length > 0).map(lg => (
+                    <option key={lg} value={lg}>{lg}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="darts-field">
+                <label>Home Team</label>
+                <select className="control-select" value={`${homeTeamObj.league}::${homeTeamObj.team}`} onChange={e => setHomeKey(e.target.value)}>
+                  {leaguePool.map(t => (
+                    <option key={`${t.league}::${t.team}`} value={`${t.league}::${t.team}`}>
+                      {t.league_rank ? `#${t.league_rank}` : ''} {t.team_name || t.team} ({t.h_index.toFixed(1)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                className="control-btn"
+                title="Swap Teams"
+                style={{ alignSelf: 'flex-end', height: 34 }}
+                onClick={() => {
+                  const hk = `${homeTeamObj.league}::${homeTeamObj.team}`
+                  const ak = `${awayTeamObj.league}::${awayTeamObj.team}`
+                  setHomeKey(ak)
+                  setAwayKey(hk)
+                  setHomeB2b(awayB2b)
+                  setAwayB2b(homeB2b)
+                }}
+              >
+                ⇄
+              </button>
+              <div className="darts-field">
+                <label>Away Team</label>
+                <select className="control-select" value={`${awayTeamObj.league}::${awayTeamObj.team}`} onChange={e => setAwayKey(e.target.value)}>
+                  {leaguePool.map(t => (
+                    <option key={`${t.league}::${t.team}`} value={`${t.league}::${t.team}`}>
+                      {t.league_rank ? `#${t.league_rank}` : ''} {t.team_name || t.team} ({t.h_index.toFixed(1)})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="trank-filters" style={{ marginTop: 2 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer' }}>
+                <input type="checkbox" checked={homeB2b} onChange={e => setHomeB2b(e.target.checked)} />
+                Home Back-to-Back (0d rest)
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, cursor: 'pointer' }}>
+                <input type="checkbox" checked={awayB2b} onChange={e => setAwayB2b(e.target.checked)} />
+                Away Back-to-Back (0d rest)
+              </label>
+            </div>
+
+            <table className="trank-table" style={{ marginTop: 6 }}>
+              <thead>
+                <tr>
+                  <th className="trank-th">Metric</th>
+                  <th className="trank-th">{homeTeamObj.team_name || homeTeamObj.team}</th>
+                  <th className="trank-th">{awayTeamObj.team_name || awayTeamObj.team}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[
+                  ['H-Index / League Rank', `${homeTeamObj.h_index.toFixed(1)} (${homeTeamObj.league_rank ? `#${homeTeamObj.league_rank}` : '—'})`, `${awayTeamObj.h_index.toFixed(1)} (${awayTeamObj.league_rank ? `#${awayTeamObj.league_rank}` : '—'})`],
+                  ['Elo / Points%', `${homeTeamObj.elo.toFixed(0)} / ${homeTeamObj.pts_pct.toFixed(1)}%`, `${awayTeamObj.elo.toFixed(0)} / ${awayTeamObj.pts_pct.toFixed(1)}%`],
+                  ['Reg Offense / Defense (60m)', `${homeTeamObj.att_reg.toFixed(2)} / ${homeTeamObj.def_reg.toFixed(2)}`, `${awayTeamObj.att_reg.toFixed(2)} / ${awayTeamObj.def_reg.toFixed(2)}`],
+                  ['xGF / xGA (Shot-Adj)', `${homeTeamObj.xgf_rate.toFixed(2)} / ${homeTeamObj.xga_rate.toFixed(2)}`, `${awayTeamObj.xgf_rate.toFixed(2)} / ${awayTeamObj.xga_rate.toFixed(2)}`],
+                  ['Shots Share / SOG For', `${homeTeamObj.shot_share.toFixed(1)}% (${homeTeamObj.sog_for.toFixed(1)})`, `${awayTeamObj.shot_share.toFixed(1)}% (${awayTeamObj.sog_for.toFixed(1)})`],
+                  ['Special Teams (PP% / PK%)', `${homeTeamObj.pp_pct.toFixed(1)}% / ${homeTeamObj.pk_pct.toFixed(1)}%`, `${awayTeamObj.pp_pct.toFixed(1)}% / ${awayTeamObj.pk_pct.toFixed(1)}%`],
+                  ['Probable Starter (SV% · GSAx)', homeTeamObj.default_goalie ? `${homeTeamObj.default_goalie.name} (${homeTeamObj.default_goalie.save_pct}% · ${homeTeamObj.default_goalie.gsax_per_60 >= 0 ? '+' : ''}${homeTeamObj.default_goalie.gsax_per_60.toFixed(2)})` : '—', awayTeamObj.default_goalie ? `${awayTeamObj.default_goalie.name} (${awayTeamObj.default_goalie.save_pct}% · ${awayTeamObj.default_goalie.gsax_per_60 >= 0 ? '+' : ''}${awayTeamObj.default_goalie.gsax_per_60.toFixed(2)})` : '—'],
+                ].map(([lbl, v1, v2]) => (
+                  <tr key={lbl} className="trank-row">
+                    <td className="trank-td" style={{ textAlign: 'left', fontWeight: 600 }}>{lbl}</td>
+                    <td className="trank-td trank-mono trank-bold">{v1}</td>
+                    <td className="trank-td trank-mono trank-bold">{v2}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="darts-proj-row">
+              <div className="darts-kpi">
+                <div className="darts-kpi-lbl">{homeTeamObj.team} Fair ML</div>
+                <div className="darts-kpi-val">{(projection.p_home_win * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-sub">{projection.fair_odds_home.toFixed(2)} ({decimalToAmerican(projection.fair_odds_home)})</div>
+              </div>
+              <div className="darts-kpi">
+                <div className="darts-kpi-lbl">{awayTeamObj.team} Fair ML</div>
+                <div className="darts-kpi-val">{(projection.p_away_win * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-sub">{projection.fair_odds_away.toFixed(2)} ({decimalToAmerican(projection.fair_odds_away)})</div>
+              </div>
+              <div className="darts-kpi">
+                <div className="darts-kpi-lbl">60m Reg Draw</div>
+                <div className="darts-kpi-val">{(projection.reg_60m.draw * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-sub">H {(projection.reg_60m.home * 100).toFixed(0)}% / A {(projection.reg_60m.away * 100).toFixed(0)}%</div>
+              </div>
+              <div className="darts-kpi">
+                <div className="darts-kpi-lbl">Expected Total</div>
+                <div className="darts-kpi-val">{projection.expected_total_goals.toFixed(2)}</div>
+                <div className="darts-kpi-sub">
+                  {projection.expected_home_goals.toFixed(2)} - {projection.expected_away_goals.toFixed(2)} · O {totLine}: {(projection.totals_ou[totLine]?.over_dnp * 100).toFixed(1)}%
+                </div>
+              </div>
+              <div className="darts-kpi">
+                <div className="darts-kpi-lbl">1st Period Exp</div>
+                <div className="darts-kpi-val">{projection.expected_p1_total.toFixed(2)}</div>
+                <div className="darts-kpi-sub">O {p1Line}: {(projection.p1_ou[p1Line]?.over * 100).toFixed(1)}%</div>
+              </div>
+              <div className="darts-kpi">
+                <div className="darts-kpi-lbl">BTTS 2+ Goals</div>
+                <div className="darts-kpi-val">{(projection.btts_2plus * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-sub">Fair {(1 / Math.max(projection.btts_2plus, 1e-4)).toFixed(2)}</div>
+              </div>
+            </div>
+
+            <div className="darts-scores-strip">
+              <span className="darts-scores-lbl">Pucklines:</span>
+              <span className="darts-score-pill">Home -1.5: <b>{(projection.puckline['home_-1.5'] * 100).toFixed(1)}%</b></span>
+              <span className="darts-score-pill">Away +1.5: <b>{(projection.puckline['away_+1.5'] * 100).toFixed(1)}%</b></span>
+              <span className="darts-score-pill">Away -1.5: <b>{(projection.puckline['away_-1.5'] * 100).toFixed(1)}%</b></span>
+              <span className="darts-score-pill">Home +1.5: <b>{(projection.puckline['home_+1.5'] * 100).toFixed(1)}%</b></span>
+            </div>
+          </div>
+
+          <div className="darts-card">
+            <div className="darts-card-title">Sportsbook Fair-Odds &amp; EV Edge Scanner</div>
+            <p className="darts-help">
+              Enter decimal (e.g. <code>1.90</code>) or American (e.g. <code>-115</code>, <code>+145</code>) odds to compute EV% and Quarter-Kelly stake.
+            </p>
+
+            <div className="darts-odds-grid">
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">Moneyline (Incl. OT/SO)</div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder={`${homeTeamObj.team} ML Odds`} value={oddsMlHome} onChange={e => setOddsMlHome(e.target.value)} />
+                  <input className="darts-input" placeholder={`${awayTeamObj.team} ML Odds`} value={oddsMlAway} onChange={e => setOddsMlAway(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">60m Regulation (3-Way 1-X-2)</div>
+                <div className="darts-odds-row" style={{ gridTemplateColumns: '1fr 0.8fr 1fr' }}>
+                  <input className="darts-input" placeholder={`${homeTeamObj.team} Reg`} value={oddsRegHome} onChange={e => setOddsRegHome(e.target.value)} />
+                  <input className="darts-input" placeholder="Draw" value={oddsRegDraw} onChange={e => setOddsRegDraw(e.target.value)} />
+                  <input className="darts-input" placeholder={`${awayTeamObj.team} Reg`} value={oddsRegAway} onChange={e => setOddsRegAway(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">
+                  Puckline (Home)
+                  <select className="darts-mini-select" value={plLine} onChange={e => setPlLine(e.target.value)}>
+                    <option value="-1.5">-1.5</option>
+                    <option value="+1.5">+1.5</option>
+                  </select>
+                </div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder={`Home ${plLine}`} value={oddsPlHome} onChange={e => setOddsPlHome(e.target.value)} />
+                  <input className="darts-input" placeholder={`Away ${plLine === '-1.5' ? '+1.5' : '-1.5'}`} value={oddsPlAway} onChange={e => setOddsPlAway(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">
+                  Total Goals O/U
+                  <select className="darts-mini-select" value={totLine} onChange={e => setTotLine(e.target.value)}>
+                    {TOTAL_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder={`Over ${totLine}`} value={oddsTotOver} onChange={e => setOddsTotOver(e.target.value)} />
+                  <input className="darts-input" placeholder={`Under ${totLine}`} value={oddsTotUnder} onChange={e => setOddsTotUnder(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">
+                  1st Period Goals O/U
+                  <select className="darts-mini-select" value={p1Line} onChange={e => setP1Line(e.target.value)}>
+                    {P1_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                  </select>
+                </div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder={`1P Over ${p1Line}`} value={oddsP1Over} onChange={e => setOddsP1Over(e.target.value)} />
+                  <input className="darts-input" placeholder={`1P Under ${p1Line}`} value={oddsP1Under} onChange={e => setOddsP1Under(e.target.value)} />
+                </div>
+              </div>
+
+              <div className="darts-odds-group">
+                <div className="darts-odds-hdr">Both Teams Score 2+</div>
+                <div className="darts-odds-row">
+                  <input className="darts-input" placeholder="BTTS 2+ Yes" value={oddsBttsYes} onChange={e => setOddsBttsYes(e.target.value)} />
+                  <input className="darts-input" placeholder="BTTS 2+ No" value={oddsBttsNo} onChange={e => setOddsBttsNo(e.target.value)} />
+                </div>
+              </div>
+            </div>
+
+            {edges.length > 0 ? (
+              <div className="darts-edges-list">
+                {edges.map(e => {
+                  const badgeCls = e.tier === 'BET' ? 'darts-tier-bet' : (e.tier === 'LEAN' ? 'darts-tier-lean' : 'darts-tier-pass')
+                  return (
+                    <div key={e.label} className="darts-edge-item">
+                      <span className={`darts-tier-pill ${badgeCls}`}>{e.tier}</span>
+                      <span className="darts-edge-mkt">{e.label}</span>
+                      <span className="trank-mono">Book {e.bookDecimal.toFixed(2)} ({(e.impliedProb * 100).toFixed(1)}%) vs {(e.modelProb * 100).toFixed(1)}%</span>
+                      <span className={`trank-mono trank-bold ${e.evPct >= 2.5 ? 'trank-pos-hi' : (e.evPct < 0 ? 'trank-neg' : '')}`}>
+                        EV {e.evPct >= 0 ? '+' : ''}{e.evPct.toFixed(2)}% {e.qKellyPct > 0 ? `· ${e.qKellyPct.toFixed(1)}% K` : ''}
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <div className="darts-edges-empty">
+                Quick Fair Odds Reference:
+                <div className="darts-quick-grid">
+                  {TOTAL_LINE_OPTIONS.map(l => {
+                    const v = projection.totals_ou[l]
+                    return (
+                      <div key={`tot-${l}`} className="darts-quick-row">
+                        <span>Total {l}</span>
+                        <span>O {(v.over_dnp * 100).toFixed(1)}% ({(1 / Math.max(v.over_dnp, 1e-4)).toFixed(2)})</span>
+                        <span>U {(v.under_dnp * 100).toFixed(1)}% ({(1 / Math.max(v.under_dnp, 1e-4)).toFixed(2)})</span>
+                      </div>
+                    )
+                  })}
+                  {P1_LINE_OPTIONS.map(l => {
+                    const v = projection.p1_ou[l]
+                    return (
+                      <div key={`p1-${l}`} className="darts-quick-row">
+                        <span>1P {l}</span>
+                        <span>O {(v.over * 100).toFixed(1)}% ({(1 / Math.max(v.over, 1e-4)).toFixed(2)})</span>
+                        <span>U {(v.under * 100).toFixed(1)}% ({(1 / Math.max(v.under, 1e-4)).toFixed(2)})</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: H-INDEX POWER RANKINGS */}
+      {subTab === 'power' && (
+        <>
+          <div className="trank-filters">
+            <input
+              type="text"
+              className="trank-search"
+              placeholder="Search team (e.g. Edmonton, Colorado, Hershey, Toronto)..."
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+            />
+            <select className="control-select" value={minMatches} onChange={e => setMinMatches(Number(e.target.value))}>
+              <option value={5}>Min 5 Games</option>
+              <option value={15}>Min 15 Games</option>
+              <option value={30}>Min 30 Games</option>
+              <option value={60}>Min 60 Games</option>
+            </select>
+            <div className="trank-subpct" style={{ marginLeft: 'auto' }}>
+              Click Set Home / Set Away to analyze any matchup
+            </div>
+          </div>
+
+          <div className="trank-table-scroll">
+            <table className="trank-table">
+              <thead>
+                <tr>
+                  <Th col="overall_rank" label="#" title="Overall H-Index Rank" />
+                  <Th col="team_name" label="TEAM" title="Team Name & League" />
+                  <Th col="matches_played" label="GP" title="Indexed Games Played" />
+                  <Th col="h_index" label="H-INDEX" title="Composite Offense - Defense + Elo Strength" />
+                  <Th col="elo" label="ELO" title="Zero-Lookahead Elo Rating" />
+                  <Th col="pts_pct" label="PTS%" title="Season Points Percentage" />
+                  <Th col="att_reg" label="ATT 60m" title="Venue-Neutral Regulation Scoring Rate" />
+                  <Th col="def_reg" label="DEF 60m" title="Venue-Neutral Regulation Goals Allowed Rate" />
+                  <Th col="xg_diff" label="xG DIFF" title="Expected Goals For minus Expected Goals Against / Game" />
+                  <Th col="shot_share" label="SF%" title="Shots on Goal Share %" />
+                  <Th col="pp_pct" label="PP%" title="Power Play Conversion %" />
+                  <Th col="pk_pct" label="PK%" title="Penalty Kill %" />
+                  <Th col="goalie_gsax" label="GSAx/60" title="Lead Goalie Zero-Lookahead Goals Saved Above Expected per 60m" />
+                </tr>
+              </thead>
+              <tbody>
+                {filteredRankings.map(t => (
+                  <tr key={`${t.league}::${t.team}`} className="trank-row">
+                    <td className="trank-td trank-rk">{t.overall_rank}</td>
+                    <td className="trank-td trank-team-cell">
+                      <div className="trank-team-name">
+                        <span className="trank-tier-pill trank-tier-b" style={{ marginRight: 6 }}>{t.league}</span>
+                        {t.team_name}
+                      </div>
+                      <div className="trank-league-sub">
+                        <button
+                          className="trank-tier-pill trank-tier-b"
+                          style={{ border: 'none', cursor: 'pointer' }}
+                          onClick={() => {
+                            setCalcLeague(t.league)
+                            setHomeKey(`${t.league}::${t.team}`)
+                            setSubTab('calculator')
+                          }}
+                        >
+                          Set Home
+                        </button>
+                        <button
+                          className="trank-tier-pill trank-tier-a"
+                          style={{ border: 'none', cursor: 'pointer' }}
+                          onClick={() => {
+                            setCalcLeague(t.league)
+                            setAwayKey(`${t.league}::${t.team}`)
+                            setSubTab('calculator')
+                          }}
+                        >
+                          Set Away
+                        </button>
+                      </div>
+                    </td>
+                    <td className="trank-td trank-mono">{t.matches_played}</td>
+                    <td className="trank-td trank-mono trank-bold" style={{ color: '#38bdf8' }}>{fmtNum(t.h_index, 1)}</td>
+                    <td className="trank-td trank-mono trank-bold">{fmtNum(t.elo, 0)}</td>
+                    <td className="trank-td trank-mono">{fmtNum(t.pts_pct, 1, '%')}</td>
+                    <td className="trank-td trank-mono">{fmtNum(t.att_reg, 2)}</td>
+                    <td className="trank-td trank-mono">{fmtNum(t.def_reg, 2)}</td>
+                    <td className={`trank-td trank-mono ${t.xg_diff >= 0.25 ? 'trank-pos-hi' : (t.xg_diff <= -0.25 ? 'trank-neg' : '')}`}>
+                      {t.xg_diff >= 0 ? '+' : ''}{fmtNum(t.xg_diff, 2)}
+                    </td>
+                    <td className="trank-td trank-mono">{fmtNum(t.shot_share, 1, '%')}</td>
+                    <td className="trank-td trank-mono">{fmtNum(t.pp_pct, 1, '%')}</td>
+                    <td className="trank-td trank-mono">{fmtNum(t.pk_pct, 1, '%')}</td>
+                    <td className="trank-td trank-mono">
+                      {t.default_goalie ? `${t.default_goalie.gsax_per_60 >= 0 ? '+' : ''}${t.default_goalie.gsax_per_60.toFixed(2)} (${t.default_goalie.name})` : '—'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
