@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { computeBufferHitRateRating, getSmartEdgeInfo } from '../App'
 import { fetchBasketballSignalStats } from '../api'
-import { evalMcBand, evalQuarterMcBand, evalHandicapEv } from '../utils'
+import { evalMcBand, evalHandicapEv } from '../utils'
 
 // Module-level shared cache so only one network call happens across all rendered rows
 let _cachedSignalStats = null
@@ -127,7 +127,7 @@ function formatStatus(s) {
   return s.trim().substring(0, 2).toUpperCase()
 }
 
-export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false, filterMcQtr = 'all' }) {
+export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false }) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('stats')
 
@@ -716,30 +716,6 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                   title={`Active MC Band (${mc_sim.n_sims?.toLocaleString() || '4,000'} Student-t sims): ${mcRes.hits.map(h => h.text).join(' | ')}`}
                 >
                   {mcRes.hits.map(h => h.text).join(' · ')}
-                </span>
-              )
-            })()}
-            {filterMcQtr !== 'all' && mc_sim && (() => {
-              const qRes = evalQuarterMcBand(mc_sim, filterMcQtr)
-              if (!qRes.match) return null
-              const cfg = qRes.cfg
-              const qs = mc_sim.quarters
-              return (
-                <span
-                  style={{
-                    fontSize: '9.5px',
-                    lineHeight: 1,
-                    fontWeight: 800,
-                    background: `${cfg.border}22`,
-                    color: cfg.border,
-                    border: `1px solid ${cfg.border}59`,
-                    borderRadius: '3px',
-                    padding: '1px 5px',
-                    cursor: 'help',
-                  }}
-                  title={`Highest-Q Exp ${qs.max_q_exp} (P10–P90: ${qs.max_q_p10_p90?.join('–')}) | Lowest-Q Exp ${qs.min_q_exp} (P10–P90: ${qs.min_q_p10_p90?.join('–')})`}
-                >
-                  {qRes.hits.map(h => h.text).join(' · ')}
                 </span>
               )
             })()}
@@ -1715,8 +1691,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                           : mcSpr >= 0
                             ? `${home_team} -${Math.abs(mcSpr).toFixed(1)}`
                             : `${away_team} -${Math.abs(mcSpr).toFixed(1)}`
-                        const hasPlay = bp && bp.tag && bp.tag !== 'PASS'
-                        const tagColor = !hasPlay ? '#94a3b8' : bp.tag === 'CONVERGENT' ? '#10b981' : bp.tag === 'ALT_TAIL' ? '#38bdf8' : '#f59e0b'
+                        const hasPlay = bp && (bp.tag === 'CONVERGENT' || bp.tag === 'ALT_TAIL')
+                        const tagColor = !hasPlay ? '#94a3b8' : bp.tag === 'CONVERGENT' ? '#10b981' : '#38bdf8'
                         const offers = hev.offers || []
                         const mainIdx = offers.reduce((bi, o, idx) => (Math.abs(o.line - mainLn) < Math.abs((offers[bi]?.line ?? 999) - mainLn) ? idx : bi), 0)
                         const lo = Math.max(0, Math.min(mainIdx - 2, offers.length - 5))
