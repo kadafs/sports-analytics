@@ -184,6 +184,50 @@ export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'a
   return { match: hits.length > 0, hits, cfg }
 }
 
+export const MC_QTR_OPTIONS = {
+  max_74: { mode: 'max', minPct: 74, label: 'Hi-Q >= 74%: ON', color: '#92400e', bg: '#fef3c7', border: '#f59e0b' },
+  min_74: { mode: 'min', minPct: 74, label: 'Lo-Q >= 74%: ON', color: '#075985', bg: '#e0f2fe', border: '#0284c7' },
+  both_74: { mode: 'both', minPct: 74, label: 'Hi/Lo-Q >= 74%: ON', color: '#5b21b6', bg: '#ede9fe', border: '#7c3aed' },
+}
+
+export function evalQuarterMcBand(mc, preset = 'all') {
+  const cfg = MC_QTR_OPTIONS[preset]
+  const qs = mc?.quarters
+  if (!cfg || !qs) return { match: false, hits: [], cfg: null }
+
+  const pickBest = (arr, key, prefix) => {
+    let best = null
+    for (const item of arr || []) {
+      const ov = Number(item.over_pct ?? 0)
+      const un = Number(item.under_pct ?? 0)
+      const prob = Math.max(ov, un)
+      if (prob >= cfg.minPct && (!best || prob > best.prob)) {
+        const dir = ov >= un ? 'O' : 'U'
+        best = {
+          key,
+          line: item.line,
+          dir,
+          prob,
+          text: `${prefix} ${dir}${item.line} (${prob}%)`,
+        }
+      }
+    }
+    return best
+  }
+
+  const hits = []
+  if (cfg.mode === 'max' || cfg.mode === 'both') {
+    const hMax = pickBest(qs.max_q_ou, 'maxq', 'Hi-Q')
+    if (hMax) hits.push(hMax)
+  }
+  if (cfg.mode === 'min' || cfg.mode === 'both') {
+    const hMin = pickBest(qs.min_q_ou, 'minq', 'Lo-Q')
+    if (hMin) hits.push(hMin)
+  }
+
+  return { match: hits.length > 0, hits, cfg }
+}
+
 export function evalHandicapEv(game, minEvPct = 4) {
   const hev = game?.handicap_ev || game?.predictions?.adv?.handicap_ev || game?.predictions?.srs?.handicap_ev
   const bp = hev?.best_play
