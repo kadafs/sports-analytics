@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings } from './api'
-import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, MC_BAND_OPTIONS, evalMcBand, evalHandicapEv } from './utils'
+import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, MC_BAND_OPTIONS, evalMcBand, evalHandicapEv, evalMcTotalEdge } from './utils'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -571,7 +571,7 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false) {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -926,6 +926,8 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
         if (absEdge < 5.0) return false
       } else if (filterNormalEdge === '10') {
         if (absEdge < 10.0) return false
+      } else if (filterNormalEdge === '12') {
+        if (absEdge <= 12.0) return false
       } else if (filterNormalEdge === '15') {
         if (absEdge < 15.0) return false
       } else if (filterNormalEdge === 'close_6') {
@@ -933,6 +935,11 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       } else if (filterNormalEdge === 'close_3') {
         if (absEdge > 3.0) return false
       }
+    }
+
+    // MC Total Edge Filter (Basketball only: |mc_total - market_total|)
+    if (sport === 'basketball' && filterMcEdge !== 'all') {
+      if (!evalMcTotalEdge(p, filterMcEdge).match) return false
     }
 
     // Team Scoring Volatility Shading Filter (Basketball only; < 14.8 Green, <= 16.6 Blue, > 16.6 Volatile)
@@ -994,7 +1001,8 @@ export default function App() {
   const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
   const [filterVolatility, setFilterVolatility] = useState('all') // 🎯 Team scoring volatility shading filter
   const [filterCreator, setFilterCreator] = useState('all') // 🎯 Creator/Playmaker Risk: all | low | low_either | moderate | high | high_both | no_data
-  const [filterNormalEdge, setFilterNormalEdge] = useState('all') // 📏 Normal Edge filter: all | 3 | 4 | 5 | 7 | 10 | 15 | over_4 | under_4
+  const [filterNormalEdge, setFilterNormalEdge] = useState('all') // 📏 Normal Edge filter: all | positive | negative | 5 | 10 | 12 | 15 | close_6 | close_3
+  const [filterMcEdge, setFilterMcEdge] = useState('all') // MC Total Edge filter: |mc_total - market_total|
   const [filterSegment, setFilterSegment] = useState('all') // 'all' | 'FIBA_CORE' | 'NBA_MEN' | 'NCAA_MEN' | 'NBA_GLEAGUE' | 'ASIA' | 'WOMEN'
 
   // High-level App View Mode 
@@ -1166,9 +1174,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1231,6 +1239,7 @@ export default function App() {
           setFilterHcpEv(false);
           setFilterDragDown(false);
           setFilterNormalEdge('all');
+          setFilterMcEdge('all');
           setFilterVolatility('all');
           setFilterSegment('all');
           setFilterCreator('all');
@@ -1469,9 +1478,30 @@ export default function App() {
                 <option value="negative">📉 All Negative (&lt; 0)</option>
                 <option value="5">🔥 Edge ≥ 5.0 pts</option>
                 <option value="10">🚀 Edge ≥ 10.0 pts</option>
+                <option value="12">Edge &gt; 12.0 pts</option>
                 <option value="15">🏆 Edge ≥ 15.0 pts</option>
                 <option value="close_6">📏 Edge ≤ 6.0 pts</option>
                 <option value="close_3">⚖️ Close to Market (≤ 3.0 pts)</option>
+              </select>
+
+              <select
+                className="filter-select"
+                style={{ width: '175px' }}
+                value={filterMcEdge}
+                onChange={e => setFilterMcEdge(e.target.value)}
+                title="MC Total Edge: |MC Total - Market Line| (combinable with Normal Edge)"
+              >
+                <option value="all">MC Edge: All</option>
+                <option value="gt_12">MC Edge &gt; 12.0 pts</option>
+                <option value="ge_5">MC Edge ≥ 5.0 pts</option>
+                <option value="gt_3">MC Edge &gt; 3.0 pts</option>
+                <option value="band_5_8">MC Band (5.0, 8.0]</option>
+                <option value="band_3_5">MC Band (3.0, 5.0]</option>
+                <option value="band_8_12">MC Band (8.0, 12.0]</option>
+                <option value="close_3">MC Close (≤ 3.0 pts)</option>
+                <option value="over">MC Over (&gt; Market)</option>
+                <option value="under">MC Under (&lt; Market)</option>
+                <option value="same_side">MC == Model Side</option>
               </select>
 
               <select
@@ -1743,7 +1773,7 @@ export default function App() {
           <div className="predictions-table">
             {groups.map(g => {
               const stats = leaderboard.find(x => (g.league_id && x.league_id === g.league_id) || x.name === `${g.country?.toUpperCase()} — ${g.league?.toUpperCase()}`)
-              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} filterMc={filterMc} filterHcpEv={filterHcpEv} />
+              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} filterMc={filterMc} filterHcpEv={filterHcpEv} filterMcEdge={filterMcEdge} />
             })}
           </div>
         )}

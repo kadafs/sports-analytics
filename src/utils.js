@@ -193,3 +193,45 @@ export function evalHandicapEv(game, minEvPct = 4) {
   const isPlayable = isUnderdog && isAllowedTag && Number(bp.ev_pct) >= minEvPct
   return { match: Boolean(isPlayable), bestPlay: isPlayable ? bp : null, hev }
 }
+
+export function evalMcTotalEdge(game, mode = 'all') {
+  const primary = game?.mc_sim ? game : (game?.predictions?.adv || game?.predictions?.srs || game)
+  const mc = primary?.mc_sim || game?.mc_sim
+  const mktRaw = primary?.market_total ?? game?.market_total
+  const mdlRaw = primary?.model_total ?? game?.model_total
+  if (!mc || mc.mc_total == null || mktRaw == null) {
+    return { match: mode === 'all', mcTot: null, mkt: null, diff: null, absDiff: null }
+  }
+  const mkt = Number(mktRaw)
+  const mcTot = Number(mc.mc_total)
+  if (!Number.isFinite(mkt) || !Number.isFinite(mcTot) || mkt <= 40) {
+    return { match: mode === 'all', mcTot: null, mkt: null, diff: null, absDiff: null }
+  }
+  const diff = Math.round((mcTot - mkt) * 10) / 10
+  const absDiff = Math.abs(diff)
+  const mdl = mdlRaw != null ? Number(mdlRaw) : null
+
+  let match = true
+  if (mode === 'gt_12') match = absDiff > 12.0
+  else if (mode === 'ge_5') match = absDiff >= 5.0
+  else if (mode === 'gt_3') match = absDiff > 3.0
+  else if (mode === 'band_5_8') match = absDiff > 5.0 && absDiff <= 8.0
+  else if (mode === 'band_3_5') match = absDiff > 3.0 && absDiff <= 5.0
+  else if (mode === 'band_8_12') match = absDiff > 8.0 && absDiff <= 12.0
+  else if (mode === 'close_3') match = absDiff <= 3.0
+  else if (mode === 'over') match = diff > 0
+  else if (mode === 'under') match = diff < 0
+  else if (mode === 'same_side') match = mdl != null && Number.isFinite(mdl) && diff !== 0 && ((mdl - mkt) * diff > 0)
+
+  return {
+    match,
+    mcTot,
+    mkt,
+    diff,
+    absDiff,
+    side: diff > 0 ? 'OVER' : (diff < 0 ? 'UNDER' : 'EVEN'),
+    ovPct: mc.market_over_pct ?? null,
+    unPct: mc.market_under_pct ?? null,
+    anchor: mc.inputs?.anchor_source ?? null,
+  }
+}

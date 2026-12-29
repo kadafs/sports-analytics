@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { computeBufferHitRateRating, getSmartEdgeInfo } from '../App'
 import { fetchBasketballSignalStats } from '../api'
-import { evalMcBand, evalHandicapEv } from '../utils'
+import { evalMcBand, evalHandicapEv, evalMcTotalEdge } from '../utils'
 
 // Module-level shared cache so only one network call happens across all rendered rows
 let _cachedSignalStats = null
@@ -127,7 +127,7 @@ function formatStatus(s) {
   return s.trim().substring(0, 2).toUpperCase()
 }
 
-export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false }) {
+export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all' }) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('stats')
 
@@ -556,7 +556,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </span>
             )}
           </div>
-          <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '5px' }}>
             {isClash && (
               <span
                 style={{ fontSize: '11px', lineHeight: 1, cursor: 'help' }}
@@ -716,6 +716,40 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                   title={`Active MC Band (${mc_sim.n_sims?.toLocaleString() || '4,000'} Student-t sims): ${mcRes.hits.map(h => h.text).join(' | ')}`}
                 >
                   {mcRes.hits.map(h => h.text).join(' · ')}
+                </span>
+              )
+            })()}
+            {mc_sim && market_total > 40 && (() => {
+              const mcEdge = evalMcTotalEdge({ mc_sim, market_total, model_total }, 'all')
+              if (mcEdge.absDiff == null) return null
+              const showBadge = filterMcEdge !== 'all' || mcEdge.absDiff > 12.0
+              if (!showBadge) return null
+              const sideShort = mcEdge.side === 'OVER' ? 'OV' : mcEdge.side === 'UNDER' ? 'UN' : 'EQ'
+              const sidePct = mcEdge.side === 'OVER' ? mcEdge.ovPct : mcEdge.side === 'UNDER' ? mcEdge.unPct : null
+              const ancShort = mcEdge.anchor === 'indep_boxscore_bindex' ? 'Boxscore+BIdx' : mcEdge.anchor === 'indep_gamelog_srs' ? 'GameLog' : 'Fallback'
+              const badgeColor = mcEdge.absDiff > 12.0
+                ? (mcEdge.side === 'OVER' ? '#10b981' : '#38bdf8')
+                : (mcEdge.absDiff > 8.0 && mcEdge.absDiff <= 12.0)
+                  ? '#f59e0b'
+                  : mcEdge.absDiff <= 3.0
+                    ? '#94a3b8'
+                    : '#38bdf8'
+              return (
+                <span
+                  style={{
+                    fontSize: '9.5px',
+                    lineHeight: 1,
+                    fontWeight: 800,
+                    background: `${badgeColor}20`,
+                    color: badgeColor,
+                    border: `1px solid ${badgeColor}55`,
+                    borderRadius: '3px',
+                    padding: '1px 5px',
+                    cursor: 'help',
+                  }}
+                  title={`MC Total ${mcEdge.mcTot.toFixed(1)} vs Market ${mcEdge.mkt.toFixed(1)} (${mcEdge.diff > 0 ? '+' : ''}${mcEdge.diff.toFixed(1)} pts) · Anchor: ${ancShort}${sidePct != null ? ` · MC ${mcEdge.side} ${sidePct}%` : ''}`}
+                >
+                  MC {mcEdge.mcTot.toFixed(1)} ({mcEdge.diff > 0 ? '+' : ''}{mcEdge.diff.toFixed(1)} · {sideShort}{sidePct != null ? ` ${sidePct}%` : ''})
                 </span>
               )
             })()}
