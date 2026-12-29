@@ -95,7 +95,8 @@ export default function HockeyDashboard() {
 
   // Board sub-controls
   const [boardSource, setBoardSource] = useState('upcoming') // 'upcoming' | 'recent'
-  const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'strong' | 'ev' | 'ou55' | 'p1_15' | 'tt_o25' | 'tt_u35'
+  const [strongOnly, setStrongOnly] = useState(false)
+  const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'tt_o25' | 'tt_u35' | 'btts2' | 'dog_p15' | 'fav_m15' | 'dc72' | 'u65' | 'ou55' | 'p1_15'
   const [dateFilter, setDateFilter] = useState('all')
 
   // Power Rankings controls
@@ -398,8 +399,7 @@ export default function HockeyDashboard() {
 
   const boardMatchesToShow = rawBoard.filter(m => {
     if (effectiveSource === 'upcoming' && dateFilter !== 'all' && m.match_date !== dateFilter) return false
-    if (boardFilter === 'strong') return m.alignment === 'STRONG'
-    if (boardFilter === 'ev') return m.top_play && m.top_play.ev_pct >= 0.5
+    if (strongOnly && m.alignment !== 'STRONG') return false
     if (boardFilter === 'ou55') {
       const o = m.totals_ou?.['5.5']
       return o && Math.max(o.over ?? 0, o.under ?? 0) >= 0.60
@@ -523,7 +523,7 @@ export default function HockeyDashboard() {
               </h2>
               {effectiveSource === 'upcoming' ? (
                 <p>
-                  Includes Reg 60m (3-Way), Incl. OT Moneyline, Puckline ±1.5, Totals O/U, Individual Team Totals (Incl. OT &amp; 60m), 1P O/U 1.5, BTTS 2+, and OddsAPI EV edges
+                  Includes Reg 60m (3-Way), Incl. OT Moneyline, Puckline ±1.5, Totals O/U, Individual Team Totals (Incl. OT &amp; 60m), 1P O/U 1.5, and BTTS 2+
                 </p>
               ) : (
                 gradeSummary.evaluated > 0 && (() => {
@@ -592,17 +592,16 @@ export default function HockeyDashboard() {
                   ))}
                 </select>
               )}
+              <button
+                className={`trank-tab ${strongOnly ? 'active' : ''}`}
+                onClick={() => setStrongOnly(prev => !prev)}
+                title="Combinable filter: stack STRONG side conviction with any market below (OOS: 68.3% ML · 57.2% 60m · 45.3% Fav -1.5 · 72.0% Fav TT O2.5 · 78.1% Dog U3.5)"
+              >
+                STRONG Only ({rawBoard.filter(m => m.alignment === 'STRONG').length})
+              </button>
               <button className={`trank-tab ${boardFilter === 'all' ? 'active' : ''}`} onClick={() => setBoardFilter('all')}>
-                All ({rawBoard.length})
+                All Markets ({strongOnly ? rawBoard.filter(m => m.alignment === 'STRONG').length : rawBoard.length})
               </button>
-              <button className={`trank-tab ${boardFilter === 'strong' ? 'active' : ''}`} onClick={() => setBoardFilter('strong')} title="Analytic, Monte Carlo & Elo agree (OOS: 64.3% NA / 69.9% Euro)">
-                STRONG Alignment
-              </button>
-              {effectiveSource === 'upcoming' && (
-                <button className={`trank-tab ${boardFilter === 'ev' ? 'active' : ''}`} onClick={() => setBoardFilter('ev')} title="Positive EV >= +0.5% vs OddsAPI consensus">
-                  +EV Plays
-                </button>
-              )}
               <button className={`trank-tab ${boardFilter === 'tt_o25' ? 'active' : ''}`} onClick={() => setBoardFilter('tt_o25')} title="Team Over 2.5 >= 65% under active TT rule (OT or 60m Reg)">
                 TT O2.5 ≥65%
               </button>
@@ -649,7 +648,7 @@ export default function HockeyDashboard() {
                   <th className="trank-th" title="Puckline -1.5 / +1.5 Cover Probabilities">Puckline ±1.5</th>
                   <th className="trank-th" title="1st Period O/U 1.5 & Both Teams Score 2+">1P / BTTS 2+</th>
                   <th className="trank-th">Tier</th>
-                  <th className="trank-th">Book EV / Result</th>
+                  <th className="trank-th">Book / Result</th>
                 </tr>
               </thead>
               <tbody>
@@ -663,7 +662,6 @@ export default function HockeyDashboard() {
                   const ttSel = m.team_totals_ou?.[ttSettlement] || m.team_totals_ou?.incl_ot || {}
                   const pl = m.puckline || {}
                   const p1 = m.p1_ou?.['1.5'] || {}
-                  const tp = m.top_play
                   const mkt = m.market_odds
                   const dcAway = (reg.away ?? 0) + (reg.draw ?? 0)
                   const dcHome = (reg.home ?? 0) + (reg.draw ?? 0)
@@ -735,8 +733,24 @@ export default function HockeyDashboard() {
                         ) : '—'}
                       </td>
                       <td className="trank-td trank-mono">
-                        <div>H-1.5: {(pl['home_-1.5'] * 100).toFixed(0)}% · A+1.5: {(pl['away_+1.5'] * 100).toFixed(0)}%</div>
-                        <div className="trank-subpct">A-1.5: {(pl['away_-1.5'] * 100).toFixed(0)}% · H+1.5: {(pl['home_+1.5'] * 100).toFixed(0)}%</div>
+                        <div>
+                          <span className={(m.p_home_win >= 0.5 && (pl['home_-1.5'] ?? 0) >= 0.40) ? 'trank-pos-hi trank-bold' : ''}>
+                            H-1.5: {(pl['home_-1.5'] * 100).toFixed(0)}%
+                          </span>
+                          {' · '}
+                          <span className={(m.p_home_win >= 0.5 && (pl['away_+1.5'] ?? 0) >= 0.65) ? 'trank-pos-hi trank-bold' : ''}>
+                            A+1.5: {(pl['away_+1.5'] * 100).toFixed(0)}%
+                          </span>
+                        </div>
+                        <div className="trank-subpct">
+                          <span className={(m.p_away_win > 0.5 && (pl['away_-1.5'] ?? 0) >= 0.40) ? 'trank-pos-hi trank-bold' : ''}>
+                            A-1.5: {(pl['away_-1.5'] * 100).toFixed(0)}%
+                          </span>
+                          {' · '}
+                          <span className={(m.p_away_win > 0.5 && (pl['home_+1.5'] ?? 0) >= 0.65) ? 'trank-pos-hi trank-bold' : ''}>
+                            H+1.5: {(pl['home_+1.5'] * 100).toFixed(0)}%
+                          </span>
+                        </div>
                       </td>
                       <td className="trank-td trank-mono">
                         <div>1P O1.5: {(p1.over * 100).toFixed(0)}%</div>
@@ -759,15 +773,14 @@ export default function HockeyDashboard() {
                           </div>
                         ) : (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
-                            {tp ? (
-                              <span className={`trank-tier-pill ${tp.tier === 'BET' ? 'trank-tier-a' : 'trank-tier-b'}`}>
-                                {tp.tier} {tp.market} +{tp.ev_pct.toFixed(1)}%
-                              </span>
-                            ) : mkt?.total_line ? (
+                            {(mkt?.total_line || mkt?.ml_home_odd || mkt?.reg_home_odd) && (
                               <span className="trank-subpct">
-                                Mkt {mkt.total_line}{mkt.ml_away_odd && mkt.ml_home_odd ? ` · ML ${mkt.ml_away_odd}/${mkt.ml_home_odd}` : (mkt.reg_away_odd && mkt.reg_home_odd ? ` · Reg ${mkt.reg_away_odd}/${mkt.reg_home_odd}` : '')}
+                                {mkt.total_line ? `Mkt ${mkt.total_line}` : 'Odds'}
+                                {mkt.ml_away_odd && mkt.ml_home_odd
+                                  ? ` · ML ${mkt.ml_away_odd}/${mkt.ml_home_odd}`
+                                  : (mkt.reg_away_odd && mkt.reg_home_odd ? ` · Reg ${mkt.reg_away_odd}/${mkt.reg_home_odd}` : '')}
                               </span>
-                            ) : null}
+                            )}
                             <button className="control-btn" onClick={() => loadMatchIntoCalculator(m)}>
                               Scan EV
                             </button>
