@@ -10,7 +10,7 @@ import { parseOddsToDecimal, decimalToAmerican, calcEvAndKelly } from './dartsEn
 export { parseOddsToDecimal, decimalToAmerican }
 
 const MAX_GOALS = 14
-const TOTAL_LINES = ['4.5', '5.5', '6.0', '6.5', '7.5']
+const TOTAL_LINES = ['3.5', '4.5', '5.5', '6.0', '6.5', '7.5']
 const P1_LINES = ['0.5', '1.5', '2.5']
 const TEAM_TOTAL_LINES = ['1.5', '2.5', '3.5']
 
