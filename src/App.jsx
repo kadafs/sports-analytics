@@ -562,11 +562,13 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       const check = evalOverPreset(th, ta, filterOverPreset)
       if (!check?.match) return false
     }
-    // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60 or Both UND >= 70)
+    // B-INDEX Under Preset Filter (Basketball only: Both UND >= 60 or Both UND >= 70; excludes TIER_S and min(UND)<73 & Mkt<150 trap)
     if (sport === 'basketball' && filterUnderPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
-      const check = evalBothUnd(th, ta, Number(filterUnderPreset))
+      const stats = leaderboard.find(x => (p.league_id && x.league_id === p.league_id) || x.name === `${p.country?.toUpperCase()} — ${p.league?.toUpperCase()}`)
+      const lTier = p.league_tier || stats?.league_tier || null
+      const check = evalBothUnd(th, ta, Number(filterUnderPreset), { marketTotal: p.market_total, leagueTier: lTier })
       if (!check?.match) return false
     }
     // Student-t Monte Carlo Non-Chalk Band Cycle Filter (Basketball only)
@@ -1167,7 +1169,7 @@ export default function App() {
                   color: filterUnderPreset === '60' ? '#1e40af' : filterUnderPreset === '70' ? '#5b21b6' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> Off"
+                title="Cycle Under Filters (excl. Tier S & min(UND)<73 + Mkt<150): 📉 Both UND >= 60 (74.2% ALL / 71.5% RO) -> 🔒 Both UND >= 70 (85.2% ALL / 84.1% RO) -> Off"
               >
                 {filterUnderPreset === '60' ? '📉 Both UND >= 60: ON' : filterUnderPreset === '70' ? '🔒 Both UND >= 70: ON' : '📉 Both UND'}
               </button>

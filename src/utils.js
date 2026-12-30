@@ -135,16 +135,28 @@ export function evalOverPreset(th, ta, preset) {
   return null
 }
 
-export function evalBothUnd(th, ta, minScore = 60) {
+export function evalBothUnd(th, ta, minScore = 60, opts = {}) {
   if (!th || !ta) return null
   if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
   if (th.under_score == null || ta.under_score == null) return null
   const homeUnd = Number(th.under_score)
   const awayUnd = Number(ta.under_score)
+  const minUnd = Math.min(homeUnd, awayUnd)
+  const resolvedTier = opts?.leagueTier || th.league_tier || ta.league_tier || null
+  if (resolvedTier === 'TIER_S') {
+    return { match: false, excludedReason: 'TIER_S', homeUnd, awayUnd, minUnd }
+  }
+  const rawMkt = opts?.marketTotal
+  const mkt = (rawMkt != null && rawMkt !== 0 && rawMkt !== 145.5 && rawMkt !== 230.0) ? Number(rawMkt) : null
+  if (mkt != null && Number.isFinite(mkt) && mkt > 40 && minUnd < 73 && mkt < 150) {
+    return { match: false, excludedReason: 'LOW_UND_LOW_MKT', homeUnd, awayUnd, minUnd, mkt }
+  }
   return {
-    match: homeUnd >= minScore && awayUnd >= minScore,
+    match: minUnd >= minScore,
     homeUnd,
     awayUnd,
+    minUnd,
+    mkt,
   }
 }
 

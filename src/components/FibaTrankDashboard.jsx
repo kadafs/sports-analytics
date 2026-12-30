@@ -135,10 +135,10 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       const nh = normTeam(hName)
       const na = normTeam(aName)
       if (nh && !map.has(nh)) {
-        map.set(nh, { isHome: true, oppName: aName, opp: findInLid(canonLid, aName) })
+        map.set(nh, { isHome: true, oppName: aName, opp: findInLid(canonLid, aName), market_total: p.market_total ?? null, league_tier: p.league_tier ?? null })
       }
       if (na && !map.has(na)) {
-        map.set(na, { isHome: false, oppName: hName, opp: findInLid(canonLid, hName) })
+        map.set(na, { isHome: false, oppName: hName, opp: findInLid(canonLid, hName), market_total: p.market_total ?? null, league_tier: p.league_tier ?? null })
       }
     }
     return byLid
@@ -156,6 +156,14 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     }
     return null
   }
+
+  const leagueTierMap = useMemo(() => {
+    const m = new Map()
+    for (const l of allLeagues) {
+      if (l.league_id != null && l.league_tier) m.set(String(l.league_id), l.league_tier)
+    }
+    return m
+  }, [allLeagues])
 
   const { filteredTeams, globalRankMap } = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -214,12 +222,13 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       }
       if (underPreset !== 'all') {
         const minUnd = Number(underPreset)
+        const lTier = t.league_tier || leagueTierMap.get(String(t.league_id)) || null
         if (dateFilter !== 'all') {
           const m = getDateMatchup(t.league_id, t.team)
-          const check = evalBothUnd(t, m?.opp, minUnd)
+          const check = evalBothUnd(t, m?.opp, minUnd, { marketTotal: m?.market_total, leagueTier: m?.league_tier || lTier })
           if (!check?.match) return false
         } else {
-          if ((t.games || 0) < 5 || t.under_score == null || Number(t.under_score) < minUnd) return false
+          if (lTier === 'TIER_S' || (t.games || 0) < 5 || t.under_score == null || Number(t.under_score) < minUnd) return false
         }
       }
       if (q) {
@@ -230,7 +239,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
     })
 
     return { filteredTeams: filtered, globalRankMap: rankMap }
-  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, overPreset, underPreset, search, sortCol, sortDir])
+  }, [rawTeams, poolFilter, genderFilter, leagueFilter, tierFilter, minGames, dateFilter, dateLoading, dateMatchupMap, leagueTierMap, overPreset, underPreset, search, sortCol, sortDir])
 
   if (loading) {
     return <div className="loading">📊 Loading Blowrout Index Ratings…</div>
@@ -393,8 +402,8 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               ? { background: '#7c3aed', borderColor: '#a78bfa', color: '#fff' }
               : {}}
           title={dateFilter !== 'all'
-            ? 'Cycle Under Filters: 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> Off'
-            : 'Cycle Under Filters: 📉 UND >= 60 -> 🔒 UND >= 70 -> Off'}
+            ? 'Cycle Under Filters (excl. Tier S & min(UND)<73 + Mkt<150): 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> Off'
+            : 'Cycle Under Filters (excl. Tier S): 📉 UND >= 60 -> 🔒 UND >= 70 -> Off'}
         >
           {underPreset === '60'
             ? (dateFilter !== 'all' ? '📉 Both UND ≥ 60' : '📉 UND ≥ 60')
