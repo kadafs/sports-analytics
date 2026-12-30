@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings } from './api'
-import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, MC_BAND_OPTIONS, evalMcBand, evalHandicapEv, evalMcTotalEdge } from './utils'
+import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, MC_BAND_OPTIONS, evalMcBand, evalHandicapEv, evalMcTotalEdge, FIBA_EDGE_OPTIONS, evalFibaEdge } from './utils'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -368,12 +368,17 @@ export function computeBufferHitRateRating(p, teamLbMap, teamLeaderboard) {
 }
 
 export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
-  // If backend already stamped smart_edge object with full trigger info, return it
+  const seg = getLeagueSegment(p)
+
+  // ROUTE 5: FIBA CORE -> Dynamically evaluate audited 5-band portfolio (ignores stale legacy triggers)
+  if (seg === 'FIBA_CORE') {
+    return evalFibaEdge(p, 'all')
+  }
+
+  // If non-FIBA backend already stamped smart_edge object with full trigger info, return it
   if (p.smart_edge && p.smart_edge.signal && p.smart_edge.trigger) {
     return p.smart_edge
   }
-
-  const seg = getLeagueSegment(p)
   const segLabel = p.league_segment_label || (
     seg === 'NBA_MEN' ? 'NBA Men (48m)' :
       seg === 'NCAA_MEN' ? 'NCAA Men (College)' :
@@ -504,74 +509,11 @@ export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
     return null
   }
 
-  // ROUTE 5: FIBA CORE (Proven 4-Path System)
-  const isAdvOSrsU = advEdge != null && srsEdge != null && advEdge > 0 && srsEdge < 0
-  const isDiscordantSrsUnder = isAdvOSrsU && band !== '[MODERATE]' && ((div != null && div >= 3.1) || band === '[SOLID]')
-
-  if (isDiscordantSrsUnder) {
-    return {
-      signal: 'UNDER',
-      tier: 'ULTRA',
-      recommendation: 'BET FULL-TIME UNDER',
-      win_rate: '87.5% WR',
-      tag: '📉 Smart Under',
-      trigger: 'DISCORDANT_SRS_UNDER',
-      trigger_label: 'Discordant SRS Dominance (ADV Over / SRS Under)',
-      segment: seg,
-      segment_label: segLabel,
-      buffer_tier: buf?.tier || '[UNTRACKED]',
-      confidence_band: band,
-      model_agreement: agreement,
-      model_divergence: div,
-    }
-  }
-
-  if (isSmartOver) {
-    return {
-      signal: 'OVER',
-      tier: 'STANDARD',
-      recommendation: 'BET FULL-TIME OVER',
-      win_rate: '61% – 70%',
-      tag: '📈 Smart Over',
-      trigger: 'BUFFER_SCORING_LEAD',
-      trigger_label: 'Scoring Ceiling Rebound (Low/Avoid Conf)',
-      segment: seg,
-      segment_label: segLabel,
-      buffer_tier: buf?.tier,
-      confidence_band: band,
-      model_agreement: agreement,
-      model_divergence: div,
-    }
-  }
-
-  const isDualConsensusUnder = agreement === 'CONFIRMED_UNDER' && band !== '[LOW]' && (['[SOLID]', '[MODERATE]'].includes(band) || (div != null && div >= 5.0 && div <= 10.0))
-
-  if (isDualConsensusUnder) {
-    return {
-      signal: 'UNDER',
-      tier: 'ELITE',
-      recommendation: 'BET FULL-TIME UNDER',
-      win_rate: '76% WR',
-      tag: '📉 Smart Under',
-      trigger: 'DUAL_CONSENSUS_UNDER',
-      trigger_label: 'Dual Model Consensus (CONFIRMED_UNDER)',
-      segment: seg,
-      segment_label: segLabel,
-      buffer_tier: buf?.tier || '[UNTRACKED]',
-      confidence_band: band,
-      model_agreement: agreement,
-      model_divergence: div,
-    }
-  }
-
-  if (p.smart_edge && p.smart_edge.signal) {
-    return p.smart_edge
-  }
-
+  // ROUTE 5: FIBA CORE handled via evalFibaEdge above
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all') {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all', filterFibaEdge = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -852,9 +794,13 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     if (sport === 'basketball' && filterMc !== 'all') {
       if (!evalMcBand(p.mc_sim, p.home_team, p.away_team, filterMc).match) return false
     }
-    // Asian Handicap +EV Filter (Basketball only: clean outlier-guarded plays >= +4% EV)
+    // Verified FIBA_CORE Edges Filter (Basketball only)
+    if (sport === 'basketball' && filterFibaEdge !== 'all') {
+      if (!evalFibaEdge(p, filterFibaEdge)) return false
+    }
+    // Asian Handicap +EV Filter (Basketball only: 4%–8% EV_mkt sweet spot, >=4 books, outlier-guarded)
     if (sport === 'basketball' && filterHcpEv) {
-      if (!evalHandicapEv(p, 4).match) return false
+      if (!evalHandicapEv(p).match) return false
     }
     // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
     if (sport === 'basketball') {
@@ -1003,6 +949,7 @@ export default function App() {
   const [filterCreator, setFilterCreator] = useState('all') // 🎯 Creator/Playmaker Risk: all | low | low_either | moderate | high | high_both | no_data
   const [filterNormalEdge, setFilterNormalEdge] = useState('all') // 📏 Normal Edge filter: all | positive | negative | 5 | 10 | 12 | 15 | close_6 | close_3
   const [filterMcEdge, setFilterMcEdge] = useState('all') // MC Total Edge filter: |mc_total - market_total|
+  const [filterFibaEdge, setFilterFibaEdge] = useState('all') // Audited 5-band FIBA_CORE edge filter
   const [filterSegment, setFilterSegment] = useState('all') // 'all' | 'FIBA_CORE' | 'NBA_MEN' | 'NCAA_MEN' | 'NBA_GLEAGUE' | 'ASIA' | 'WOMEN'
 
   // High-level App View Mode 
@@ -1174,9 +1121,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge, filterFibaEdge
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge, filterFibaEdge])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1240,6 +1187,7 @@ export default function App() {
           setFilterDragDown(false);
           setFilterNormalEdge('all');
           setFilterMcEdge('all');
+          setFilterFibaEdge('all');
           setFilterVolatility('all');
           setFilterSegment('all');
           setFilterCreator('all');
@@ -1506,6 +1454,19 @@ export default function App() {
 
               <select
                 className="filter-select"
+                style={{ width: '190px' }}
+                value={filterFibaEdge}
+                onChange={e => setFilterFibaEdge(e.target.value)}
+                title="Empirically audited FIBA Core profit bands (58.7% WR · +9.5% ROI across Nov–Dec Real Odds)"
+              >
+                <option value="all">🎯 FIBA Edge: All</option>
+                {Object.entries(FIBA_EDGE_OPTIONS).map(([val, cfg]) => (
+                  <option key={val} value={val}>{cfg.label}</option>
+                ))}
+              </select>
+
+              <select
+                className="filter-select"
                 style={{ width: '175px' }}
                 value={filterSDI}
                 onChange={e => setFilterSDI(e.target.value)}
@@ -1661,7 +1622,7 @@ export default function App() {
                   color: filterHcpEv ? '#92400e' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Clean Underdogs-Only Asian Handicap +EV Scanner (+ lines, outlier-guarded, ≥3 books, EV ≥ +4%): CONVERGENT (EV_mkt ≥ 4% & EV_ind ≥ 4%) or ALT_TAIL (EV_mkt ≥ 5% & EV_ind ≥ 0%)"
+                title="Clean Asian Handicap +EV Sweet Spot (4% ≤ EV_mkt < 8%, ≥4 books, 1.45–3.50 odds, outlier-guarded, no warning: +19.1% ROI FIBA / +26.3% Global)"
               >
                 {filterHcpEv ? '⚖️ Hcp +EV: ON' : '⚖️ Hcp +EV'}
               </button>
@@ -1773,7 +1734,7 @@ export default function App() {
           <div className="predictions-table">
             {groups.map(g => {
               const stats = leaderboard.find(x => (g.league_id && x.league_id === g.league_id) || x.name === `${g.country?.toUpperCase()} — ${g.league?.toUpperCase()}`)
-              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} filterMc={filterMc} filterHcpEv={filterHcpEv} filterMcEdge={filterMcEdge} />
+              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} filterMc={filterMc} filterHcpEv={filterHcpEv} filterMcEdge={filterMcEdge} filterFibaEdge={filterFibaEdge} />
             })}
           </div>
         )}

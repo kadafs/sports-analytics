@@ -184,14 +184,176 @@ export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'a
   return { match: hits.length > 0, hits, cfg }
 }
 
-export function evalHandicapEv(game, minEvPct = 4) {
+export const FIBA_EDGE_OPTIONS = {
+  all_verified: { label: '🎯 All Verified FIBA Bands (+9.5% ROI)', shortLabel: 'All Verified' },
+  discord_mc: { label: '📉 Fixed Discordant Under (64.4% · +20.4%)', shortLabel: 'Disc. Under' },
+  extreme_15: { label: '🏆 Extreme Edge ≥15 (62.5% · +16.2%)', shortLabel: 'Edge ≥15' },
+  high_3p: { label: '☄️ High 3P ≥41% + Edge ≥3 (58.4% · +9.5%)', shortLabel: 'High 3P' },
+  tight_dual: { label: '📉 Tight Dual Under ≤-5 / Δ≤4 (57.3% · +6.7%)', shortLabel: 'Tight Dual U' },
+  triple_under: { label: '🎯 Triple Under ADV+SRS+MC (56.4% · +5.0%)', shortLabel: 'Triple Under' },
+  under: { label: '🔴 Verified FIBA Unders Only', shortLabel: 'FIBA Under' },
+  over: { label: '🟢 Verified FIBA Overs Only', shortLabel: 'FIBA Over' },
+}
+
+export function isFibaCoreSegment(game) {
+  if (!game) return false
+  const primary = game?.predictions?.adv || game?.predictions?.srs || game
+  const seg = primary?.league_segment || game?.league_segment
+  if (seg && seg !== 'WOMEN') return seg === 'FIBA_CORE'
+  const c = String(primary?.country || game?.country || '').toUpperCase().trim()
+  const l = String(primary?.league || game?.league || '').toUpperCase().trim()
+  const h = String(primary?.home_team || game?.home_team || '').toUpperCase().trim()
+  const a = String(primary?.away_team || game?.away_team || '').toUpperCase().trim()
+  const isWomen = l.includes('WOMEN') || l.includes('(W)') || l.includes('WNBA') || l.includes('FEMENIN') || l.includes('FRAUEN') || l.includes('KOBIET') || h.endsWith(' W') || a.endsWith(' W') || h.endsWith(' (W)') || a.endsWith(' (W)')
+  if (isWomen || l.includes('NBA') || l.includes('G LEAGUE') || l.includes('G-LEAGUE') || l.includes('NCAA') || l.includes('COLLEGE')) return false
+  if (['CHINA', 'SOUTH KOREA', 'PHILIPPINES', 'TAIWAN'].includes(c) || l.includes('CBA') || l.includes('KBL') || l.includes('PBA')) return false
+  return true
+}
+
+export function evalFibaEdge(game, mode = 'all') {
+  if (!isFibaCoreSegment(game)) return null
+  const primary = game?.predictions?.adv || game?.predictions?.srs || game
+  const mktRaw = primary?.market_total ?? game?.market_total
+  const mtRaw = primary?.model_total ?? game?.model_total
+  if (mktRaw == null || mtRaw == null) return null
+  const mkt = Number(mktRaw)
+  const mt = Number(mtRaw)
+  if (!Number.isFinite(mkt) || !Number.isFinite(mt) || mkt <= 40 || mkt === 145.5 || mkt === 230.0) {
+    return null
+  }
+
+  const edge = Math.round((mt - mkt) * 10) / 10
+  const advTot = primary?.adv_total != null ? Number(primary.adv_total) : (game?.adv_total != null ? Number(game.adv_total) : null)
+  const srsTot = primary?.srs_total != null ? Number(primary.srs_total) : (game?.srs_total != null ? Number(game.srs_total) : null)
+
+  let advEdge = primary?.adv_edge != null ? Number(primary.adv_edge) : (game?.adv_edge != null ? Number(game.adv_edge) : null)
+  let srsEdge = primary?.srs_edge != null ? Number(primary.srs_edge) : (game?.srs_edge != null ? Number(game.srs_edge) : null)
+  if (advEdge == null && advTot != null) advEdge = Math.round((advTot - mkt) * 10) / 10
+  if (srsEdge == null && srsTot != null) srsEdge = Math.round((srsTot - mkt) * 10) / 10
+
+  let div = primary?.model_divergence != null ? Number(primary.model_divergence) : (game?.model_divergence != null ? Number(game.model_divergence) : null)
+  if (div == null && advTot != null && srsTot != null) {
+    div = Math.round(Math.abs(advTot - srsTot) * 10) / 10
+  }
+
+  let agr = primary?.model_agreement || game?.model_agreement || null
+  if (!agr && advEdge != null && srsEdge != null) {
+    if (advEdge < 0 && srsEdge < 0) agr = 'CONFIRMED_UNDER'
+    else if (advEdge > 0 && srsEdge > 0) agr = 'CONFIRMED_OVER'
+    else if ((advEdge > 0 && srsEdge < 0) || (advEdge < 0 && srsEdge > 0)) agr = 'DISCORDANT'
+  }
+
+  const mc = primary?.mc_sim || game?.mc_sim || null
+  const mcTot = mc?.mc_total != null ? Number(mc.mc_total) : null
+  const tp3 = mc?.inputs?.bindex_3p_rate != null ? Number(mc.inputs.bindex_3p_rate) : null
+
+  const make = (ruleKey, signal, tier, wr, tag, trigger, triggerLabel) => ({
+    ruleKey,
+    signal,
+    tier,
+    recommendation: `BET FULL-TIME ${signal}`,
+    win_rate: wr,
+    tag,
+    trigger,
+    trigger_label: triggerLabel,
+    segment: 'FIBA_CORE',
+    segment_label: primary?.league_segment_label || 'FIBA Core (40m)',
+    buffer_tier: primary?.buffer_tier || '[UNTRACKED]',
+    confidence_band: (primary?.confidence_score_band || '').trim(),
+    model_agreement: agr,
+    model_divergence: div,
+  })
+
+  const hits = []
+  if (agr === 'DISCORDANT' && advEdge != null && advEdge < 0 && (srsEdge == null || srsEdge > 0) && mcTot != null && mcTot < mkt) {
+    hits.push(make('discord_mc', 'UNDER', 'ULTRA', '64.4% WR (+20.4% ROI)', '📉 Fixed Discordant Under', 'FIBA_DISCORDANT_MC_UNDER', 'ADV & MC Under vs Lagged SRS Over'))
+  }
+  if (Math.abs(edge) >= 15.0 && edge !== 0) {
+    const sig = edge > 0 ? 'OVER' : 'UNDER'
+    hits.push(make('extreme_15', sig, 'ULTRA', '62.5% WR (+16.2% ROI)', `🏆 Extreme Edge ${sig}`, 'FIBA_EXTREME_EDGE_15', 'Extreme |Model - Market| >= 15.0 pts'))
+  }
+  if (advEdge != null && srsEdge != null && ((advEdge + srsEdge) / 2.0) <= -5.0 && div != null && div <= 4.0) {
+    hits.push(make('tight_dual', 'UNDER', 'ELITE', '57.3% WR (+6.7% ROI)', '📉 Tight Dual Under', 'FIBA_TIGHT_DUAL_UNDER', 'Tight Dual Agreement Under (Avg <= -5, Gap <= 4)'))
+  }
+  if (agr === 'CONFIRMED_UNDER' && advEdge != null && srsEdge != null && Math.max(advEdge, srsEdge) <= -2.0 && mcTot != null && (mcTot - mkt) <= -3.0) {
+    hits.push(make('triple_under', 'UNDER', 'ELITE', '56.4% WR (+5.0% ROI)', '🎯 Triple Under', 'FIBA_TRIPLE_UNDER', 'Triple Consensus Under (ADV + SRS + MC)'))
+  }
+  if (tp3 != null && tp3 >= 41.0 && Math.abs(edge) >= 3.0 && edge !== 0) {
+    const sig = edge > 0 ? 'OVER' : 'UNDER'
+    hits.push(make('high_3p', sig, 'ELITE', '58.4% WR (+9.5% ROI)', `☄️ High 3P ${sig}`, 'FIBA_HIGH_3P_EDGE', 'High 3P-Rate (>=41%) + Model Edge (>=3 pts)'))
+  }
+
+  if (hits.length === 0) return null
+  if (mode === 'all' || mode === 'all_verified') return hits[0]
+  if (mode === 'over' || mode === 'under') {
+    return hits.find(h => h.signal === mode.toUpperCase()) || null
+  }
+  return hits.find(h => h.ruleKey === mode) || null
+}
+
+export function evalHandicapEv(game) {
   const hev = game?.handicap_ev || game?.predictions?.adv?.handicap_ev || game?.predictions?.srs?.handicap_ev
-  const bp = hev?.best_play
-  if (!bp || bp.ev_pct == null) return { match: false, bestPlay: null, hev: hev || null }
-  const isUnderdog = bp.settle_line == null || Number(bp.settle_line) > 0
-  const isAllowedTag = bp.tag === 'CONVERGENT' || bp.tag === 'ALT_TAIL'
-  const isPlayable = isUnderdog && isAllowedTag && Number(bp.ev_pct) >= minEvPct
-  return { match: Boolean(isPlayable), bestPlay: isPlayable ? bp : null, hev }
+  if (!hev || hev.consensus_warning) return { match: false, bestPlay: null, hev: hev || null }
+
+  const homeTeam = game?.home_team || game?.predictions?.adv?.home_team || game?.predictions?.srs?.home_team || 'Home'
+  const awayTeam = game?.away_team || game?.predictions?.adv?.away_team || game?.predictions?.srs?.away_team || 'Away'
+  const offers = Array.isArray(hev.offers) ? hev.offers : []
+  const cands = []
+
+  for (const o of offers) {
+    if (Number(o?.book_count ?? 0) < 4) continue
+    const ln = Number(o.line)
+    if (!Number.isFinite(ln)) continue
+    const isAlt = o.is_main === false || (hev.main_spread != null && Math.abs(ln - Number(hev.main_spread)) >= 1.0)
+    const sides = [
+      ['HOME', homeTeam, ln, o.home_odd, o.home_book, o.home_prob_mkt, o.home_ev_mkt, o.home_prob_ind, o.home_ev_ind, o.pin_home_odd, o.median_home_odd, o.home_stale_filtered],
+      ['AWAY', awayTeam, Number((-ln).toFixed(1)), o.away_odd, o.away_book, o.away_prob_mkt, o.away_ev_mkt, o.away_prob_ind, o.away_ev_ind, o.pin_away_odd, o.median_away_odd, o.away_stale_filtered],
+    ]
+    for (const [side, team, settleLn, oddRaw, book, pm, emRaw, pi, ei, pinO, medO, staleF] of sides) {
+      if (oddRaw == null || emRaw == null) continue
+      const odd = Number(oddRaw)
+      const em = Number(emRaw)
+      if (!Number.isFinite(odd) || !Number.isFinite(em)) continue
+      if (odd < 1.45 || odd > 3.50) continue
+      const refO = pinO != null ? Number(pinO) : (medO != null ? Number(medO) : null)
+      if (refO != null && Number.isFinite(refO) && odd > refO * 1.10) continue
+      if (medO != null && Number.isFinite(Number(medO)) && odd > Number(medO) * 1.12) continue
+      if (em < 4.0 || em >= 8.0) continue
+
+      const signedLine = settleLn > 0 ? `+${settleLn.toFixed(1)}` : settleLn.toFixed(1)
+      cands.push({
+        side,
+        team,
+        label: `${team} ${signedLine}`,
+        home_ref_line: ln,
+        settle_line: settleLn,
+        is_alt: isAlt,
+        odd: Number(odd.toFixed(2)),
+        book,
+        book_count: Number(o.book_count),
+        pin_odd: pinO != null ? Number(Number(pinO).toFixed(2)) : null,
+        median_odd: medO != null ? Number(Number(medO).toFixed(2)) : null,
+        stale_filtered_alt: Boolean(staleF),
+        prob_mkt_pct: pm,
+        ev_mkt_pct: Number(em.toFixed(1)),
+        prob_ind_pct: pi,
+        ev_ind_pct: ei != null ? Number(Number(ei).toFixed(1)) : null,
+        ev_pct: Number(em.toFixed(1)),
+        tag: 'SWEET_SPOT',
+      })
+    }
+  }
+
+  if (cands.length > 0) {
+    cands.sort((a, b) => b.ev_mkt_pct - a.ev_mkt_pct)
+    return { match: true, bestPlay: cands[0], hev }
+  }
+
+  const bp = hev.best_play
+  if (bp && bp.tag === 'SWEET_SPOT' && bp.ev_pct != null && Number(bp.ev_pct) >= 4.0 && Number(bp.ev_pct) < 8.0) {
+    return { match: true, bestPlay: bp, hev }
+  }
+  return { match: false, bestPlay: null, hev }
 }
 
 export function evalMcTotalEdge(game, mode = 'all') {

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { computeBufferHitRateRating, getSmartEdgeInfo } from '../App'
 import { fetchBasketballSignalStats } from '../api'
-import { evalMcBand, evalHandicapEv, evalMcTotalEdge } from '../utils'
+import { evalMcBand, evalHandicapEv, evalMcTotalEdge, evalFibaEdge } from '../utils'
 
 // Module-level shared cache so only one network call happens across all rendered rows
 let _cachedSignalStats = null
@@ -127,7 +127,7 @@ function formatStatus(s) {
   return s.trim().substring(0, 2).toUpperCase()
 }
 
-export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all' }) {
+export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all', filterFibaEdge = 'all' }) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('stats')
 
@@ -753,11 +753,35 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 </span>
               )
             })()}
+            {filterFibaEdge !== 'all' && (() => {
+              const fe = evalFibaEdge(primary?.market_total ? primary : consolidatedGame, filterFibaEdge)
+              if (!fe) return null
+              const isOver = fe.signal === 'OVER'
+              const badgeColor = isOver ? '#10b981' : '#38bdf8'
+              return (
+                <span
+                  style={{
+                    fontSize: '9.5px',
+                    lineHeight: 1,
+                    fontWeight: 800,
+                    background: `${badgeColor}20`,
+                    color: badgeColor,
+                    border: `1px solid ${badgeColor}55`,
+                    borderRadius: '3px',
+                    padding: '1px 5px',
+                    cursor: 'help',
+                  }}
+                  title={`${fe.trigger_label} (${fe.win_rate}) · Bet ${fe.signal}`}
+                >
+                  {fe.tag} · {fe.win_rate.split(' ')[0]} {fe.win_rate.match(/\(([^)]+)\)/)?.[1] || ''}
+                </span>
+              )
+            })()}
             {filterHcpEv && (() => {
-              const hEv = evalHandicapEv(primary?.handicap_ev ? primary : consolidatedGame, 4)
+              const hEv = evalHandicapEv(primary?.handicap_ev ? primary : consolidatedGame)
               if (!hEv.match) return null
               const bp = hEv.bestPlay
-              const tagColor = bp.tag === 'CONVERGENT' ? '#10b981' : bp.tag === 'ALT_TAIL' ? '#38bdf8' : '#f59e0b'
+              const tagColor = bp.tag === 'SWEET_SPOT' ? '#10b981' : bp.tag === 'CONVERGENT' ? '#10b981' : bp.tag === 'ALT_TAIL' ? '#38bdf8' : '#f59e0b'
               return (
                 <span
                   style={{
@@ -1710,7 +1734,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                       {(() => {
                         const hev = primary?.handicap_ev || consolidatedGame?.handicap_ev
                         if (!hev) return null
-                        const bp = hev.best_play
+                        const hEvEval = evalHandicapEv(primary?.handicap_ev ? primary : consolidatedGame)
+                        const bp = hEvEval.bestPlay || hev.best_play
                         const fmtS = (v) => (v == null ? '—' : (Number(v) > 0 ? `+${Number(v).toFixed(1)}` : `${Number(v).toFixed(1)}`))
                         const fmtEv = (v) => (v == null ? '—' : `${Number(v) > 0 ? '+' : ''}${Number(v).toFixed(1)}%`)
                         const mainLn = Number(hev.main_spread)
@@ -1725,8 +1750,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                           : mcSpr >= 0
                             ? `${home_team} -${Math.abs(mcSpr).toFixed(1)}`
                             : `${away_team} -${Math.abs(mcSpr).toFixed(1)}`
-                        const hasPlay = bp && (bp.tag === 'CONVERGENT' || bp.tag === 'ALT_TAIL')
-                        const tagColor = !hasPlay ? '#94a3b8' : bp.tag === 'CONVERGENT' ? '#10b981' : '#38bdf8'
+                        const hasPlay = Boolean(hEvEval.match && bp)
+                        const tagColor = !hasPlay ? '#94a3b8' : bp.tag === 'SWEET_SPOT' ? '#10b981' : bp.tag === 'CONVERGENT' ? '#10b981' : '#38bdf8'
                         const offers = hev.offers || []
                         const mainIdx = offers.reduce((bi, o, idx) => (Math.abs(o.line - mainLn) < Math.abs((offers[bi]?.line ?? 999) - mainLn) ? idx : bi), 0)
                         const lo = Math.max(0, Math.min(mainIdx - 2, offers.length - 5))
@@ -1773,8 +1798,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                                 </span>
                                 <span className="po-lbl">
                                   {hasPlay
-                                    ? `${bp.tag} · Underdog Only · ${bp.book} (${bp.book_count} bks${bp.pin_odd ? ` · Pin ${bp.pin_odd}` : bp.median_odd ? ` · Med ${bp.median_odd}` : ''})`
-                                    : 'No clean underdog +EV play (≥3 books)'}
+                                    ? `${bp.tag} (4%–8% EV_mkt) · ${bp.book} (${bp.book_count} bks${bp.pin_odd ? ` · Pin ${bp.pin_odd}` : bp.median_odd ? ` · Med ${bp.median_odd}` : ''})`
+                                    : (hev.consensus_warning ? 'PASS (Suppressed: Spread gap ≥ 8 pts)' : 'No clean 4%–8% EV_mkt play (≥4 books)')}
                                 </span>
                                 {hasPlay && (
                                   <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
