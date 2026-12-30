@@ -369,9 +369,11 @@ export function evalFibaEdge(game, mode = 'all', opts = {}) {
 export function evalHandicapEv(game) {
   const hev = game?.handicap_ev || game?.predictions?.adv?.handicap_ev || game?.predictions?.srs?.handicap_ev
   if (!hev || hev.consensus_warning) return { match: false, bestPlay: null, hev: hev || null }
+  if (getBasketballSegment(game) === 'NCAA_MEN') return { match: false, bestPlay: null, hev }
 
   const homeTeam = game?.home_team || game?.predictions?.adv?.home_team || game?.predictions?.srs?.home_team || 'Home'
   const awayTeam = game?.away_team || game?.predictions?.adv?.away_team || game?.predictions?.srs?.away_team || 'Away'
+  const mainSpread = hev.main_spread != null ? Number(hev.main_spread) : null
   const offers = Array.isArray(hev.offers) ? hev.offers : []
   const cands = []
 
@@ -379,7 +381,9 @@ export function evalHandicapEv(game) {
     if (Number(o?.book_count ?? 0) < 4) continue
     const ln = Number(o.line)
     if (!Number.isFinite(ln)) continue
-    const isAlt = o.is_main === false || (hev.main_spread != null && Math.abs(ln - Number(hev.main_spread)) >= 1.0)
+    const altDist = mainSpread != null ? Math.abs(ln - mainSpread) : 0
+    if (altDist >= 1.0 && altDist <= 2.5) continue
+    const isAlt = mainSpread != null ? altDist >= 1.0 : (o.is_main === false)
     const sides = [
       ['HOME', homeTeam, ln, o.home_odd, o.home_book, o.home_prob_mkt, o.home_ev_mkt, o.home_prob_ind, o.home_ev_ind, o.pin_home_odd, o.median_home_odd, o.home_stale_filtered],
       ['AWAY', awayTeam, Number((-ln).toFixed(1)), o.away_odd, o.away_book, o.away_prob_mkt, o.away_ev_mkt, o.away_prob_ind, o.away_ev_ind, o.pin_away_odd, o.median_away_odd, o.away_stale_filtered],
@@ -393,7 +397,7 @@ export function evalHandicapEv(game) {
       const refO = pinO != null ? Number(pinO) : (medO != null ? Number(medO) : null)
       if (refO != null && Number.isFinite(refO) && odd > refO * 1.10) continue
       if (medO != null && Number.isFinite(Number(medO)) && odd > Number(medO) * 1.12) continue
-      if (em < 4.0 || em >= 8.0) continue
+      if (em < 4.0 || em >= 7.0) continue
 
       const signedLine = settleLn > 0 ? `+${settleLn.toFixed(1)}` : settleLn.toFixed(1)
       cands.push({
@@ -424,9 +428,12 @@ export function evalHandicapEv(game) {
     return { match: true, bestPlay: cands[0], hev }
   }
 
-  const bp = hev.best_play
-  if (bp && bp.tag === 'SWEET_SPOT' && bp.ev_pct != null && Number(bp.ev_pct) >= 4.0 && Number(bp.ev_pct) < 8.0) {
-    return { match: true, bestPlay: bp, hev }
+  if (offers.length === 0) {
+    const bp = hev.best_play
+    const bpDist = (mainSpread != null && bp?.home_ref_line != null) ? Math.abs(Number(bp.home_ref_line) - mainSpread) : 0
+    if (bp && bp.tag === 'SWEET_SPOT' && bp.ev_pct != null && Number(bp.ev_pct) >= 4.0 && Number(bp.ev_pct) < 7.0 && !(bpDist >= 1.0 && bpDist <= 2.5)) {
+      return { match: true, bestPlay: bp, hev }
+    }
   }
   return { match: false, bestPlay: null, hev }
 }

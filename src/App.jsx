@@ -1287,14 +1287,14 @@ export default function App() {
                   transition: 'all 0.15s'
                 }}
                 title={formatFilterTooltip(
-                  'Clean Asian Handicap +EV Sweet Spot (4% ≤ EV_mkt < 8%, ≥4 books, 1.45–3.50 odds, outlier-guarded, no warning)',
+                  'Clean Asian Handicap +EV Sweet Spot (4% ≤ EV_mkt < 7%, excl. NCAA_MEN & Near-Main [1.0–2.5], ≥4 books, 1.45–3.50 odds, outlier-guarded, no warning)',
                   signalStats,
                   'hcp_ev'
                 )}
               >
                 {filterHcpEv
-                  ? formatFilterOptionLabel('⚖️ Hcp +EV: ON', signalStats, 'hcp_ev', { fallbackWr: 56.7, fallbackRoi: 24.7 })
-                  : formatFilterOptionLabel('⚖️ Hcp +EV', signalStats, 'hcp_ev', { fallbackWr: 56.7, fallbackRoi: 24.7 })}
+                  ? formatFilterOptionLabel('⚖️ Hcp +EV: ON', signalStats, 'hcp_ev', { fallbackWr: 58.7, fallbackRoi: 28.4 })
+                  : formatFilterOptionLabel('⚖️ Hcp +EV', signalStats, 'hcp_ev', { fallbackWr: 58.7, fallbackRoi: 28.4 })}
               </button>
 
             </div>

@@ -1815,8 +1815,8 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                                 </span>
                                 <span className="po-lbl">
                                   {hasPlay
-                                    ? `${bp.tag} (4%–8% EV_mkt) · ${bp.book} (${bp.book_count} bks${bp.pin_odd ? ` · Pin ${bp.pin_odd}` : bp.median_odd ? ` · Med ${bp.median_odd}` : ''})`
-                                    : (hev.consensus_warning ? 'PASS (Suppressed: Spread gap ≥ 8 pts)' : 'No clean 4%–8% EV_mkt play (≥4 books)')}
+                                    ? `${bp.tag} (4%–7% EV_mkt) · ${bp.book} (${bp.book_count} bks${bp.pin_odd ? ` · Pin ${bp.pin_odd}` : bp.median_odd ? ` · Med ${bp.median_odd}` : ''})`
+                                    : (hev.consensus_warning ? 'PASS (Suppressed: Spread gap ≥ 8 pts)' : 'No clean 4%–7% EV_mkt play (excl. NCAA / Near-Main)')}
                                 </span>
                                 {hasPlay && (
                                   <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: 3 }}>
