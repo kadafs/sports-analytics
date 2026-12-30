@@ -92,14 +92,46 @@ export function evalPoolOverDriver(th, ta = th) {
   return { match: avg <= 14.3, pool, metric: 'tov_pct', avg }
 }
 
-export function evalOvrLowTov(th, ta = th, minOvr = 60) {
-  if (!th || !ta) return null
-  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
-  if (th.over_score == null || ta.over_score == null) return null
+export function getValidBasketballMarket(rawMkt) {
+  if (rawMkt == null || rawMkt === '' || rawMkt === 0 || rawMkt === 145.5 || rawMkt === 230.0) return null
+  const n = Number(rawMkt)
+  return (Number.isFinite(n) && n > 40) ? n : null
+}
+
+function inferPoolSegment(th, ta) {
+  const pool = inferBIndexPool(th, ta)
+  if (pool === 'NBA') return 'NBA_MEN'
+  if (pool === 'NCAA_D1' || pool === 'NCAA_D2') return 'NCAA_MEN'
+  return 'FIBA_CORE'
+}
+
+function checkOverExclusions(th, ta, opts = {}) {
+  if (!th || !ta) return { ok: false, reason: 'MISSING_TEAMS' }
+  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return { ok: false, reason: 'LOW_BINDEX_GAMES' }
+  if (th.over_score == null || ta.over_score == null) return { ok: false, reason: 'NO_OVER_SCORE' }
+
+  const seg = opts.segment || inferPoolSegment(th, ta)
+  if (seg === 'NCAA_MEN') return { ok: false, reason: 'NCAA_MEN', seg }
+
+  const resolvedTier = opts.leagueTier || th.league_tier || ta.league_tier || null
+  if (resolvedTier === 'TIER_F') return { ok: false, reason: 'TIER_F', seg }
+  if (opts.earlySeasonFlag) return { ok: false, reason: 'EARLY_SEASON', seg }
+  if (opts.gradedMin != null && opts.gradedMin < 3) return { ok: false, reason: 'SHALLOW_SEASON', seg }
+
+  const mkt = getValidBasketballMarket(opts.marketTotal)
+  if (mkt != null && mkt < 155) return { ok: false, reason: 'MKT_LT_155', seg, mkt }
+
+  return { ok: true, seg, mkt }
+}
+
+export function evalOvrLowTov(th, ta = th, minOvr = 60, opts = {}) {
+  const base = checkOverExclusions(th, ta, opts)
+  const homeOvr = th?.over_score != null ? Number(th.over_score) : null
+  const awayOvr = ta?.over_score != null ? Number(ta.over_score) : null
+  if (!base.ok) return base.reason === 'MISSING_TEAMS' || base.reason === 'LOW_BINDEX_GAMES' || base.reason === 'NO_OVER_SCORE' ? null : { match: false, excludedReason: base.reason, homeOvr, awayOvr }
+
   const driver = evalPoolOverDriver(th, ta)
   if (!driver) return null
-  const homeOvr = Number(th.over_score)
-  const awayOvr = Number(ta.over_score)
   return {
     match: homeOvr >= minOvr && awayOvr >= minOvr && driver.match,
     pool: driver.pool,
@@ -108,19 +140,31 @@ export function evalOvrLowTov(th, ta = th, minOvr = 60) {
     avgTov: driver.avg,
     homeOvr,
     awayOvr,
+    mkt: base.mkt,
   }
 }
 
-export function evalBothOvr70(th, ta = th) {
-  if (!th || !ta) return null
-  if ((th.games || 0) < 5 || (ta.games || 0) < 5) return null
-  if (th.over_score == null || ta.over_score == null) return null
-  const homeOvr = Number(th.over_score)
-  const awayOvr = Number(ta.over_score)
+export function evalBothOvr70(th, ta = th, opts = {}) {
+  const base = checkOverExclusions(th, ta, opts)
+  const homeOvr = th?.over_score != null ? Number(th.over_score) : null
+  const awayOvr = ta?.over_score != null ? Number(ta.over_score) : null
+  if (!base.ok) return base.reason === 'MISSING_TEAMS' || base.reason === 'LOW_BINDEX_GAMES' || base.reason === 'NO_OVER_SCORE' ? null : { match: false, excludedReason: base.reason, homeOvr, awayOvr }
+
+  const driver = evalPoolOverDriver(th, ta)
+  const hasDriver = Boolean(driver?.match)
+  if (base.seg === 'FIBA_CORE' && !hasDriver) {
+    const mdl = opts.modelTotal != null ? Number(opts.modelTotal) : null
+    const edge = (base.mkt != null && mdl != null && Number.isFinite(mdl)) ? (mdl - base.mkt) : null
+    if (edge == null || edge >= 0) {
+      return { match: false, excludedReason: 'FIBA_NO_DRIVER', homeOvr, awayOvr, mkt: base.mkt }
+    }
+  }
   return {
     match: homeOvr >= 70 && awayOvr >= 70,
+    hasDriver,
     homeOvr,
     awayOvr,
+    mkt: base.mkt,
   }
 }
 
@@ -128,10 +172,10 @@ export function evalLowTovOnly(th, ta = th) {
   return evalPoolOverDriver(th, ta)
 }
 
-export function evalOverPreset(th, ta, preset) {
-  if (preset === 'ovr_low_tov') return evalOvrLowTov(th, ta, 60)
-  if (preset === 'ovr70_low_tov') return evalOvrLowTov(th, ta, 70)
-  if (preset === 'both_ovr_70') return evalBothOvr70(th, ta)
+export function evalOverPreset(th, ta, preset, opts = {}) {
+  if (preset === 'ovr_low_tov') return evalOvrLowTov(th, ta, 60, opts)
+  if (preset === 'ovr70_low_tov') return evalOvrLowTov(th, ta, 70, opts)
+  if (preset === 'both_ovr_70') return evalBothOvr70(th, ta, opts)
   return null
 }
 
@@ -142,13 +186,17 @@ export function evalBothUnd(th, ta, minScore = 60, opts = {}) {
   const homeUnd = Number(th.under_score)
   const awayUnd = Number(ta.under_score)
   const minUnd = Math.min(homeUnd, awayUnd)
+
+  const seg = opts?.segment || inferPoolSegment(th, ta)
+  if (seg === 'NCAA_MEN' || seg === 'NBA_MEN') {
+    return { match: false, excludedReason: seg, homeUnd, awayUnd, minUnd }
+  }
   const resolvedTier = opts?.leagueTier || th.league_tier || ta.league_tier || null
   if (resolvedTier === 'TIER_S') {
     return { match: false, excludedReason: 'TIER_S', homeUnd, awayUnd, minUnd }
   }
-  const rawMkt = opts?.marketTotal
-  const mkt = (rawMkt != null && rawMkt !== 0 && rawMkt !== 145.5 && rawMkt !== 230.0) ? Number(rawMkt) : null
-  if (mkt != null && Number.isFinite(mkt) && mkt > 40 && minUnd < 73 && mkt < 150) {
+  const mkt = getValidBasketballMarket(opts?.marketTotal)
+  if (mkt != null && minUnd < 73 && mkt < 150) {
     return { match: false, excludedReason: 'LOW_UND_LOW_MKT', homeUnd, awayUnd, minUnd, mkt }
   }
   return {
@@ -161,13 +209,17 @@ export function evalBothUnd(th, ta, minScore = 60, opts = {}) {
 }
 
 export const MC_BAND_OPTIONS = {
-  ge_70: { lo: 70, hi: 100, includeBothHalves: true, label: '🎯 MC ≥ 70%: ON', color: '#065f46', bg: '#d1fae5', border: '#10b981' },
+  ge_70: { lo: 70, htftLo: 75, hi: 100, includeBothHalves: true, label: '🎯 MC ≥ 70%: ON', color: '#065f46', bg: '#d1fae5', border: '#10b981' },
 }
 
-export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'all') {
+export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'all', opts = {}) {
   const cfg = MC_BAND_OPTIONS[preset]
   if (!cfg || !mc) return { match: false, hits: [], cfg: null }
+  if (opts?.earlySeasonFlag || opts?.leagueTier === 'TIER_F') {
+    return { match: false, hits: [], cfg: null, excludedReason: opts?.earlySeasonFlag ? 'EARLY_SEASON' : 'TIER_F' }
+  }
   const { lo, hi, includeBothHalves } = cfg
+  const htftLo = cfg.htftLo ?? lo
   const hits = []
 
   const ht = mc.ht_ft_double
@@ -175,7 +227,7 @@ export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'a
     const pHtH = Number(ht.home_ht_ft_pct ?? 0)
     const pHtA = Number(ht.away_ht_ft_pct ?? 0)
     const pHt = Math.max(pHtH, pHtA)
-    if (pHt >= lo && pHt <= hi) {
+    if (pHt >= htftLo && pHt <= hi) {
       const team = pHtH >= pHtA ? homeTeam : awayTeam
       hits.push({ key: 'htft', text: `🔒 ${team} HT/FT ${pHt}%`, prob: pHt })
     }
@@ -196,28 +248,36 @@ export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'a
 }
 
 export const FIBA_EDGE_OPTIONS = {
-  all_verified: { label: '🎯 All Verified FIBA ≥60% (63.3% · +18.0%)', shortLabel: 'All Verified' },
-  discord_mc: { label: '📉 Fixed Discordant Under (64.4% · +20.4%)', shortLabel: 'Disc. Under' },
-  extreme_15: { label: '🏆 Extreme Edge ≥15 (62.5% · +16.2%)', shortLabel: 'Edge ≥15' },
-  under: { label: '🔴 Verified FIBA Unders Only (66.7%)', shortLabel: 'FIBA Under' },
+  all_verified: { label: '🎯 All Verified FIBA', statKey: 'fiba_all_verified', fallbackWr: 70.5, fallbackRoi: 31.6, shortLabel: 'All Verified' },
+  discord_mc: { label: '📉 Fixed Discordant Under', statKey: 'fiba_discord_mc', fallbackWr: 70.8, fallbackRoi: 32.4, shortLabel: 'Disc. Under' },
+  extreme_15: { label: '🏆 Extreme Edge ≥15', statKey: 'fiba_extreme_15', fallbackWr: 70.2, fallbackRoi: 30.9, shortLabel: 'Edge ≥15' },
+  under: { label: '🔴 Verified FIBA Under', statKey: 'fiba_under', fallbackWr: 75.9, fallbackRoi: 41.8, shortLabel: 'FIBA Under' },
 }
 
-export function isFibaCoreSegment(game) {
-  if (!game) return false
+export function getBasketballSegment(game) {
+  if (!game) return 'FIBA_CORE'
   const primary = game?.predictions?.adv || game?.predictions?.srs || game
   const seg = primary?.league_segment || game?.league_segment
-  if (seg && seg !== 'WOMEN') return seg === 'FIBA_CORE'
+  if (seg && seg !== 'WOMEN') return seg
   const c = String(primary?.country || game?.country || '').toUpperCase().trim()
   const l = String(primary?.league || game?.league || '').toUpperCase().trim()
   const h = String(primary?.home_team || game?.home_team || '').toUpperCase().trim()
   const a = String(primary?.away_team || game?.away_team || '').toUpperCase().trim()
   const isWomen = l.includes('WOMEN') || l.includes('(W)') || l.includes('WNBA') || l.includes('FEMENIN') || l.includes('FRAUEN') || l.includes('KOBIET') || h.endsWith(' W') || a.endsWith(' W') || h.endsWith(' (W)') || a.endsWith(' (W)')
-  if (isWomen || l.includes('NBA') || l.includes('G LEAGUE') || l.includes('G-LEAGUE') || l.includes('NCAA') || l.includes('COLLEGE')) return false
-  if (['CHINA', 'SOUTH KOREA', 'PHILIPPINES', 'TAIWAN'].includes(c) || l.includes('CBA') || l.includes('KBL') || l.includes('PBA')) return false
-  return true
+  if (isWomen) return 'WOMEN'
+  if (l.includes('G LEAGUE') || l.includes('G-LEAGUE')) return 'NBA_GLEAGUE'
+  if (l.includes('NBA')) return 'NBA_MEN'
+  if (l.includes('NCAA') || l.includes('COLLEGE')) return 'NCAA_MEN'
+  if (['CHINA', 'SOUTH KOREA', 'PHILIPPINES', 'TAIWAN'].includes(c) || l.includes('CBA') || l.includes('KBL') || l.includes('PBA')) return 'ASIA'
+  return 'FIBA_CORE'
 }
 
-export function evalFibaEdge(game, mode = 'all') {
+export function isFibaCoreSegment(game) {
+  if (!game) return false
+  return getBasketballSegment(game) === 'FIBA_CORE'
+}
+
+export function evalFibaEdge(game, mode = 'all', opts = {}) {
   if (!isFibaCoreSegment(game)) return null
   const primary = game?.predictions?.adv || game?.predictions?.srs || game
   const mktRaw = primary?.market_total ?? game?.market_total
@@ -228,6 +288,11 @@ export function evalFibaEdge(game, mode = 'all') {
   if (!Number.isFinite(mkt) || !Number.isFinite(mt) || mkt <= 40 || mkt === 145.5 || mkt === 230.0) {
     return null
   }
+
+  const lt = opts?.leagueTier || primary?.league_tier || game?.league_tier || null
+  const ghRaw = opts?.gradedH ?? primary?.graded_h ?? game?.graded_h
+  const gaRaw = opts?.gradedA ?? primary?.graded_a ?? game?.graded_a
+  const minGraded = (ghRaw != null && gaRaw != null) ? Math.min(Number(ghRaw), Number(gaRaw)) : 0
 
   const edge = Math.round((mt - mkt) * 10) / 10
   const advTot = primary?.adv_total != null ? Number(primary.adv_total) : (game?.adv_total != null ? Number(game.adv_total) : null)
@@ -271,12 +336,26 @@ export function evalFibaEdge(game, mode = 'all') {
   })
 
   const hits = []
-  if (agr === 'DISCORDANT' && advEdge != null && advEdge < 0 && (srsEdge == null || srsEdge > 0) && mcTot != null && mcTot < mkt) {
-    hits.push(make('discord_mc', 'UNDER', 'ULTRA', '64.4% WR (+20.4% ROI)', '📉 Fixed Discordant Under', 'FIBA_DISCORDANT_MC_UNDER', 'ADV & MC Under vs Lagged SRS Over'))
+  const mcDiff = mcTot != null ? (mcTot - mkt) : null
+  if (
+    agr === 'DISCORDANT' &&
+    advEdge != null && advEdge < 0 &&
+    (srsEdge == null || srsEdge > 0) &&
+    mcDiff != null && mcDiff > -4.0 && mcDiff < 0.0 &&
+    lt !== 'TIER_S' && lt !== 'TIER_F'
+  ) {
+    hits.push(make('discord_mc', 'UNDER', 'ULTRA', '70.8% WR (+32.4% ROI)', '📉 Fixed Discordant Under', 'FIBA_DISCORDANT_MC_UNDER', 'ADV & MC Under (-4 < MC-Mkt < 0) vs Lagged SRS Over | Excl Tier S/F'))
   }
-  if (Math.abs(edge) >= 15.0 && edge !== 0) {
+  if (
+    Math.abs(edge) >= 15.0 && edge !== 0 &&
+    lt !== 'TIER_F' &&
+    !(mkt >= 145.0 && mkt < 155.0) &&
+    minGraded >= 3 &&
+    agr !== 'CONFIRMED_OVER' &&
+    (div == null || div <= 4.0)
+  ) {
     const sig = edge > 0 ? 'OVER' : 'UNDER'
-    hits.push(make('extreme_15', sig, 'ULTRA', '62.5% WR (+16.2% ROI)', `🏆 Extreme Edge ${sig}`, 'FIBA_EXTREME_EDGE_15', 'Extreme |Model - Market| >= 15.0 pts'))
+    hits.push(make('extreme_15', sig, 'ULTRA', '69.7% WR (70.2% RO, +30.9% ROI)', `🏆 Extreme Edge ${sig}`, 'FIBA_EXTREME_EDGE_15', 'Extreme |Model - Market| >= 15.0 pts | Excl Tier F / 145-155 / Shallow / Conf Over / Div>4'))
   }
 
   if (hits.length === 0) return null
@@ -369,8 +448,20 @@ export function evalMcTotalEdge(game, mode = 'all') {
   const absDiff = Math.abs(diff)
   const mdl = mdlRaw != null ? Number(mdlRaw) : null
 
+  const early = Boolean(primary?.early_season_flag ?? game?.early_season_flag)
+  let div = primary?.model_divergence != null
+    ? Number(primary.model_divergence)
+    : (game?.model_divergence != null ? Number(game.model_divergence) : null)
+  if (div == null) {
+    const advT = primary?.adv_total != null ? Number(primary.adv_total) : (game?.adv_total != null ? Number(game.adv_total) : null)
+    const srsT = primary?.srs_total != null ? Number(primary.srs_total) : (game?.srs_total != null ? Number(game.srs_total) : null)
+    if (advT != null && srsT != null && Number.isFinite(advT) && Number.isFinite(srsT)) {
+      div = Math.round(Math.abs(advT - srsT) * 10) / 10
+    }
+  }
+
   let match = true
-  if (mode === 'gt_12') match = absDiff > 12.0
+  if (mode === 'gt_12') match = absDiff > 12.0 && !early && (div == null || div <= 4.0)
   else if (mode === 'close_3') match = absDiff <= 3.0
 
   return {
@@ -384,4 +475,40 @@ export function evalMcTotalEdge(game, mode = 'all') {
     unPct: mc.market_under_pct ?? null,
     anchor: mc.inputs?.anchor_source ?? null,
   }
+}
+
+export function getFilterWinStat(signalStats, key) {
+  return signalStats?.filter_win_rates?.filters?.[key] || null
+}
+
+export function formatFilterOptionLabel(baseLabel, signalStats, key, opts = {}) {
+  const { showRoi = true, fallbackWr = null, fallbackRoi = null, wrSuffix = '' } = opts
+  const st = getFilterWinStat(signalStats, key)
+  const wr = st?.display_wr != null ? Number(st.display_wr) : fallbackWr
+  const roi = st?.display_roi != null ? Number(st.display_roi) : fallbackRoi
+  if (wr == null || !Number.isFinite(wr)) return baseLabel
+  const wrPart = `${wr.toFixed(1)}%${wrSuffix}`
+  if (showRoi && roi != null && Number.isFinite(roi)) {
+    const sign = roi >= 0 ? '+' : ''
+    return `${baseLabel} (${wrPart} · ${sign}${roi.toFixed(1)}%)`
+  }
+  return `${baseLabel} (${wrPart})`
+}
+
+export function formatFilterTooltip(baseDesc, signalStats, key) {
+  const st = getFilterWinStat(signalStats, key)
+  if (!st) return baseDesc
+  const parts = []
+  if (st.ro && st.ro.total > 0) {
+    const rSign = st.ro.roi >= 0 ? '+' : ''
+    parts.push(`RO: ${st.ro.wins}-${st.ro.losses} (${st.ro.wr.toFixed(1)}%, ${rSign}${st.ro.roi.toFixed(1)}% ROI)`)
+  }
+  if (st.all && st.all.total > 0) {
+    parts.push(`ALL: ${st.all.wins}-${st.all.losses} (${st.all.wr.toFixed(1)}%)`)
+  }
+  if (st.fiba_ro && st.fiba_ro.total > 0) {
+    parts.push(`FIBA RO: ${st.fiba_ro.wins}-${st.fiba_ro.losses} (${st.fiba_ro.wr.toFixed(1)}%)`)
+  }
+  const updated = signalStats?.filter_win_rates?.updated_at?.slice(0, 16)?.replace('T', ' ')
+  return `${baseDesc}\nAuto-Updated Stats: ${parts.join(' | ')}${updated ? ` · ${updated}` : ''}`
 }

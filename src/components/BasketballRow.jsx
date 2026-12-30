@@ -698,7 +698,10 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </span>
             )}
             {filterMc !== 'all' && mc_sim && (() => {
-              const mcRes = evalMcBand(mc_sim, home_team, away_team, filterMc)
+              const mcRes = evalMcBand(mc_sim, home_team, away_team, filterMc, {
+                earlySeasonFlag: Boolean(primary?.early_season_flag ?? consolidatedGame?.early_season_flag),
+                leagueTier: primary?.league_tier || consolidatedGame?.league_tier || null,
+              })
               if (!mcRes.match) return null
               const cfg = mcRes.cfg
               return (
@@ -720,9 +723,19 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               )
             })()}
             {mc_sim && market_total > 40 && (() => {
-              const mcEdge = evalMcTotalEdge({ mc_sim, market_total, model_total }, 'all')
+              const mcObj = {
+                mc_sim,
+                market_total,
+                model_total,
+                early_season_flag: primary?.early_season_flag ?? consolidatedGame?.early_season_flag,
+                model_divergence: primary?.model_divergence ?? consolidatedGame?.model_divergence,
+                adv_total: primary?.adv_total ?? consolidatedGame?.adv_total,
+                srs_total: primary?.srs_total ?? consolidatedGame?.srs_total,
+              }
+              const mcEdge = evalMcTotalEdge(mcObj, 'all')
               if (mcEdge.absDiff == null) return null
-              const showBadge = filterMcEdge !== 'all' || mcEdge.absDiff > 12.0
+              const isStrongGt12 = evalMcTotalEdge(mcObj, 'gt_12').match
+              const showBadge = filterMcEdge !== 'all' || isStrongGt12
               if (!showBadge) return null
               const sideShort = mcEdge.side === 'OVER' ? 'OV' : mcEdge.side === 'UNDER' ? 'UN' : 'EQ'
               const sidePct = mcEdge.side === 'OVER' ? mcEdge.ovPct : mcEdge.side === 'UNDER' ? mcEdge.unPct : null
@@ -754,7 +767,11 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               )
             })()}
             {filterFibaEdge !== 'all' && (() => {
-              const fe = evalFibaEdge(primary?.market_total ? primary : consolidatedGame, filterFibaEdge)
+              const fe = evalFibaEdge(primary?.market_total ? primary : consolidatedGame, filterFibaEdge, {
+                leagueTier: primary?.league_tier || consolidatedGame?.league_tier || null,
+                gradedH: primary?.graded_h ?? consolidatedGame?.graded_h,
+                gradedA: primary?.graded_a ?? consolidatedGame?.graded_a,
+              })
               if (!fe) return null
               const isOver = fe.signal === 'OVER'
               const badgeColor = isOver ? '#10b981' : '#38bdf8'

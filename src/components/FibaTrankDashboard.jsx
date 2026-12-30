@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { fetchFibaTrankRatings, fetchPredictions } from '../api'
-import { evalOverPreset, evalBothUnd } from '../utils'
+import { evalOverPreset, evalBothUnd, getBasketballSegment, formatFilterOptionLabel, formatFilterTooltip } from '../utils'
 
 const DEFAULT_ASC_COLS = new Set(['rank', 'league_rank', 'adj_d', 'opp_ts_pct', 'tov_pct', 'vol', 'team_mae'])
 
@@ -20,7 +20,7 @@ function normTeam(s) {
   return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
 }
 
-export default function FibaTrankDashboard({ todayPredictions = [], selectedDate = '', availableDates = [] }) {
+export default function FibaTrankDashboard({ todayPredictions = [], selectedDate = '', availableDates = [], signalStats = null }) {
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
   const [poolFilter, setPoolFilter] = useState('FIBA') // 'FIBA' | 'NCAA_D1' | 'NCAA_D2' | 'all'
@@ -134,11 +134,21 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       const aName = p.away_team || ''
       const nh = normTeam(hName)
       const na = normTeam(aName)
+      const seg = getBasketballSegment(p)
+      const gMin = (p.graded_h != null && p.graded_a != null) ? Math.min(Number(p.graded_h), Number(p.graded_a)) : null
+      const meta = {
+        market_total: p.market_total ?? null,
+        model_total: p.model_total ?? null,
+        league_tier: p.league_tier ?? null,
+        early_season_flag: Boolean(p.early_season_flag),
+        graded_min: gMin,
+        segment: seg,
+      }
       if (nh && !map.has(nh)) {
-        map.set(nh, { isHome: true, oppName: aName, opp: findInLid(canonLid, aName), market_total: p.market_total ?? null, league_tier: p.league_tier ?? null })
+        map.set(nh, { isHome: true, oppName: aName, opp: findInLid(canonLid, aName), ...meta })
       }
       if (na && !map.has(na)) {
-        map.set(na, { isHome: false, oppName: hName, opp: findInLid(canonLid, hName), market_total: p.market_total ?? null, league_tier: p.league_tier ?? null })
+        map.set(na, { isHome: false, oppName: hName, opp: findInLid(canonLid, hName), ...meta })
       }
     }
     return byLid
@@ -216,19 +226,33 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
       if (leagueFilter !== 'all' && String(t.league_id) !== leagueFilter) return false
       if (tierFilter !== 'all' && t.league_tier !== tierFilter) return false
       if (overPreset !== 'all') {
-        const opp = dateFilter !== 'all' ? getDateMatchup(t.league_id, t.team)?.opp : t
-        const check = evalOverPreset(t, opp, overPreset)
-        if (!check?.match) return false
+        const lTier = t.league_tier || leagueTierMap.get(String(t.league_id)) || null
+        if (dateFilter !== 'all') {
+          const m = getDateMatchup(t.league_id, t.team)
+          const check = evalOverPreset(t, m?.opp, overPreset, {
+            marketTotal: m?.market_total,
+            modelTotal: m?.model_total,
+            leagueTier: m?.league_tier || lTier,
+            earlySeasonFlag: m?.early_season_flag,
+            gradedMin: m?.graded_min,
+            segment: m?.segment,
+          })
+          if (!check?.match) return false
+        } else {
+          const check = evalOverPreset(t, t, overPreset, { leagueTier: lTier })
+          if (!check?.match) return false
+        }
       }
       if (underPreset !== 'all') {
         const minUnd = Number(underPreset)
         const lTier = t.league_tier || leagueTierMap.get(String(t.league_id)) || null
         if (dateFilter !== 'all') {
           const m = getDateMatchup(t.league_id, t.team)
-          const check = evalBothUnd(t, m?.opp, minUnd, { marketTotal: m?.market_total, leagueTier: m?.league_tier || lTier })
+          const check = evalBothUnd(t, m?.opp, minUnd, { marketTotal: m?.market_total, leagueTier: m?.league_tier || lTier, segment: m?.segment })
           if (!check?.match) return false
         } else {
-          if (lTier === 'TIER_S' || (t.games || 0) < 5 || t.under_score == null || Number(t.under_score) < minUnd) return false
+          const check = evalBothUnd(t, t, minUnd, { leagueTier: lTier })
+          if (!check?.match) return false
         }
       }
       if (q) {
@@ -382,15 +406,19 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               : overPreset === 'both_ovr_70'
                 ? { background: '#16a34a', borderColor: '#4ade80', color: '#fff' }
                 : {}}
-          title="Cycle Over Filters (FIBA Core): 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> Off"
+          title={formatFilterTooltip(
+            'Cycle Over Filters (excl. NCAA_MEN, Mkt < 155, early season, <3 graded, TIER_F)',
+            signalStats,
+            overPreset === 'ovr_low_tov' ? 'ovr_low_tov' : overPreset === 'ovr70_low_tov' ? 'ovr70_low_tov' : 'both_ovr_70'
+          )}
         >
           {overPreset === 'ovr_low_tov'
-            ? '💎 OVR60 + Driver'
+            ? formatFilterOptionLabel('💎 OVR60+Drv', signalStats, 'ovr_low_tov', { fallbackWr: 63.1, fallbackRoi: 18.9 })
             : overPreset === 'ovr70_low_tov'
-              ? '🔥 OVR70 + Driver'
+              ? formatFilterOptionLabel('🔥 OVR70+Drv', signalStats, 'ovr70_low_tov', { fallbackWr: 65.7, fallbackRoi: 24.0 })
               : overPreset === 'both_ovr_70'
-                ? '🚀 Both OVR ≥ 70'
-                : '📈 Over Filters'}
+                ? formatFilterOptionLabel('🚀 Both OVR≥70', signalStats, 'both_ovr_70', { fallbackWr: 64.9, fallbackRoi: 22.3 })
+                : formatFilterOptionLabel('📈 Over Filters', signalStats, 'ovr70_low_tov', { showRoi: false, fallbackWr: 65.7 })}
         </button>
 
         <button
@@ -401,15 +429,19 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
             : underPreset === '70'
               ? { background: '#7c3aed', borderColor: '#a78bfa', color: '#fff' }
               : {}}
-          title={dateFilter !== 'all'
-            ? 'Cycle Under Filters (excl. Tier S & min(UND)<73 + Mkt<150): 📉 Both UND >= 60 -> 🔒 Both UND >= 70 -> Off'
-            : 'Cycle Under Filters (excl. Tier S): 📉 UND >= 60 -> 🔒 UND >= 70 -> Off'}
+          title={formatFilterTooltip(
+            dateFilter !== 'all'
+              ? 'Cycle Under Filters (excl. TIER_S, NCAA_MEN, NBA_MEN & min(UND)<73 + Mkt<150)'
+              : 'Cycle Under Filters (excl. TIER_S, NCAA_MEN, NBA_MEN)',
+            signalStats,
+            underPreset === '60' ? 'und_60' : 'und_70'
+          )}
         >
           {underPreset === '60'
-            ? (dateFilter !== 'all' ? '📉 Both UND ≥ 60' : '📉 UND ≥ 60')
+            ? formatFilterOptionLabel('📉 Both UND≥60', signalStats, 'und_60', { fallbackWr: 71.3, fallbackRoi: 31.6 })
             : underPreset === '70'
-              ? (dateFilter !== 'all' ? '🔒 Both UND ≥ 70' : '🔒 UND ≥ 70')
-              : '📉 Both UND'}
+              ? formatFilterOptionLabel('🔒 Both UND≥70', signalStats, 'und_70', { fallbackWr: 82.4, fallbackRoi: 52.1 })
+              : formatFilterOptionLabel('📉 Both UND', signalStats, 'und_70', { showRoi: false, fallbackWr: 82.4 })}
         </button>
       </div>
 
