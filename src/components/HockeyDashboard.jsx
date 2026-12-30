@@ -96,7 +96,7 @@ export default function HockeyDashboard() {
   // Board sub-controls
   const [boardSource, setBoardSource] = useState('upcoming') // 'upcoming' | 'recent'
   const [strongOnly, setStrongOnly] = useState(false)
-  const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'tt_o25' | 'tt_u35' | 'btts2' | 'dog_p15' | 'fav_m15' | 'dc72' | 'u65' | 'ou55' | 'p1_15'
+  const [boardFilter, setBoardFilter] = useState('all') // 'all' | 'tt_o25' | 'tt_u25' | 'tt_u35' | 'btts2' | 'dog_p15' | 'fav_m15' | 'dc72' | 'u65' | 'ou55' | 'p1_15'
   const [dateFilter, setDateFilter] = useState('all')
 
   // Power Rankings controls
@@ -433,6 +433,10 @@ export default function HockeyDashboard() {
       const tt = m.team_totals_ou?.[ttSettlement] || m.team_totals_ou?.incl_ot
       return tt && Math.max(tt.home?.['2.5']?.over ?? 0, tt.away?.['2.5']?.over ?? 0) >= 0.65
     }
+    if (boardFilter === 'tt_u25') {
+      const tt = m.team_totals_ou?.[ttSettlement] || m.team_totals_ou?.incl_ot
+      return tt && Math.max(tt.home?.['2.5']?.under ?? 0, tt.away?.['2.5']?.under ?? 0) >= 0.60
+    }
     if (boardFilter === 'tt_u35') {
       const tt = m.team_totals_ou?.[ttSettlement] || m.team_totals_ou?.incl_ot
       return tt && Math.max(tt.home?.['3.5']?.under ?? 0, tt.away?.['3.5']?.under ?? 0) >= 0.70
@@ -530,6 +534,8 @@ export default function HockeyDashboard() {
                   const isReg = ttSettlement === 'reg_60m'
                   const ttO25Pct = isReg ? gradeSummary.tt_reg_o25_65_accuracy_pct : gradeSummary.tt_o25_65_accuracy_pct
                   const ttO25N = isReg ? gradeSummary.tt_reg_o25_65_n : gradeSummary.tt_o25_65_n
+                  const ttU25Pct = isReg ? gradeSummary.tt_reg_u25_60_accuracy_pct : gradeSummary.tt_u25_60_accuracy_pct
+                  const ttU25N = isReg ? gradeSummary.tt_reg_u25_60_n : gradeSummary.tt_u25_60_n
                   const ttU35Pct = isReg ? gradeSummary.tt_reg_u35_70_accuracy_pct : gradeSummary.tt_u35_70_accuracy_pct
                   const ttU35N = isReg ? gradeSummary.tt_reg_u35_70_n : gradeSummary.tt_u35_70_n
                   const ttLabel = isReg ? '60m' : 'OT'
@@ -540,6 +546,7 @@ export default function HockeyDashboard() {
                       {gradeSummary.ou55_accuracy_pct != null && ` · O/U 5.5: ${gradeSummary.ou55_accuracy_pct}%`}
                       {gradeSummary.btts2_60_accuracy_pct != null && ` · BTTS 2+ ≥60%: ${gradeSummary.btts2_60_accuracy_pct}% (${gradeSummary.btts2_60_n})`}
                       {ttO25Pct != null && ` · TT O2.5 ≥65% (${ttLabel}): ${ttO25Pct}% (${ttO25N})`}
+                      {ttU25Pct != null && ` · TT U2.5 ≥60% (${ttLabel}): ${ttU25Pct}% (${ttU25N})`}
                       {ttU35Pct != null && ` · TT U3.5 ≥70% (${ttLabel}): ${ttU35Pct}% (${ttU35N})`}
                       {gradeSummary.p1_15_accuracy_pct != null && ` · 1P O/U 1.5: ${gradeSummary.p1_15_accuracy_pct}%`}
                     </p>
@@ -605,6 +612,9 @@ export default function HockeyDashboard() {
               <button className={`trank-tab ${boardFilter === 'tt_o25' ? 'active' : ''}`} onClick={() => setBoardFilter('tt_o25')} title="Team Over 2.5 >= 65% under active TT rule (OT or 60m Reg)">
                 TT O2.5 ≥65%
               </button>
+              <button className={`trank-tab ${boardFilter === 'tt_u25' ? 'active' : ''}`} onClick={() => setBoardFilter('tt_u25')} title="Team Under 2.5 >= 60% under active TT rule (OT or 60m Reg)">
+                TT U2.5 ≥60%
+              </button>
               <button className={`trank-tab ${boardFilter === 'tt_u35' ? 'active' : ''}`} onClick={() => setBoardFilter('tt_u35')} title="Team Under 3.5 >= 70% under active TT rule (OT or 60m Reg)">
                 TT U3.5 ≥70%
               </button>
@@ -642,7 +652,7 @@ export default function HockeyDashboard() {
                   <th className="trank-th" title="Regulation 60m 3-Way (Away / Draw / Home)">60m Reg (2-X-1)</th>
                   <th className="trank-th" title="Expected Final Score & Match Total Goals">Exp Goals</th>
                   <th className="trank-th" title="Totals Over/Under 5.5 & 6.5 Probabilities">Totals O/U</th>
-                  <th className="trank-th" title={`Individual Team Totals (${ttSettlement === 'reg_60m' ? '60m Reg — No OT' : 'Incl. OT'}): Away & Home O2.5 / U3.5`}>
+                  <th className="trank-th" title={`Individual Team Totals (${ttSettlement === 'reg_60m' ? '60m Reg — No OT' : 'Incl. OT'}): Away & Home ${boardFilter === 'tt_u25' ? 'U2.5' : 'O2.5'} / U3.5`}>
                     Indiv. Totals ({ttSettlement === 'reg_60m' ? '60m' : 'OT'})
                   </th>
                   <th className="trank-th" title="Puckline -1.5 / +1.5 Cover Probabilities">Puckline ±1.5</th>
@@ -719,16 +729,22 @@ export default function HockeyDashboard() {
                       <td className="trank-td trank-mono">
                         {ttSel.away?.['2.5'] && ttSel.home?.['2.5'] ? (
                           <>
-                            <div>
-                              A: <span className={ttSel.away['2.5'].over >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>O2.5 {(ttSel.away['2.5'].over * 100).toFixed(0)}%</span>
-                              {' · '}
-                              <span className={ttSel.away['3.5']?.under >= 0.70 ? 'trank-pos-hi trank-bold' : ''}>U3.5 {(ttSel.away['3.5'].under * 100).toFixed(0)}%</span>
-                            </div>
-                            <div className="trank-subpct">
-                              H: <span className={ttSel.home['2.5'].over >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>O2.5 {(ttSel.home['2.5'].over * 100).toFixed(0)}%</span>
-                              {' · '}
-                              <span className={ttSel.home['3.5']?.under >= 0.70 ? 'trank-pos-hi trank-bold' : ''}>U3.5 {(ttSel.home['3.5'].under * 100).toFixed(0)}%</span>
-                            </div>
+                            {[
+                              ['A', ttSel.away, undefined],
+                              ['H', ttSel.home, 'trank-subpct'],
+                            ].map(([tag, sideTt, rowCls]) => {
+                              const showU25 = boardFilter === 'tt_u25'
+                              const primaryProb = showU25 ? sideTt['2.5'].under : sideTt['2.5'].over
+                              const primaryHit = primaryProb >= (showU25 ? 0.60 : 0.65)
+                              const u35Prob = sideTt['3.5']?.under ?? 0
+                              return (
+                                <div key={tag} className={rowCls}>
+                                  {tag}: <span className={primaryHit ? 'trank-pos-hi trank-bold' : ''}>{showU25 ? 'U2.5' : 'O2.5'} {(primaryProb * 100).toFixed(0)}%</span>
+                                  {' · '}
+                                  <span className={u35Prob >= 0.70 ? 'trank-pos-hi trank-bold' : ''}>U3.5 {(u35Prob * 100).toFixed(0)}%</span>
+                                </div>
+                              )
+                            })}
                           </>
                         ) : '—'}
                       </td>
