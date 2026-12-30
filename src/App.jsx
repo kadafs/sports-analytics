@@ -370,150 +370,16 @@ export function computeBufferHitRateRating(p, teamLbMap, teamLeaderboard) {
 export function getSmartEdgeInfo(p, teamLbMap, teamLeaderboard) {
   const seg = getLeagueSegment(p)
 
-  // ROUTE 5: FIBA CORE -> Dynamically evaluate audited 5-band portfolio (ignores stale legacy triggers)
+  // ROUTE 5: FIBA CORE -> Dynamically evaluate audited >=60% bands
   if (seg === 'FIBA_CORE') {
     return evalFibaEdge(p, 'all')
   }
 
-  // If non-FIBA backend already stamped smart_edge object with full trigger info, return it
-  if (p.smart_edge && p.smart_edge.signal && p.smart_edge.trigger) {
-    return p.smart_edge
-  }
-  const segLabel = p.league_segment_label || (
-    seg === 'NBA_MEN' ? 'NBA Men (48m)' :
-      seg === 'NCAA_MEN' ? 'NCAA Men (College)' :
-        seg === 'NBA_GLEAGUE' ? 'NBA G-League' :
-          seg === 'ASIA' ? 'Asian Leagues' :
-            seg === 'WOMEN' ? "Women's Basketball" : 'FIBA Core (40m)'
-  )
-
-  // ROUTE 1: WOMEN & ASIA -> Parked from Smart Edge
-  if (seg === 'WOMEN' || seg === 'ASIA') {
-    return null
-  }
-
-  // Dual-model and market metrics
-  let mkt = p.market_total
-  if (mkt === 145.5 || mkt === 230.0 || mkt === 0) mkt = null
-  else if (mkt != null) mkt = Number(mkt)
-
-  const advTot = p.adv_total != null ? Number(p.adv_total) : null
-  const srsTot = p.srs_total != null ? Number(p.srs_total) : null
-
-  let advEdge = p.adv_edge != null ? Number(p.adv_edge) : null
-  let srsEdge = p.srs_edge != null ? Number(p.srs_edge) : null
-
-  if (mkt != null) {
-    if (advEdge == null && advTot != null) advEdge = Math.round((advTot - mkt) * 10) / 10
-    if (srsEdge == null && srsTot != null) srsEdge = Math.round((srsTot - mkt) * 10) / 10
-  }
-
-  let div = p.model_divergence != null ? Number(p.model_divergence) : null
-  if (div == null && advTot != null && srsTot != null) {
-    div = Math.round(Math.abs(advTot - srsTot) * 10) / 10
-  }
-
-  let agreement = p.model_agreement
-  if (!agreement && advEdge != null && srsEdge != null) {
-    if (advEdge < 0 && srsEdge < 0) agreement = 'CONFIRMED_UNDER'
-    else if (advEdge > 0 && srsEdge > 0) agreement = 'CONFIRMED_OVER'
-    else if ((advEdge > 0 && srsEdge < 0) || (advEdge < 0 && srsEdge > 0)) agreement = 'DISCORDANT'
-  }
-
-  const band = (p.confidence_score_band || '').trim()
-  const buf = computeBufferHitRateRating(p, teamLbMap, teamLeaderboard)
-  const isStrongBuffer = ['[ELITE BUFFER]', '[STRONG BUFFER]'].includes(buf?.tier)
-  const isSmartOver = isStrongBuffer && ['[LOW]', '[AVOID]'].includes(band)
-
-  // ROUTE 2: NBA MEN (48-Min High-Pace Over, Unders strictly disabled due to 40% failure)
-  if (seg === 'NBA_MEN') {
-    if (isSmartOver || (advEdge != null && advEdge >= 3.0 && srsEdge != null && srsEdge >= 3.0)) {
-      return {
-        signal: 'OVER',
-        tier: 'ELITE',
-        recommendation: 'BET FULL-TIME OVER',
-        win_rate: '66.7% WR',
-        tag: '📈 Smart Over',
-        trigger: 'NBA_PACE_OVER',
-        trigger_label: '48-Min High-Pace Scoring Lead',
-        segment: seg,
-        segment_label: segLabel,
-        buffer_tier: buf?.tier,
-        confidence_band: band,
-        model_agreement: agreement,
-        model_divergence: div,
-      }
-    }
-    return null
-  }
-
-  // ROUTE 3: NCAA MEN (College High-Line Under Discipline)
-  if (seg === 'NCAA_MEN') {
-    const isAdvOSrsU = advEdge != null && srsEdge != null && advEdge > 0 && srsEdge < 0
-    if (isAdvOSrsU && band !== '[MODERATE]' && ((div != null && div >= 3.1) || band === '[SOLID]')) {
-      return {
-        signal: 'UNDER',
-        tier: 'ULTRA',
-        recommendation: 'BET FULL-TIME UNDER',
-        win_rate: '80%+ WR',
-        tag: '📉 Smart Under',
-        trigger: 'NCAA_DISCORDANT_UNDER',
-        trigger_label: 'NCAA Discordant SRS Under',
-        segment: seg,
-        segment_label: segLabel,
-        buffer_tier: buf?.tier || '[UNTRACKED]',
-        confidence_band: band,
-        model_agreement: agreement,
-        model_divergence: div,
-      }
-    }
-    if (agreement === 'CONFIRMED_UNDER' && band !== '[LOW]' && !isSmartOver) {
-      return {
-        signal: 'UNDER',
-        tier: 'ELITE',
-        recommendation: 'BET FULL-TIME UNDER',
-        win_rate: '65.7% WR',
-        tag: '📉 Smart Under',
-        trigger: 'NCAA_COLLEGE_UNDER',
-        trigger_label: 'College High-Line Under Discipline',
-        segment: seg,
-        segment_label: segLabel,
-        buffer_tier: buf?.tier || '[UNTRACKED]',
-        confidence_band: band,
-        model_agreement: agreement,
-        model_divergence: div,
-      }
-    }
-    return null
-  }
-
-  // ROUTE 4: NBA G-LEAGUE (Fade Inflated 230+ Lines)
-  if (seg === 'NBA_GLEAGUE') {
-    if (mkt != null && mkt >= 228.0 && (srsEdge == null || srsEdge <= 0 || advEdge == null || advEdge <= 0)) {
-      return {
-        signal: 'UNDER',
-        tier: 'ELITE',
-        recommendation: 'BET FULL-TIME UNDER',
-        win_rate: '73.7% WR',
-        tag: '📉 Smart Under',
-        trigger: 'GLEAGUE_INFLATED_UNDER',
-        trigger_label: 'Developmental Inflated Line Fade',
-        segment: seg,
-        segment_label: segLabel,
-        buffer_tier: buf?.tier,
-        confidence_band: band,
-        model_agreement: agreement,
-        model_divergence: div,
-      }
-    }
-    return null
-  }
-
-  // ROUTE 5: FIBA CORE handled via evalFibaEdge above
+  // All non-FIBA segments parked (<60% historical win rate)
   return null
 }
 
-function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, smartEdgeFilter = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterConfidence = 'all', filterDragDown = false, filterBuffer = 'all', filterShots = 'all', filterSDI = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterCreator = 'all', filterLeagueTier = 'all', filterVolatility = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all', filterFibaEdge = 'all') {
+function filterPredictions(predictions, decision, outcome, country, drawMin, sport, leaderboard = [], maxMape = 100, filterBttsHitRate = 0, filterWomen = 'all', hidePlayoffs = false, teamLeaderboard = [], filterCorner = 'all', filterO25 = 0, filterShots = 'all', filterNormalEdge = 'all', filterHsh = 'all', filterMinGames = 0, filterSegment = 'all', filterLeagueTier = 'all', filterOverPreset = 'all', bIndexMap = null, filterUnderPreset = 'all', filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all', filterFibaEdge = 'all') {
   // Pre-build O(1) lookup map for team leaderboard
   const teamLbMap = new Map(teamLeaderboard.map(t => [`${t.league_id}__${(t.name || '').toLowerCase()}`, t]))
   return predictions.filter(p => {
@@ -526,51 +392,19 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       const seg = getLeagueSegment(p)
       if (seg !== filterSegment) return false
     }
-    // Sport-specific decision mapping
+    // Decision filter: Football (exact btts_decision) & Basketball (MBET PLAY UNDER only)
     const pDecision = sport === 'football' ? p.btts_decision : p.decision
     if (decision !== 'all') {
       if (sport === 'basketball') {
-        const mkt = p.market_total
-        const mdl = p.model_total
-        const mbet = p.mbet_threshold || 6.5
-        const diff = (mkt && mdl && mkt > 50) ? (mdl - mkt) : 0
-        const absDiff = Math.abs(diff)
-
-        // High MBET: edge >= mbet + 1.5
-        const isHighEdge = (absDiff >= (mbet + 1.5)) || p.confidence === 'HIGH'
-        const isHighUnder = isHighEdge && (pDecision === 'PLAY UNDER' || (mkt - mdl) >= (mbet + 1.5))
-        const isHighOver = isHighEdge && (pDecision === 'PLAY OVER' || (mdl - mkt) >= (mbet + 1.5))
-
-        // Solid MBET: mbet <= edge < mbet + 1.5
-        const isSolidEdge = (absDiff >= mbet && absDiff < (mbet + 1.5)) || p.confidence === 'SOLID'
-        const isSolidUnder = isSolidEdge && (pDecision === 'PLAY UNDER' || ((mkt - mdl) >= mbet && (mkt - mdl) < (mbet + 1.5)))
-        const isSolidOver = isSolidEdge && (pDecision === 'PLAY OVER' || ((mdl - mkt) >= mbet && (mdl - mkt) < (mbet + 1.5)))
-
-        // All MBET Qualified: edge >= mbet
-        const isQualUnder = isHighUnder || isSolidUnder
-        const isQualOver = isHighOver || isSolidOver
-        const isQualPlay = isQualUnder || isQualOver
-
-        if (decision === 'all_mbet' || decision === 'plays_all') {
-          if (!isQualPlay) return false
-        } else if (decision === 'plays' || decision === 'plays_high') {
-          if (!isHighOver && !isHighUnder) return false
-        } else if (decision === 'solid' || decision === 'plays_solid') {
-          if (!isSolidOver && !isSolidUnder) return false
-        } else if (decision === 'PLAY UNDER' || decision === 'HIGH_UNDER') {
+        if (decision === 'PLAY UNDER') {
+          const mkt = p.market_total
+          const mdl = p.model_total
+          const mbet = p.mbet_threshold || 6.5
+          const diff = (mkt && mdl && mkt > 50) ? (mdl - mkt) : 0
+          const absDiff = Math.abs(diff)
+          const isHighEdge = (absDiff >= (mbet + 1.5)) || p.confidence === 'HIGH'
+          const isHighUnder = isHighEdge && (pDecision === 'PLAY UNDER' || (mkt && mdl && mkt > 50 && (mkt - mdl) >= (mbet + 1.5)))
           if (!isHighUnder) return false
-        } else if (decision === 'PLAY OVER' || decision === 'HIGH_OVER') {
-          if (!isHighOver) return false
-        } else if (decision === 'ALL_UNDER') {
-          if (!isQualUnder) return false
-        } else if (decision === 'ALL_OVER') {
-          if (!isQualOver) return false
-        } else if (decision === 'SOLID_UNDER') {
-          if (!isSolidUnder) return false
-        } else if (decision === 'SOLID_OVER') {
-          if (!isSolidOver) return false
-        } else if (decision === 'PASS') {
-          if (isQualPlay) return false
         } else if (pDecision !== decision) {
           return false
         }
@@ -714,69 +548,14 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       if (targetStats.mape > maxMape) return false
     }
 
-    // League Edge Tier Filter -- model O/U performance rank (Basketball only)
+    // League Edge Tier Filter -- model O/U performance rank (Basketball only; >=60% WR tiers only)
     if (sport === 'basketball' && filterLeagueTier !== 'all') {
       const stats = leaderboard.find(x => (p.league_id && x.league_id === p.league_id) || x.name === `${p.country?.toUpperCase()} — ${p.league?.toUpperCase()}`)
       const lTier = p.league_tier || stats?.league_tier || 'UNPROVEN'
       if (filterLeagueTier === 's' && lTier !== 'TIER_S') return false
-      if (filterLeagueTier === 'sa' && !['TIER_S', 'TIER_A'].includes(lTier)) return false
-      if (filterLeagueTier === 'sab' && !['TIER_S', 'TIER_A', 'TIER_B'].includes(lTier)) return false
-      if (filterLeagueTier === 'no_fade' && lTier === 'TIER_F') return false
     }
 
-    // Confidence Band Filter -- per-matchup (Basketball only)
-    if (sport === 'basketball' && filterConfidence !== 'all') {
-      const band = (p.confidence_score_band || '').trim()
-      if (filterConfidence === '[MODERATE]+') {
-        if (!['[ELITE]', '[HIGH]', '[SOLID]', '[MODERATE]'].includes(band)) return false
-      } else if (filterConfidence === '[SOLID]+') {
-        if (!['[ELITE]', '[HIGH]', '[SOLID]'].includes(band)) return false
-      } else if (filterConfidence === '[HIGH]+') {
-        if (!['[ELITE]', '[HIGH]'].includes(band)) return false
-      } else {
-        if (band !== filterConfidence) return false
-      }
-      // Enforce min_graded >= 3 (consistent with backend confidence engine default)
-      const gradedH = p.graded_h ?? 0
-      const gradedA = p.graded_a ?? 0
-      if (gradedH < 3 || gradedA < 3) return false
-    }
-
-    // Historical Buffer Hit Rate Filter (-5 pt buffer floor, Basketball only)
-    if (sport === 'basketball' && filterBuffer !== 'all') {
-      const buf = computeBufferHitRateRating(p, teamLbMap, teamLeaderboard)
-      if (filterBuffer === '[STRONG]+') {
-        if (!['[ELITE BUFFER]', '[STRONG BUFFER]'].includes(buf.tier)) return false
-      } else if (filterBuffer === '[ELITE BUFFER]') {
-        if (buf.tier !== '[ELITE BUFFER]') return false
-      } else if (filterBuffer === '[STRONG BUFFER]') {
-        if (buf.tier !== '[STRONG BUFFER]') return false
-      } else if (filterBuffer === '[NEUTRAL]') {
-        if (buf.tier !== '[NEUTRAL]') return false
-      } else if (filterBuffer === '[MARGINAL]') {
-        if (buf.tier !== '[MARGINAL]') return false
-      } else if (filterBuffer === '[AVOID]') {
-        if (buf.tier !== '[AVOID]') return false
-      }
-
-      // Enforce min_graded >= 3
-      const gradedH = p.graded_h ?? 0
-      const gradedA = p.graded_a ?? 0
-      if (gradedH < 3 || gradedA < 3) return false
-    }
-
-    // Smart Edge Filter (Basketball only)
-    // Historical Audit Restructure:
-    // 1. Strong+ Buffer + Solid / High / Elite Confidence ==> 📉 BET FULL-TIME UNDER (58% – 64% WR)
-    // 2. Strong+ Buffer + Low / Avoid Confidence          ==> 📈 BET FULL-TIME OVER  (61% – 70% WR)
-    if (sport === 'basketball' && smartEdgeFilter && smartEdgeFilter !== 'off') {
-      const se = getSmartEdgeInfo(p, teamLbMap, teamLeaderboard)
-      if (!se) return false
-
-      if (smartEdgeFilter === 'under' && se.signal !== 'UNDER') return false
-      if (smartEdgeFilter === 'over' && se.signal !== 'OVER') return false
-    }
-    // B-INDEX Over Preset Filter (Basketball only)
+    // B-INDEX Over Preset Filter (Basketball only; OVR70 + Driver >= 60% WR)
     if (sport === 'basketball' && filterOverPreset !== 'all') {
       const th = lookupBIndexTeam(bIndexMap, p.league_id, p.home_team)
       const ta = lookupBIndexTeam(bIndexMap, p.league_id, p.away_team)
@@ -794,7 +573,7 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     if (sport === 'basketball' && filterMc !== 'all') {
       if (!evalMcBand(p.mc_sim, p.home_team, p.away_team, filterMc).match) return false
     }
-    // Verified FIBA_CORE Edges Filter (Basketball only)
+    // Verified >=60% FIBA_CORE Edges Filter (Basketball only)
     if (sport === 'basketball' && filterFibaEdge !== 'all') {
       if (!evalFibaEdge(p, filterFibaEdge)) return false
     }
@@ -802,60 +581,8 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
     if (sport === 'basketball' && filterHcpEv) {
       if (!evalHandicapEv(p).match) return false
     }
-    // SDI & Creator Dependency Filters (Basketball only) — strictly read from prediction JSON
-    if (sport === 'basketball') {
-      const sdiH = p.sdiH || p.match_center?.sdiH || null
-      const sdiA = p.sdiA || p.match_center?.sdiA || null
 
-      if (filterSDI !== 'all') {
-        const hRisk = sdiH?.risk
-        const aRisk = sdiA?.risk
-        if (filterSDI === 'balanced') {
-          // Both teams must be GREEN (low scoring concentration)
-          if (!hRisk || !aRisk || hRisk !== 'GREEN' || aRisk !== 'GREEN') return false
-        } else if (filterSDI === 'green') {
-          // At least one team GREEN (low scoring concentration)
-          if (hRisk !== 'GREEN' && aRisk !== 'GREEN') return false
-        } else if (filterSDI === 'volatile') {
-          // At least one team RED (high star dependency)
-          if (hRisk !== 'RED' && aRisk !== 'RED') return false
-        } else if (filterSDI === 'no_data') {
-          // Only show games where NEITHER team has SDI data yet
-          if (hRisk || aRisk) return false
-        } else {
-          // Exact tier: at least one team must match (GREEN / AMBER / RED)
-          const tier = filterSDI.toUpperCase()
-          if (hRisk !== tier && aRisk !== tier) return false
-        }
-      }
-
-      if (filterCreator !== 'all') {
-        const hCR = sdiH?.playmaker_risk || null
-        const aCR = sdiA?.playmaker_risk || null
-        if (filterCreator === 'low') {
-          // Both teams LOW (balanced playmaking)
-          if (hCR !== 'LOW' || aCR !== 'LOW') return false
-        } else if (filterCreator === 'low_either') {
-          // At least one team LOW
-          if (hCR !== 'LOW' && aCR !== 'LOW') return false
-        } else if (filterCreator === 'high') {
-          // At least one team HIGH creator dependency
-          if (hCR !== 'HIGH' && aCR !== 'HIGH') return false
-        } else if (filterCreator === 'high_both') {
-          // Both teams HIGH creator dependency
-          if (hCR !== 'HIGH' || aCR !== 'HIGH') return false
-        } else if (filterCreator === 'no_data') {
-          // Only games with no playmaker data
-          if (hCR || aCR) return false
-        } else {
-          // Exact tier match (LOW / MODERATE / HIGH) — at least one team
-          const tier = filterCreator.toUpperCase()
-          if (hCR !== tier && aCR !== tier) return false
-        }
-      }
-    }
-
-    // Normal (Raw) Edge Filter (Basketball only)
+    // Normal (Raw) Edge Filter (Basketball only: >= 15.0 pts or Close <= 3.0 monitoring)
     if (sport === 'basketball' && filterNormalEdge !== 'all') {
       const mkt = p.market_total
       const mdl = p.model_total
@@ -864,49 +591,16 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
 
       const absEdge = Math.abs(edge)
 
-      if (filterNormalEdge === 'positive') {
-        if (edge <= 0) return false
-      } else if (filterNormalEdge === 'negative') {
-        if (edge >= 0) return false
-      } else if (filterNormalEdge === '5') {
-        if (absEdge < 5.0) return false
-      } else if (filterNormalEdge === '10') {
-        if (absEdge < 10.0) return false
-      } else if (filterNormalEdge === '12') {
-        if (absEdge <= 12.0) return false
-      } else if (filterNormalEdge === '15') {
+      if (filterNormalEdge === '15') {
         if (absEdge < 15.0) return false
-      } else if (filterNormalEdge === 'close_6') {
-        if (absEdge > 6.0) return false
       } else if (filterNormalEdge === 'close_3') {
         if (absEdge > 3.0) return false
       }
     }
 
-    // MC Total Edge Filter (Basketball only: |mc_total - market_total|)
+    // MC Total Edge Filter (Basketball only: > 12.0 pts or Close <= 3.0 monitoring)
     if (sport === 'basketball' && filterMcEdge !== 'all') {
       if (!evalMcTotalEdge(p, filterMcEdge).match) return false
-    }
-
-    // Team Scoring Volatility Shading Filter (Basketball only; < 14.8 Green, <= 16.6 Blue, > 16.6 Volatile)
-    if (sport === 'basketball' && filterVolatility !== 'all') {
-      const vh = p.home_team_volatility
-      const va = p.away_team_volatility
-      if (filterVolatility === 'both_green') {
-        if (vh == null || va == null || Math.max(vh, va) >= 14.8) return false
-      } else if (filterVolatility === 'both_stable') {
-        if (vh == null || va == null || Math.max(vh, va) > 16.6) return false
-      } else if (filterVolatility === 'any_green') {
-        if (!((vh != null && vh < 14.8) || (va != null && va < 14.8))) return false
-      } else if (filterVolatility === 'any_stable') {
-        if (!((vh != null && vh <= 16.6) || (va != null && va <= 16.6))) return false
-      } else if (filterVolatility === 'mixed') {
-        if (vh == null || va == null || Math.min(vh, va) > 16.6 || Math.max(vh, va) <= 16.6) return false
-      } else if (filterVolatility === 'both_volatile') {
-        if (vh == null || va == null || Math.min(vh, va) <= 16.6) return false
-      } else if (filterVolatility === 'high_avg') {
-        if (vh == null || va == null || ((vh + va) / 2.0) <= 18.0) return false
-      }
     }
 
     return true
@@ -931,25 +625,18 @@ export default function App() {
   const [filterO25, setFilterO25] = useState(0)    // min Over 2.5 probability percentage
   const [filterHsh, setFilterHsh] = useState('all') // 'all' | 'plays' | '2h' | '1h'
   const [filterMape, setFilterMape] = useState(100)  // max error percentage
-  const [filterLeagueTier, setFilterLeagueTier] = useState('all') // 'all' | 's' | 'sa' | 'sab' | 'no_fade'
-  const [filterConfidence, setFilterConfidence] = useState('all') // 'all' | '[HIGH]' | '[MODERATE]+'
-  const [filterBuffer, setFilterBuffer] = useState('all') // 'all' | '[STRONG]+' | '[ELITE BUFFER]' | '[STRONG BUFFER]' | '[NEUTRAL]' | '[AVOID]'
+  const [filterLeagueTier, setFilterLeagueTier] = useState('all') // 'all' | 's'
   const [filterMinGames, setFilterMinGames] = useState(0)     // 0 = all, 3 = min 3+ games
   const [filterWomen, setFilterWomen] = useState('all') // 'all' | 'women' | 'men'
   const [hidePlayoffs, setHidePlayoffs] = useState(false) // true = hide playoff games
-  const [smartEdgeFilter, setSmartEdgeFilter] = useState(false) // 🎯 Smart Edge filter
-  const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
+  const [filterOverPreset, setFilterOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'ovr70_low_tov' | 'both_ovr_70'
   const [filterUnderPreset, setFilterUnderPreset] = useState('all') // 'all' | '60' | '70'
   const [filterMc, setFilterMc] = useState('all') // 'all' | 'ge_70'
   const [filterHcpEv, setFilterHcpEv] = useState(false) // true = clean Handicap +EV >= 4%
   const [bIndexTeams, setBIndexTeams] = useState([])
-  const [filterDragDown, setFilterDragDown] = useState(false) // ⚓ Drag-Down Under filter
-  const [filterSDI, setFilterSDI] = useState('all') // ⭐ SDI tier filter: all | balanced | amber | red | volatile
-  const [filterVolatility, setFilterVolatility] = useState('all') // 🎯 Team scoring volatility shading filter
-  const [filterCreator, setFilterCreator] = useState('all') // 🎯 Creator/Playmaker Risk: all | low | low_either | moderate | high | high_both | no_data
-  const [filterNormalEdge, setFilterNormalEdge] = useState('all') // 📏 Normal Edge filter: all | positive | negative | 5 | 10 | 12 | 15 | close_6 | close_3
-  const [filterMcEdge, setFilterMcEdge] = useState('all') // MC Total Edge filter: |mc_total - market_total|
-  const [filterFibaEdge, setFilterFibaEdge] = useState('all') // Audited 5-band FIBA_CORE edge filter
+  const [filterNormalEdge, setFilterNormalEdge] = useState('all') // 📏 Normal Edge filter: all | 15 | close_3
+  const [filterMcEdge, setFilterMcEdge] = useState('all') // MC Total Edge filter: all | gt_12 | close_3
+  const [filterFibaEdge, setFilterFibaEdge] = useState('all') // Audited >=60% FIBA_CORE edge filter
   const [filterSegment, setFilterSegment] = useState('all') // 'all' | 'FIBA_CORE' | 'NBA_MEN' | 'NCAA_MEN' | 'NBA_GLEAGUE' | 'ASIA' | 'WOMEN'
 
   // High-level App View Mode 
@@ -1121,9 +808,9 @@ export default function App() {
 
   const filtered = useMemo(() => {
     if (!data) return []
-    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge, filterFibaEdge
+    return filterPredictions(data.predictions, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, teamLeaderboard, filterCorner, filterO25, filterShots, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterLeagueTier, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge, filterFibaEdge
     );
-  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, smartEdgeFilter, teamLeaderboard, filterCorner, filterO25, filterConfidence, filterDragDown, filterBuffer, filterShots, filterSDI, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterCreator, filterLeagueTier, filterVolatility, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge, filterFibaEdge])
+  }, [data, filterDecision, filterOutcome, filterCountry, filterDraw, sport, leaderboard, filterMape, filterBttsHitRate, filterWomen, hidePlayoffs, teamLeaderboard, filterCorner, filterO25, filterShots, filterNormalEdge, filterHsh, filterMinGames, filterSegment, filterLeagueTier, filterOverPreset, bIndexMap, filterUnderPreset, filterMc, filterHcpEv, filterMcEdge, filterFibaEdge])
 
   const groups = useMemo(() => sortGroups(groupByLeague(filtered, sport), sortBy, sport, leaderboard), [filtered, sortBy, sport, leaderboard])
 
@@ -1174,23 +861,17 @@ export default function App() {
           setFilterHsh('all');
           setFilterMape(100);
           setFilterLeagueTier('all');
-          setFilterConfidence('all');
-          setFilterBuffer('all');
           setFilterMinGames(0);
           setFilterWomen('all');
           setHidePlayoffs(false);
-          setSmartEdgeFilter(false);
           setFilterOverPreset('all');
           setFilterUnderPreset('all');
           setFilterMc('all');
           setFilterHcpEv(false);
-          setFilterDragDown(false);
           setFilterNormalEdge('all');
           setFilterMcEdge('all');
           setFilterFibaEdge('all');
-          setFilterVolatility('all');
           setFilterSegment('all');
-          setFilterCreator('all');
           setViewMode('matches');
         }}
         filterDecision={filterDecision}
@@ -1348,42 +1029,15 @@ export default function App() {
 
           {sport === 'basketball' && (
             <div className="control-group">
-              <select className="filter-select" style={{ width: '165px' }} value={filterLeagueTier} onChange={e => setFilterLeagueTier(e.target.value)} title="Filter leagues by live O/U edge tier">
+              <select className="filter-select" style={{ width: '165px' }} value={filterLeagueTier} onChange={e => setFilterLeagueTier(e.target.value)} title="Filter leagues by live O/U edge tier (>=60% WR)">
                 <option value="all">Edge Tier: All</option>
-                <option value="s">⭐ Tier S Only</option>
-                <option value="sa">🟢 Tier S + A (Proven)</option>
-                <option value="sab">🟡 Tier S / A / B</option>
-                <option value="no_fade">🚫 Hide Fade (Tier F)</option>
+                <option value="s">⭐ Tier S Only (61.3%+)</option>
               </select>
 
               <select className="filter-select" style={{ width: '130px' }} value={filterMape} onChange={e => setFilterMape(Number(e.target.value))}>
                 <option value={100}>League MAPE</option>
-                <option value={10.0}>&lt; 10.0% MAPE</option>
-                <option value={8.0}>&lt; 8.0% MAPE</option>
                 <option value={6.5}>&lt; 6.5% MAPE</option>
                 <option value={5.0}>&lt; 5.0% MAPE</option>
-              </select>
-
-              <select className="filter-select" style={{ width: '150px' }} value={filterConfidence} onChange={e => setFilterConfidence(e.target.value)}>
-                <option value="all">Confidence: All</option>
-                <option value="[ELITE]">⭐ Elite (90+)</option>
-                <option value="[HIGH]">🟢 High (75–89)</option>
-                <option value="[SOLID]">🟡 Solid (60–74)</option>
-                <option value="[MODERATE]">🟠 Moderate (45–59)</option>
-                <option value="[LOW]">🔵 Low (30–44)</option>
-                <option value="[AVOID]">🔴 Avoid (&lt; 30)</option>
-                <option value="[SOLID]+">⚡ Solid+ (60+)</option>
-                <option value="[MODERATE]+">⚡ Moderate+ (45+)</option>
-              </select>
-
-              <select className="filter-select" style={{ width: '160px' }} value={filterBuffer} onChange={e => setFilterBuffer(e.target.value)}>
-                <option value="all">Buffer Floor: All</option>
-                <option value="[ELITE BUFFER]">🏆 Elite Buffer (40+ pts)</option>
-                <option value="[STRONG]+">🛡️ Strong+ (28+ pts)</option>
-                <option value="[STRONG BUFFER]">🟢 Strong Buffer (28–39)</option>
-                <option value="[NEUTRAL]">🟡 Neutral (16–27)</option>
-                <option value="[MARGINAL]">🟠 Marginal (1–15)</option>
-                <option value="[AVOID]">⛔ Avoid (0 pts)</option>
               </select>
 
               <select
@@ -1400,18 +1054,9 @@ export default function App() {
                 <option value={10}>Min Games: 10+</option>
               </select>
 
-              <select className="filter-select" style={{ width: '185px' }} value={filterDecision} onChange={e => setFilterDecision(e.target.value)}>
+              <select className="filter-select" style={{ width: '185px' }} value={filterDecision} onChange={e => setFilterDecision(e.target.value)} title="MBET High Under (FIBA Core: 62.6% ALL / 60.2% Real Odds)">
                 <option value="all">MBET Edge: All</option>
-                <option value="all_mbet">🎯 All MBET Plays (Solid + High)</option>
-                <option value="plays">🔥 MBET High Plays (Edge ≥ MBET+1.5)</option>
-                <option value="solid">💎 MBET Solid Plays (MBET ≤ Edge)</option>
-                <option value="ALL_UNDER">🔴 ALL UNDER (Solid + High)</option>
-                <option value="ALL_OVER">🟢 ALL OVER (Solid + High)</option>
                 <option value="PLAY UNDER">🔴 PLAY UNDER (High Only)</option>
-                <option value="PLAY OVER">🟢 PLAY OVER (High Only)</option>
-                <option value="SOLID_UNDER">🔴 SOLID UNDER Only</option>
-                <option value="SOLID_OVER">🟢 SOLID OVER Only</option>
-                <option value="PASS">⚪ PASS / Below MBET</option>
               </select>
 
               <select
@@ -1419,16 +1064,10 @@ export default function App() {
                 style={{ width: '185px' }}
                 value={filterNormalEdge}
                 onChange={e => setFilterNormalEdge(e.target.value)}
-                title="Normal (Raw) Edge: |Model Total - Market Line|"
+                title="Normal (Raw) Edge: |Model Total - Market Line| (>=60% Tier & Close monitoring)"
               >
                 <option value="all">Normal Edge: All</option>
-                <option value="positive">📈 All Positive (&gt; 0)</option>
-                <option value="negative">📉 All Negative (&lt; 0)</option>
-                <option value="5">🔥 Edge ≥ 5.0 pts</option>
-                <option value="10">🚀 Edge ≥ 10.0 pts</option>
-                <option value="12">Edge &gt; 12.0 pts</option>
                 <option value="15">🏆 Edge ≥ 15.0 pts</option>
-                <option value="close_6">📏 Edge ≤ 6.0 pts</option>
                 <option value="close_3">⚖️ Close to Market (≤ 3.0 pts)</option>
               </select>
 
@@ -1441,15 +1080,7 @@ export default function App() {
               >
                 <option value="all">MC Edge: All</option>
                 <option value="gt_12">MC Edge &gt; 12.0 pts</option>
-                <option value="ge_5">MC Edge ≥ 5.0 pts</option>
-                <option value="gt_3">MC Edge &gt; 3.0 pts</option>
-                <option value="band_5_8">MC Band (5.0, 8.0]</option>
-                <option value="band_3_5">MC Band (3.0, 5.0]</option>
-                <option value="band_8_12">MC Band (8.0, 12.0]</option>
                 <option value="close_3">MC Close (≤ 3.0 pts)</option>
-                <option value="over">MC Over (&gt; Market)</option>
-                <option value="under">MC Under (&lt; Market)</option>
-                <option value="same_side">MC == Model Side</option>
               </select>
 
               <select
@@ -1457,60 +1088,12 @@ export default function App() {
                 style={{ width: '190px' }}
                 value={filterFibaEdge}
                 onChange={e => setFilterFibaEdge(e.target.value)}
-                title="Empirically audited FIBA Core profit bands (58.7% WR · +9.5% ROI across Nov–Dec Real Odds)"
+                title="Empirically audited >=60% FIBA Core profit bands (63.3% WR · +18.0% ROI across Nov–Dec Real Odds)"
               >
                 <option value="all">🎯 FIBA Edge: All</option>
                 {Object.entries(FIBA_EDGE_OPTIONS).map(([val, cfg]) => (
                   <option key={val} value={val}>{cfg.label}</option>
                 ))}
-              </select>
-
-              <select
-                className="filter-select"
-                style={{ width: '175px' }}
-                value={filterSDI}
-                onChange={e => setFilterSDI(e.target.value)}
-                title="Star Dependency Index — filter by scoring concentration risk tier"
-              >
-                <option value="all">⭐ SDI Risk: All</option>
-                <option value="green">🟢 Has GREEN (≥1 GREEN)</option>
-                <option value="balanced">🟢 Balanced (Both GREEN)</option>
-                <option value="amber">🟡 Moderate (Has AMBER)</option>
-                <option value="red">🔴 High Dep (Has RED)</option>
-                <option value="volatile">⚠️ Any Volatile (≥1 RED)</option>
-              </select>
-
-              <select
-                className="filter-select"
-                style={{ width: '175px' }}
-                value={filterCreator}
-                onChange={e => setFilterCreator(e.target.value)}
-                title="Creator Dependency — filter by playmaker concentration risk tier"
-              >
-                <option value="all">🎯 Creator Risk: All</option>
-                <option value="low_either">🟢 Any Low Creator</option>
-                <option value="low">🟢 Both Low (Balanced)</option>
-                <option value="moderate">🟡 Any Moderate Creator</option>
-                <option value="high">🔴 Any High Creator</option>
-                <option value="high_both">🔴 Both High Creator</option>
-                <option value="no_data">⬜ No Creator Data</option>
-              </select>
-
-              <select
-                className="filter-select"
-                style={{ width: '175px' }}
-                value={filterVolatility}
-                onChange={e => setFilterVolatility(e.target.value)}
-                title="Team Scoring Volatility Shading: Green (< 14.8), Blue (14.8–16.6), Unshaded (> 16.6)"
-              >
-                <option value="all">Volatility: All</option>
-                <option value="both_green">🟢 Both Green (&lt; 14.8)</option>
-                <option value="both_stable">🔵 Both Green/Blue (≤ 16.6)</option>
-                <option value="any_green">🟢 1+ Green (&lt; 14.8)</option>
-                <option value="any_stable">🔵 1+ Green/Blue (≤ 16.6)</option>
-                <option value="mixed">⚖️ 1 Stable + 1 Volatile</option>
-                <option value="both_volatile">⚪ Both Volatile (&gt; 16.6)</option>
-                <option value="high_avg">🔥 High Avg Vol (&gt; 18.0)</option>
               </select>
 
               <select
@@ -1548,19 +1131,19 @@ export default function App() {
               </button>
 
               <button
-                onClick={() => setFilterOverPreset(s => s === 'all' ? 'ovr_low_tov' : s === 'ovr_low_tov' ? 'ovr70_low_tov' : s === 'ovr70_low_tov' ? 'both_ovr_70' : s === 'both_ovr_70' ? 'low_tov' : 'all')}
+                onClick={() => setFilterOverPreset(s => s === 'all' ? 'ovr_low_tov' : s === 'ovr_low_tov' ? 'ovr70_low_tov' : s === 'ovr70_low_tov' ? 'both_ovr_70' : 'all')}
                 style={{
                   padding: '4px 10px',
                   fontSize: 12,
                   fontWeight: 800,
                   borderRadius: 6,
-                  border: `1px solid ${filterOverPreset === 'ovr_low_tov' ? '#10b981' : filterOverPreset === 'ovr70_low_tov' ? '#0ea5e9' : filterOverPreset === 'both_ovr_70' ? '#22c55e' : filterOverPreset === 'low_tov' ? '#f59e0b' : '#e2e8f0'}`,
+                  border: `1px solid ${filterOverPreset === 'ovr_low_tov' ? '#10b981' : filterOverPreset === 'ovr70_low_tov' ? '#0ea5e9' : filterOverPreset === 'both_ovr_70' ? '#22c55e' : '#e2e8f0'}`,
                   cursor: 'pointer',
-                  background: filterOverPreset === 'ovr_low_tov' ? '#d1fae5' : filterOverPreset === 'ovr70_low_tov' ? '#e0f2fe' : filterOverPreset === 'both_ovr_70' ? '#dcfce7' : filterOverPreset === 'low_tov' ? '#fef3c7' : '#f8fafc',
-                  color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : filterOverPreset === 'low_tov' ? '#92400e' : '#64748b',
+                  background: filterOverPreset === 'ovr_low_tov' ? '#d1fae5' : filterOverPreset === 'ovr70_low_tov' ? '#e0f2fe' : filterOverPreset === 'both_ovr_70' ? '#dcfce7' : '#f8fafc',
+                  color: filterOverPreset === 'ovr_low_tov' ? '#065f46' : filterOverPreset === 'ovr70_low_tov' ? '#0369a1' : filterOverPreset === 'both_ovr_70' ? '#15803d' : '#64748b',
                   transition: 'all 0.15s'
                 }}
-                title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> Off"
+                title="Cycle Over Filters (FIBA Core): 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> Off"
               >
                 {filterOverPreset === 'ovr_low_tov'
                   ? '💎 OVR60 + Driver: ON'
@@ -1568,9 +1151,7 @@ export default function App() {
                     ? '🔥 OVR70 + Driver: ON'
                     : filterOverPreset === 'both_ovr_70'
                       ? '🚀 Both OVR >= 70: ON'
-                      : filterOverPreset === 'low_tov'
-                        ? '⚡ Driver Only: ON'
-                        : '📈 Over Filters'}
+                      : '📈 Over Filters'}
               </button>
 
               <button

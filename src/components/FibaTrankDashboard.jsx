@@ -31,7 +31,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
   const [dateFilter, setDateFilter] = useState('all')
   const [datePredsCache, setDatePredsCache] = useState({})
   const [dateLoading, setDateLoading] = useState(false)
-  const [overPreset, setOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'both_ovr_70' | 'low_tov'
+  const [overPreset, setOverPreset] = useState('all') // 'all' | 'ovr_low_tov' | 'ovr70_low_tov' | 'both_ovr_70'
   const [underPreset, setUnderPreset] = useState('all') // 'all' | '60' | '70'
   const [search, setSearch] = useState('')
   const [sortCol, setSortCol] = useState('net_rtg')
@@ -365,17 +365,15 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
 
         <button
           className={`trank-tab ${overPreset !== 'all' ? 'active' : ''}`}
-          onClick={() => setOverPreset(v => v === 'all' ? 'ovr_low_tov' : v === 'ovr_low_tov' ? 'ovr70_low_tov' : v === 'ovr70_low_tov' ? 'both_ovr_70' : v === 'both_ovr_70' ? 'low_tov' : 'all')}
+          onClick={() => setOverPreset(v => v === 'all' ? 'ovr_low_tov' : v === 'ovr_low_tov' ? 'ovr70_low_tov' : v === 'ovr70_low_tov' ? 'both_ovr_70' : 'all')}
           style={overPreset === 'ovr_low_tov'
             ? { background: '#059669', borderColor: '#34d399', color: '#fff' }
             : overPreset === 'ovr70_low_tov'
               ? { background: '#0284c7', borderColor: '#38bdf8', color: '#fff' }
               : overPreset === 'both_ovr_70'
                 ? { background: '#16a34a', borderColor: '#4ade80', color: '#fff' }
-                : overPreset === 'low_tov'
-                  ? { background: '#d97706', borderColor: '#fbbf24', color: '#fff' }
-                  : {}}
-          title="Cycle Over Filters: 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> ⚡ Driver Only -> Off"
+                : {}}
+          title="Cycle Over Filters (FIBA Core): 💎 OVR60+Driver -> 🔥 OVR70+Driver -> 🚀 Both OVR>=70 -> Off"
         >
           {overPreset === 'ovr_low_tov'
             ? '💎 OVR60 + Driver'
@@ -383,9 +381,7 @@ export default function FibaTrankDashboard({ todayPredictions = [], selectedDate
               ? '🔥 OVR70 + Driver'
               : overPreset === 'both_ovr_70'
                 ? '🚀 Both OVR ≥ 70'
-                : overPreset === 'low_tov'
-                  ? (poolFilter === 'NCAA_D1' ? '⚡ OppTOV ≤ 14.7%' : poolFilter === 'NCAA_D2' ? '⚡ Pace ≥ 72' : poolFilter === 'NBA' ? '⚡ OppTOV ≥ 14%' : poolFilter === 'FIBA' ? '⚡ Low TOV (≤14.3%)' : '⚡ Pool Driver')
-                  : '📈 Over Filters'}
+                : '📈 Over Filters'}
         </button>
 
         <button

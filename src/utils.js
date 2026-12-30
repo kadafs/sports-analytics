@@ -132,7 +132,6 @@ export function evalOverPreset(th, ta, preset) {
   if (preset === 'ovr_low_tov') return evalOvrLowTov(th, ta, 60)
   if (preset === 'ovr70_low_tov') return evalOvrLowTov(th, ta, 70)
   if (preset === 'both_ovr_70') return evalBothOvr70(th, ta)
-  if (preset === 'low_tov') return evalLowTovOnly(th, ta)
   return null
 }
 
@@ -185,14 +184,10 @@ export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'a
 }
 
 export const FIBA_EDGE_OPTIONS = {
-  all_verified: { label: '🎯 All Verified FIBA Bands (+9.5% ROI)', shortLabel: 'All Verified' },
+  all_verified: { label: '🎯 All Verified FIBA ≥60% (63.3% · +18.0%)', shortLabel: 'All Verified' },
   discord_mc: { label: '📉 Fixed Discordant Under (64.4% · +20.4%)', shortLabel: 'Disc. Under' },
   extreme_15: { label: '🏆 Extreme Edge ≥15 (62.5% · +16.2%)', shortLabel: 'Edge ≥15' },
-  high_3p: { label: '☄️ High 3P ≥41% + Edge ≥3 (58.4% · +9.5%)', shortLabel: 'High 3P' },
-  tight_dual: { label: '📉 Tight Dual Under ≤-5 / Δ≤4 (57.3% · +6.7%)', shortLabel: 'Tight Dual U' },
-  triple_under: { label: '🎯 Triple Under ADV+SRS+MC (56.4% · +5.0%)', shortLabel: 'Triple Under' },
-  under: { label: '🔴 Verified FIBA Unders Only', shortLabel: 'FIBA Under' },
-  over: { label: '🟢 Verified FIBA Overs Only', shortLabel: 'FIBA Over' },
+  under: { label: '🔴 Verified FIBA Unders Only (66.7%)', shortLabel: 'FIBA Under' },
 }
 
 export function isFibaCoreSegment(game) {
@@ -245,7 +240,6 @@ export function evalFibaEdge(game, mode = 'all') {
 
   const mc = primary?.mc_sim || game?.mc_sim || null
   const mcTot = mc?.mc_total != null ? Number(mc.mc_total) : null
-  const tp3 = mc?.inputs?.bindex_3p_rate != null ? Number(mc.inputs.bindex_3p_rate) : null
 
   const make = (ruleKey, signal, tier, wr, tag, trigger, triggerLabel) => ({
     ruleKey,
@@ -272,21 +266,11 @@ export function evalFibaEdge(game, mode = 'all') {
     const sig = edge > 0 ? 'OVER' : 'UNDER'
     hits.push(make('extreme_15', sig, 'ULTRA', '62.5% WR (+16.2% ROI)', `🏆 Extreme Edge ${sig}`, 'FIBA_EXTREME_EDGE_15', 'Extreme |Model - Market| >= 15.0 pts'))
   }
-  if (advEdge != null && srsEdge != null && ((advEdge + srsEdge) / 2.0) <= -5.0 && div != null && div <= 4.0) {
-    hits.push(make('tight_dual', 'UNDER', 'ELITE', '57.3% WR (+6.7% ROI)', '📉 Tight Dual Under', 'FIBA_TIGHT_DUAL_UNDER', 'Tight Dual Agreement Under (Avg <= -5, Gap <= 4)'))
-  }
-  if (agr === 'CONFIRMED_UNDER' && advEdge != null && srsEdge != null && Math.max(advEdge, srsEdge) <= -2.0 && mcTot != null && (mcTot - mkt) <= -3.0) {
-    hits.push(make('triple_under', 'UNDER', 'ELITE', '56.4% WR (+5.0% ROI)', '🎯 Triple Under', 'FIBA_TRIPLE_UNDER', 'Triple Consensus Under (ADV + SRS + MC)'))
-  }
-  if (tp3 != null && tp3 >= 41.0 && Math.abs(edge) >= 3.0 && edge !== 0) {
-    const sig = edge > 0 ? 'OVER' : 'UNDER'
-    hits.push(make('high_3p', sig, 'ELITE', '58.4% WR (+9.5% ROI)', `☄️ High 3P ${sig}`, 'FIBA_HIGH_3P_EDGE', 'High 3P-Rate (>=41%) + Model Edge (>=3 pts)'))
-  }
 
   if (hits.length === 0) return null
   if (mode === 'all' || mode === 'all_verified') return hits[0]
-  if (mode === 'over' || mode === 'under') {
-    return hits.find(h => h.signal === mode.toUpperCase()) || null
+  if (mode === 'under') {
+    return hits.find(h => h.signal === 'UNDER') || null
   }
   return hits.find(h => h.ruleKey === mode) || null
 }
@@ -375,15 +359,7 @@ export function evalMcTotalEdge(game, mode = 'all') {
 
   let match = true
   if (mode === 'gt_12') match = absDiff > 12.0
-  else if (mode === 'ge_5') match = absDiff >= 5.0
-  else if (mode === 'gt_3') match = absDiff > 3.0
-  else if (mode === 'band_5_8') match = absDiff > 5.0 && absDiff <= 8.0
-  else if (mode === 'band_3_5') match = absDiff > 3.0 && absDiff <= 5.0
-  else if (mode === 'band_8_12') match = absDiff > 8.0 && absDiff <= 12.0
   else if (mode === 'close_3') match = absDiff <= 3.0
-  else if (mode === 'over') match = diff > 0
-  else if (mode === 'under') match = diff < 0
-  else if (mode === 'same_side') match = mdl != null && Number.isFinite(mdl) && diff !== 0 && ((mdl - mkt) * diff > 0)
 
   return {
     match,
