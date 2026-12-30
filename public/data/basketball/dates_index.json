@@ -3,25 +3,36 @@
     {
       "date": "2026-12-30_v2",
       "total": 267,
-      "graded": false,
-      "graded_count": 0,
-      "grade_summary": null
+      "graded": true,
+      "graded_count": 67,
+      "grade_summary": {
+        "[ADVANCED]": {
+          "wins": 32,
+          "total": 42,
+          "pct": 76.2
+        },
+        "[  SRS   ]": {
+          "wins": 22,
+          "total": 25,
+          "pct": 88
+        }
+      }
     },
     {
       "date": "2026-12-29_v2",
       "total": 154,
       "graded": true,
-      "graded_count": 45,
+      "graded_count": 154,
       "grade_summary": {
         "[  SRS   ]": {
-          "wins": 11,
-          "total": 14,
-          "pct": 78.6
+          "wins": 46,
+          "total": 59,
+          "pct": 78
         },
         "[ADVANCED]": {
-          "wins": 26,
-          "total": 31,
-          "pct": 83.9
+          "wins": 77,
+          "total": 95,
+          "pct": 81.1
         }
       }
     },
@@ -130,114 +141,6 @@
           "wins": 66,
           "total": 87,
           "pct": 75.9
-        }
-      }
-    },
-    {
-      "date": "2026-12-22_v2",
-      "total": 236,
-      "graded": true,
-      "graded_count": 236,
-      "grade_summary": {
-        "[  SRS   ]": {
-          "wins": 80,
-          "total": 99,
-          "pct": 80.8
-        },
-        "[ADVANCED]": {
-          "wins": 106,
-          "total": 137,
-          "pct": 77.4
-        }
-      }
-    },
-    {
-      "date": "2026-12-21_v2",
-      "total": 145,
-      "graded": true,
-      "graded_count": 144,
-      "grade_summary": {
-        "[  SRS   ]": {
-          "wins": 35,
-          "total": 52,
-          "pct": 67.3
-        },
-        "[ADVANCED]": {
-          "wins": 75,
-          "total": 92,
-          "pct": 81.5
-        }
-      }
-    },
-    {
-      "date": "2026-12-20_v2",
-      "total": 426,
-      "graded": true,
-      "graded_count": 421,
-      "grade_summary": {
-        "[  SRS   ]": {
-          "wins": 83,
-          "total": 112,
-          "pct": 74.1
-        },
-        "[ADVANCED]": {
-          "wins": 210,
-          "total": 309,
-          "pct": 68
-        }
-      }
-    },
-    {
-      "date": "2026-12-19_v2",
-      "total": 762,
-      "graded": true,
-      "graded_count": 731,
-      "grade_summary": {
-        "[ADVANCED]": {
-          "wins": 353,
-          "total": 495,
-          "pct": 71.3
-        },
-        "[  SRS   ]": {
-          "wins": 167,
-          "total": 236,
-          "pct": 70.8
-        }
-      }
-    },
-    {
-      "date": "2026-12-18_v2",
-      "total": 263,
-      "graded": true,
-      "graded_count": 258,
-      "grade_summary": {
-        "[  SRS   ]": {
-          "wins": 70,
-          "total": 95,
-          "pct": 73.7
-        },
-        "[ADVANCED]": {
-          "wins": 119,
-          "total": 163,
-          "pct": 73
-        }
-      }
-    },
-    {
-      "date": "2026-12-17_v2",
-      "total": 230,
-      "graded": true,
-      "graded_count": 228,
-      "grade_summary": {
-        "[  SRS   ]": {
-          "wins": 46,
-          "total": 64,
-          "pct": 71.9
-        },
-        "[ADVANCED]": {
-          "wins": 118,
-          "total": 164,
-          "pct": 72
         }
       }
     }
