@@ -1269,8 +1269,8 @@ export default function App() {
                 )}
               >
                 {filterMc === 'ge_70'
-                  ? formatFilterOptionLabel('🎯 MC ≥ 70%: ON', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 86.1 })
-                  : formatFilterOptionLabel('🎯 MC ≥ 70%', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 86.1 })}
+                  ? formatFilterOptionLabel('🎯 MC ≥ 70%: ON', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 83.4 })
+                  : formatFilterOptionLabel('🎯 MC ≥ 70%', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 83.4 })}
               </button>
 
               <button
