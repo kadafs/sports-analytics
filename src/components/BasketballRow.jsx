@@ -699,6 +699,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
             )}
             {filterMc !== 'all' && mc_sim && (() => {
               const mcRes = evalMcBand(mc_sim, home_team, away_team, filterMc, {
+                game: { ...consolidatedGame, ...primary },
                 earlySeasonFlag: Boolean(primary?.early_season_flag ?? consolidatedGame?.early_season_flag),
                 leagueTier: primary?.league_tier || consolidatedGame?.league_tier || null,
               })

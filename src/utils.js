@@ -212,6 +212,28 @@ export const MC_BAND_OPTIONS = {
   ge_70: { lo: 70, htftLo: 75, hi: 100, includeBothHalves: true, label: '🎯 MC ≥ 70%: ON', color: '#065f46', bg: '#d1fae5', border: '#10b981' },
 }
 
+export function isNcaaD1MenSegment(game) {
+  if (!game) return false
+  if (getBasketballSegment(game) !== 'NCAA_MEN') return false
+  const primary = game?.predictions?.adv || game?.predictions?.srs || game
+  const lg = String(primary?.league || game?.league || '').toUpperCase()
+  const gid = String(primary?.game_id || game?.game_id || '')
+  const lidRaw = primary?.league_id ?? game?.league_id
+  const lid = (lidRaw != null && lidRaw !== '') ? Number(lidRaw) : null
+  if (lg.includes('DIVISION II') || lg.includes('D2') || lg.includes('DIVISION III')) return false
+  if (gid.startsWith('ncaa_d2_') || lid === 9116 || lid === 9423) return false
+  return gid.startsWith('ncaa_d1_') || (lid != null && (lid === 116 || (lid >= 11600 && lid <= 11699))) || lg.includes('NCAA')
+}
+
+export function getMcHtFtFloor(opts = {}, cfg = MC_BAND_OPTIONS.ge_70) {
+  const defaultLo = cfg?.htftLo ?? cfg?.lo ?? 75
+  const game = opts?.game || opts
+  const seg = opts?.segment || (game ? getBasketballSegment(game) : null)
+  if (seg === 'WOMEN') return 70
+  if (seg === 'NCAA_MEN' && isNcaaD1MenSegment(game)) return 70
+  return defaultLo
+}
+
 export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'all', opts = {}) {
   const cfg = MC_BAND_OPTIONS[preset]
   if (!cfg || !mc) return { match: false, hits: [], cfg: null }
@@ -219,7 +241,7 @@ export function evalMcBand(mc, homeTeam = 'Home', awayTeam = 'Away', preset = 'a
     return { match: false, hits: [], cfg: null, excludedReason: opts?.earlySeasonFlag ? 'EARLY_SEASON' : 'TIER_F' }
   }
   const { lo, hi, includeBothHalves } = cfg
-  const htftLo = cfg.htftLo ?? lo
+  const htftLo = getMcHtFtFloor(opts, cfg)
   const hits = []
 
   const ht = mc.ht_ft_double

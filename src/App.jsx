@@ -608,9 +608,11 @@ function filterPredictions(predictions, decision, outcome, country, drawMin, spo
       })
       if (!check?.match) return false
     }
-    // Student-t Monte Carlo Non-Chalk Band Cycle Filter (Basketball only; HT/FT >= 75% or 2/2 Halves >= 70%, excl TIER_F & early_season_flag)
+    // Student-t Monte Carlo Non-Chalk Band Cycle Filter (Basketball only; HT/FT >= 70% for NCAA D1 Men & Women, >= 75% elsewhere; 2/2 Halves >= 70%, excl TIER_F & early_season_flag)
     if (sport === 'basketball' && filterMc !== 'all') {
       if (!evalMcBand(p.mc_sim, p.home_team, p.away_team, filterMc, {
+        game: p,
+        segment: getLeagueSegment(p),
         earlySeasonFlag: Boolean(p.early_season_flag),
         leagueTier: getBbTier(p),
       }).match) return false
@@ -1263,14 +1265,14 @@ export default function App() {
                   transition: 'all 0.15s'
                 }}
                 title={formatFilterTooltip(
-                  'Toggle Student-t MC Derivatives (excl. TIER_F & early season): HT/FT Double ≥ 75% or Win Both Halves ≥ 70%',
+                  'Toggle Student-t MC Derivatives (excl. TIER_F & early season): HT/FT Double ≥ 70% (NCAA D1 Men & Women) / ≥ 75% (elsewhere), or Win Both Halves ≥ 70%',
                   signalStats,
                   'mc_ge_70'
                 )}
               >
                 {filterMc === 'ge_70'
-                  ? formatFilterOptionLabel('🎯 MC ≥ 70%: ON', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 83.4 })
-                  : formatFilterOptionLabel('🎯 MC ≥ 70%', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 83.4 })}
+                  ? formatFilterOptionLabel('🎯 MC ≥ 70%: ON', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 83.2 })
+                  : formatFilterOptionLabel('🎯 MC ≥ 70%', signalStats, 'mc_ge_70', { showRoi: false, fallbackWr: 83.2 })}
               </button>
 
               <button
