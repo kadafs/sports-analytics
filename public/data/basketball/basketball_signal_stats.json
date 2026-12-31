@@ -1,1 +1,1272 @@
-{"updated_at":"2026-12-31T14:17:53.074931","scope":"MULTI_SEGMENT_CALIBRATED","scope_description":"Empirically audited basketball performance benchmarks partitioned by league archetype","total_graded_games":18868,"baseline":{"moneyline_pct":67.9,"under_model_pct":55.4,"avg_signed_delta":-2.1,"under_market_pct":50.1,"avg_market_delta":0.2},"clash":{"sample":756,"under_model_pct":56.9,"over_model_pct":43.1,"avg_score_delta":-3.6,"moneyline_pct":64.3,"sharp_over":{"sample":182,"under_model_pct":69.8,"avg_score_delta":-9.9,"mkt_sample":182,"under_mkt_pct":46.7,"avg_mkt_delta":1.7},"regular":{"sample":574,"under_model_pct":52.8,"avg_score_delta":-1.6,"mkt_sample":505,"under_mkt_pct":54.5,"avg_mkt_delta":-1.4},"market_overall":{"sample":687,"under_mkt_pct":52.4,"avg_mkt_delta":-0.5}},"shootout":{"sample":505,"over_model_pct":35.4,"under_model_pct":64.6,"avg_score_delta":-5.3,"moneyline_pct":60.6,"market_sample":447,"market_over_pct":51.5,"market_under_pct":47.9,"avg_market_delta":1.0,"sharp_shootout":{"sample":222,"over_model_pct":21.6,"avg_score_delta":-10.7,"mkt_sample":222,"over_mkt_pct":54.1,"avg_mkt_delta":1.9},"regular":{"sample":283,"over_model_pct":46.3,"avg_score_delta":-1.1,"mkt_sample":225,"over_mkt_pct":48.9,"avg_mkt_delta":0.0}},"drag_down":{"sample":958,"mkt_sample":830,"under_mkt_pct":53.3,"over_mkt_pct":45.4,"avg_market_delta":-1.5,"under_model_pct":59.2,"over_model_pct":40.8,"avg_score_delta":-3.8,"moneyline_pct":69.4},"smart_edge":{"sample":212,"under":{"sample":76,"mkt_sample":76,"market_under_pct":71.1,"avg_market_delta":-5.7,"ultra":{"mkt_sample":76,"under_mkt_pct":71.1,"avg_market_delta":-5.7},"elite":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"standard":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0}},"over":{"sample":136,"mkt_sample":136,"market_over_pct":66.9,"avg_market_delta":5.8}},"league_warnings":{"Turkey \u2014 TBL":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":6,"hits":3,"win_rate":50.0,"under_plays":0,"under_hits":0,"under_wr":null,"over_plays":6,"over_hits":3,"over_wr":50.0,"net_units":-0.27,"reason":"Below Benchmark: Combined Smart Filter hit rate is 50.0% (3/6 hits) vs. 55.0% threshold.","country":"Turkey","league":"TBL","segment":"FIBA_CORE"},"TBL":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":6,"hits":3,"win_rate":50.0,"under_plays":0,"under_hits":0,"under_wr":null,"over_plays":6,"over_hits":3,"over_wr":50.0,"net_units":-0.27,"reason":"Below Benchmark: Combined Smart Filter hit rate is 50.0% (3/6 hits) vs. 55.0% threshold.","country":"Turkey","league":"TBL","segment":"FIBA_CORE"},"Lithuania \u2014 LKL":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":3,"hits":1,"win_rate":33.3,"under_plays":2,"under_hits":1,"under_wr":50.0,"over_plays":1,"over_hits":0,"over_wr":0.0,"net_units":-1.09,"reason":"Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.","country":"Lithuania","league":"LKL","segment":"FIBA_CORE"},"LKL":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":3,"hits":1,"win_rate":33.3,"under_plays":2,"under_hits":1,"under_wr":50.0,"over_plays":1,"over_hits":0,"over_wr":0.0,"net_units":-1.09,"reason":"Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.","country":"Lithuania","league":"LKL","segment":"FIBA_CORE"},"Europe \u2014 Latvia-Estonian League":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":5,"hits":2,"win_rate":40.0,"under_plays":3,"under_hits":2,"under_wr":66.7,"over_plays":2,"over_hits":0,"over_wr":0.0,"net_units":-1.18,"reason":"Pace Hazard: Smart Over hit rate is only 0.0% (0/2). Tactical half-court tempo limits offensive breakouts.","country":"Europe","league":"Latvia-Estonian League","segment":"FIBA_CORE"},"Latvia-Estonian League":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":5,"hits":2,"win_rate":40.0,"under_plays":3,"under_hits":2,"under_wr":66.7,"over_plays":2,"over_hits":0,"over_wr":0.0,"net_units":-1.18,"reason":"Pace Hazard: Smart Over hit rate is only 0.0% (0/2). Tactical half-court tempo limits offensive breakouts.","country":"Europe","league":"Latvia-Estonian League","segment":"FIBA_CORE"},"Croatia \u2014 Premijer liga":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":3,"hits":1,"win_rate":33.3,"under_plays":0,"under_hits":0,"under_wr":null,"over_plays":3,"over_hits":1,"over_wr":33.3,"net_units":-1.09,"reason":"Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.","country":"Croatia","league":"Premijer liga","segment":"FIBA_CORE"},"Premijer liga":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":3,"hits":1,"win_rate":33.3,"under_plays":0,"under_hits":0,"under_wr":null,"over_plays":3,"over_hits":1,"over_wr":33.3,"net_units":-1.09,"reason":"Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.","country":"Croatia","league":"Premijer liga","segment":"FIBA_CORE"},"Portugal \u2014 Proliga":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":4,"hits":2,"win_rate":50.0,"under_plays":3,"under_hits":1,"under_wr":33.3,"over_plays":1,"over_hits":1,"over_wr":100.0,"net_units":-0.18,"reason":"Volatility Hazard: Smart Under hit rate is only 33.3% (1/3). High second-half pace breaks Under suppression.","country":"Portugal","league":"Proliga","segment":"FIBA_CORE"},"Proliga":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":4,"hits":2,"win_rate":50.0,"under_plays":3,"under_hits":1,"under_wr":33.3,"over_plays":1,"over_hits":1,"over_wr":100.0,"net_units":-0.18,"reason":"Volatility Hazard: Smart Under hit rate is only 33.3% (1/3). High second-half pace breaks Under suppression.","country":"Portugal","league":"Proliga","segment":"FIBA_CORE"},"Greece \u2014 Basket League":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":4,"hits":1,"win_rate":25.0,"under_plays":1,"under_hits":0,"under_wr":0.0,"over_plays":3,"over_hits":1,"over_wr":33.3,"net_units":-0.09,"reason":"Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.","country":"Greece","league":"Basket League","segment":"FIBA_CORE"},"Basket League":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":4,"hits":1,"win_rate":25.0,"under_plays":1,"under_hits":0,"under_wr":0.0,"over_plays":3,"over_hits":1,"over_wr":33.3,"net_units":-0.09,"reason":"Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.","country":"Greece","league":"Basket League","segment":"FIBA_CORE"},"Brazil \u2014 NBB":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":3,"hits":1,"win_rate":33.3,"under_plays":2,"under_hits":1,"under_wr":50.0,"over_plays":1,"over_hits":0,"over_wr":0.0,"net_units":-1.09,"reason":"Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.","country":"Brazil","league":"NBB","segment":"FIBA_CORE"},"NBB":{"status":"WARNING","threshold_pct":55.0,"min_sample":3,"sample":3,"hits":1,"win_rate":33.3,"under_plays":2,"under_hits":1,"under_wr":50.0,"over_plays":1,"over_hits":0,"over_wr":0.0,"net_units":-1.09,"reason":"Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.","country":"Brazil","league":"NBB","segment":"FIBA_CORE"}},"filter_win_rates":{"updated_at":"2026-12-31T14:17:53.068154","filters":{"tier_s":{"all":{"wins":285,"losses":125,"pushes":0,"total":410,"wr":69.5},"ro":{"wins":93,"losses":42,"pushes":0,"total":135,"wr":68.9,"net_units":35.28,"roi":26.1},"fiba_ro":{"wins":69,"losses":32,"pushes":0,"total":101,"wr":68.3,"net_units":26.15,"roi":25.9},"dec_ro":{"wins":39,"losses":16,"pushes":0,"total":55,"wr":70.9,"net_units":16.15,"roi":29.4},"display_wr":68.9,"display_roi":26.1,"display_scope":"RO","display_record":"93-42"},"mape_6_5":{"all":{"wins":48,"losses":12,"pushes":0,"total":60,"wr":80.0},"ro":{"wins":48,"losses":12,"pushes":0,"total":60,"wr":80.0,"net_units":29.6,"roi":49.3},"fiba_ro":{"wins":30,"losses":6,"pushes":0,"total":36,"wr":83.3,"net_units":19.31,"roi":53.6},"dec_ro":{"wins":37,"losses":9,"pushes":0,"total":46,"wr":80.4,"net_units":23.23,"roi":50.5},"display_wr":80.0,"display_roi":49.3,"display_scope":"RO","display_record":"48-12"},"mape_5_0":{"all":{"wins":16,"losses":4,"pushes":0,"total":20,"wr":80.0},"ro":{"wins":16,"losses":4,"pushes":0,"total":20,"wr":80.0,"net_units":10.39,"roi":52.0},"fiba_ro":{"wins":2,"losses":0,"pushes":0,"total":2,"wr":100.0,"net_units":1.75,"roi":87.5},"dec_ro":{"wins":14,"losses":4,"pushes":0,"total":18,"wr":77.8,"net_units":8.56,"roi":47.6},"display_wr":80.0,"display_roi":52.0,"display_scope":"RO","display_record":"16-4"},"mbet_play_under":{"all":{"wins":78,"losses":28,"pushes":0,"total":106,"wr":73.6},"ro":{"wins":34,"losses":8,"pushes":0,"total":42,"wr":81.0,"net_units":22.06,"roi":52.5},"fiba_ro":{"wins":26,"losses":6,"pushes":0,"total":32,"wr":81.2,"net_units":16.94,"roi":52.9},"dec_ro":{"wins":21,"losses":5,"pushes":0,"total":26,"wr":80.8,"net_units":13.56,"roi":52.2},"display_wr":81.0,"display_roi":52.5,"display_scope":"RO","display_record":"34-8"},"edge_15":{"all":{"wins":173,"losses":66,"pushes":0,"total":239,"wr":72.4},"ro":{"wins":44,"losses":17,"pushes":0,"total":61,"wr":72.1,"net_units":20.91,"roi":34.3},"fiba_ro":{"wins":31,"losses":14,"pushes":0,"total":45,"wr":68.9,"net_units":12.69,"roi":28.2},"dec_ro":{"wins":11,"losses":0,"pushes":0,"total":11,"wr":100.0,"net_units":9.56,"roi":86.9},"display_wr":72.1,"display_roi":34.3,"display_scope":"RO","display_record":"44-17"},"edge_close_3":{"all":{"wins":2492,"losses":2467,"pushes":0,"total":4959,"wr":50.3},"ro":{"wins":1870,"losses":1885,"pushes":0,"total":3755,"wr":49.8,"net_units":-248.82,"roi":-6.6},"fiba_ro":{"wins":1006,"losses":1053,"pushes":0,"total":2059,"wr":48.9,"net_units":-177.59,"roi":-8.6},"dec_ro":{"wins":1125,"losses":1092,"pushes":0,"total":2217,"wr":50.7,"net_units":-109.73,"roi":-4.9},"display_wr":49.8,"display_roi":-6.6,"display_scope":"RO","display_record":"1870-1885"},"mc_edge_gt_12":{"all":{"wins":21,"losses":3,"pushes":0,"total":24,"wr":87.5},"ro":{"wins":14,"losses":1,"pushes":0,"total":15,"wr":93.3,"net_units":11.27,"roi":75.1},"fiba_ro":{"wins":5,"losses":1,"pushes":0,"total":6,"wr":83.3,"net_units":3.4,"roi":56.7},"dec_ro":{"wins":14,"losses":1,"pushes":0,"total":15,"wr":93.3,"net_units":11.27,"roi":75.1},"display_wr":93.3,"display_roi":75.1,"display_scope":"RO","display_record":"14-1"},"mc_close_3":{"all":{"wins":571,"losses":542,"pushes":0,"total":1113,"wr":51.3},"ro":{"wins":558,"losses":528,"pushes":0,"total":1086,"wr":51.4,"net_units":-39.95,"roi":-3.7},"fiba_ro":{"wins":312,"losses":294,"pushes":0,"total":606,"wr":51.5,"net_units":-21.54,"roi":-3.6},"dec_ro":{"wins":558,"losses":528,"pushes":0,"total":1086,"wr":51.4,"net_units":-39.95,"roi":-3.7},"display_wr":51.4,"display_roi":-3.7,"display_scope":"RO","display_record":"558-528"},"fiba_all_verified":{"all":{"wins":145,"losses":65,"pushes":0,"total":210,"wr":69.0},"ro":{"wins":66,"losses":29,"pushes":0,"total":95,"wr":69.5,"net_units":28.14,"roi":29.6},"fiba_ro":{"wins":66,"losses":29,"pushes":0,"total":95,"wr":69.5,"net_units":28.14,"roi":29.6},"dec_ro":{"wins":40,"losses":15,"pushes":0,"total":55,"wr":72.7,"net_units":19.74,"roi":35.9},"display_wr":69.5,"display_roi":29.6,"display_scope":"RO","display_record":"66-29"},"fiba_discord_mc":{"all":{"wins":35,"losses":15,"pushes":0,"total":50,"wr":70.0},"ro":{"wins":35,"losses":15,"pushes":0,"total":50,"wr":70.0,"net_units":15.45,"roi":30.9},"fiba_ro":{"wins":35,"losses":15,"pushes":0,"total":50,"wr":70.0,"net_units":15.45,"roi":30.9},"dec_ro":{"wins":35,"losses":15,"pushes":0,"total":50,"wr":70.0,"net_units":15.45,"roi":30.9},"display_wr":70.0,"display_roi":30.9,"display_scope":"RO","display_record":"35-15"},"fiba_extreme_15":{"all":{"wins":110,"losses":50,"pushes":0,"total":160,"wr":68.8},"ro":{"wins":31,"losses":14,"pushes":0,"total":45,"wr":68.9,"net_units":12.69,"roi":28.2},"fiba_ro":{"wins":31,"losses":14,"pushes":0,"total":45,"wr":68.9,"net_units":12.69,"roi":28.2},"dec_ro":{"wins":5,"losses":0,"pushes":0,"total":5,"wr":100.0,"net_units":4.29,"roi":85.8},"display_wr":68.9,"display_roi":28.2,"display_scope":"RO","display_record":"31-14"},"fiba_under":{"all":{"wins":54,"losses":21,"pushes":0,"total":75,"wr":72.0},"ro":{"wins":45,"losses":15,"pushes":0,"total":60,"wr":75.0,"net_units":24.15,"roi":40.2},"fiba_ro":{"wins":45,"losses":15,"pushes":0,"total":60,"wr":75.0,"net_units":24.15,"roi":40.2},"dec_ro":{"wins":38,"losses":15,"pushes":0,"total":53,"wr":71.7,"net_units":18.06,"roi":34.1},"display_wr":75.0,"display_roi":40.2,"display_scope":"RO","display_record":"45-15"},"ovr_low_tov":{"all":{"wins":201,"losses":107,"pushes":0,"total":308,"wr":65.3},"ro":{"wins":140,"losses":79,"pushes":0,"total":219,"wr":63.9,"net_units":45.04,"roi":20.6},"fiba_ro":{"wins":128,"losses":72,"pushes":0,"total":200,"wr":64.0,"net_units":41.66,"roi":20.8},"dec_ro":{"wins":85,"losses":38,"pushes":0,"total":123,"wr":69.1,"net_units":37.15,"roi":30.2},"display_wr":63.9,"display_roi":20.6,"display_scope":"RO","display_record":"140-79"},"ovr70_low_tov":{"all":{"wins":88,"losses":45,"pushes":0,"total":133,"wr":66.2},"ro":{"wins":66,"losses":37,"pushes":0,"total":103,"wr":64.1,"net_units":21.81,"roi":21.2},"fiba_ro":{"wins":54,"losses":30,"pushes":0,"total":84,"wr":64.3,"net_units":18.43,"roi":21.9},"dec_ro":{"wins":45,"losses":19,"pushes":0,"total":64,"wr":70.3,"net_units":20.89,"roi":32.6},"display_wr":64.1,"display_roi":21.2,"display_scope":"RO","display_record":"66-37"},"both_ovr_70":{"all":{"wins":129,"losses":73,"pushes":0,"total":202,"wr":63.9},"ro":{"wins":103,"losses":59,"pushes":0,"total":162,"wr":63.6,"net_units":32.18,"roi":19.9},"fiba_ro":{"wins":68,"losses":39,"pushes":0,"total":107,"wr":63.6,"net_units":22.18,"roi":20.7},"dec_ro":{"wins":67,"losses":36,"pushes":0,"total":103,"wr":65.0,"net_units":22.91,"roi":22.2},"display_wr":63.6,"display_roi":19.9,"display_scope":"RO","display_record":"103-59"},"und_60":{"all":{"wins":364,"losses":126,"pushes":0,"total":490,"wr":74.3},"ro":{"wins":185,"losses":75,"pushes":0,"total":260,"wr":71.2,"net_units":81.45,"roi":31.3},"fiba_ro":{"wins":182,"losses":73,"pushes":0,"total":255,"wr":71.4,"net_units":80.93,"roi":31.7},"dec_ro":{"wins":78,"losses":35,"pushes":0,"total":113,"wr":69.0,"net_units":31.02,"roi":27.5},"display_wr":71.2,"display_roi":31.3,"display_scope":"RO","display_record":"185-75"},"und_70":{"all":{"wins":101,"losses":19,"pushes":0,"total":120,"wr":84.2},"ro":{"wins":55,"losses":12,"pushes":0,"total":67,"wr":82.1,"net_units":34.6,"roi":51.6},"fiba_ro":{"wins":52,"losses":10,"pushes":0,"total":62,"wr":83.9,"net_units":34.08,"roi":55.0},"dec_ro":{"wins":19,"losses":3,"pushes":0,"total":22,"wr":86.4,"net_units":13.11,"roi":59.6},"display_wr":82.1,"display_roi":51.6,"display_scope":"RO","display_record":"55-12"},"mc_ge_70":{"all":{"wins":871,"losses":173,"pushes":0,"total":1044,"wr":83.4},"ro":{"wins":0,"losses":0,"pushes":0,"total":0,"wr":0.0,"net_units":0.0,"roi":0.0},"fiba_ro":{"wins":0,"losses":0,"pushes":0,"total":0,"wr":0.0,"net_units":0.0,"roi":0.0},"dec_ro":{"wins":0,"losses":0,"pushes":0,"total":0,"wr":0.0,"net_units":0.0,"roi":0.0},"display_wr":83.4,"display_roi":null,"display_scope":"ALL","display_record":"871-173"},"hcp_ev":{"all":{"wins":44,"losses":36,"pushes":0,"total":80,"wr":55.0},"ro":{"wins":44,"losses":36,"pushes":0,"total":80,"wr":55.0,"net_units":16.3,"roi":20.4},"fiba_ro":{"wins":30,"losses":25,"pushes":0,"total":55,"wr":54.5,"net_units":13.19,"roi":24.0},"dec_ro":{"wins":44,"losses":36,"pushes":0,"total":80,"wr":55.0,"net_units":16.3,"roi":20.4},"display_wr":55.0,"display_roi":20.4,"display_scope":"RO","display_record":"44-36"}}},"segments":{"FIBA_CORE":{"name":"FIBA Core (40m)","sample":8371,"market_sample":7562,"under":{"sample":76,"mkt_sample":76,"market_under_pct":71.1,"avg_market_delta":-5.7,"ultra":{"mkt_sample":76,"under_mkt_pct":71.1,"avg_market_delta":-5.7},"elite":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"standard":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0}},"over":{"sample":136,"mkt_sample":136,"market_over_pct":66.9,"avg_market_delta":5.8}},"NBA_MEN":{"name":"NBA Men (48m)","sample":556,"market_sample":491,"under":{"sample":0,"mkt_sample":0,"market_under_pct":0.0,"avg_market_delta":0.0,"ultra":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"elite":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"standard":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0}},"over":{"sample":0,"mkt_sample":0,"market_over_pct":0.0,"avg_market_delta":0.0}},"NCAA_MEN":{"name":"NCAA Men (College)","sample":3085,"market_sample":1880,"under":{"sample":0,"mkt_sample":0,"market_under_pct":0.0,"avg_market_delta":0.0,"ultra":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"elite":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"standard":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0}},"over":{"sample":0,"mkt_sample":0,"market_over_pct":0.0,"avg_market_delta":0.0}},"NBA_GLEAGUE":{"name":"NBA G-League","sample":266,"market_sample":106,"under":{"sample":0,"mkt_sample":0,"market_under_pct":0.0,"avg_market_delta":0.0,"ultra":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"elite":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0},"standard":{"mkt_sample":0,"under_mkt_pct":0.0,"avg_market_delta":0.0}},"over":{"sample":0,"mkt_sample":0,"market_over_pct":0.0,"avg_market_delta":0.0}}}}
+{
+  "updated_at": "2026-12-31T16:43:26.720397",
+  "scope": "MULTI_SEGMENT_CALIBRATED",
+  "scope_description": "Empirically audited basketball performance benchmarks partitioned by league archetype",
+  "total_graded_games": 18885,
+  "baseline": {
+    "moneyline_pct": 67.9,
+    "under_model_pct": 55.4,
+    "avg_signed_delta": -2.1,
+    "under_market_pct": 50.1,
+    "avg_market_delta": 0.2
+  },
+  "clash": {
+    "sample": 756,
+    "under_model_pct": 56.9,
+    "over_model_pct": 43.1,
+    "avg_score_delta": -3.6,
+    "moneyline_pct": 64.3,
+    "sharp_over": {
+      "sample": 182,
+      "under_model_pct": 69.8,
+      "avg_score_delta": -9.9,
+      "mkt_sample": 182,
+      "under_mkt_pct": 46.7,
+      "avg_mkt_delta": 1.7
+    },
+    "regular": {
+      "sample": 574,
+      "under_model_pct": 52.8,
+      "avg_score_delta": -1.6,
+      "mkt_sample": 505,
+      "under_mkt_pct": 54.5,
+      "avg_mkt_delta": -1.4
+    },
+    "market_overall": {
+      "sample": 687,
+      "under_mkt_pct": 52.4,
+      "avg_mkt_delta": -0.5
+    }
+  },
+  "shootout": {
+    "sample": 507,
+    "over_model_pct": 35.5,
+    "under_model_pct": 64.5,
+    "avg_score_delta": -5.3,
+    "moneyline_pct": 60.6,
+    "market_sample": 448,
+    "market_over_pct": 51.3,
+    "market_under_pct": 48.0,
+    "avg_market_delta": 0.9,
+    "sharp_shootout": {
+      "sample": 222,
+      "over_model_pct": 21.6,
+      "avg_score_delta": -10.7,
+      "mkt_sample": 222,
+      "over_mkt_pct": 54.1,
+      "avg_mkt_delta": 1.9
+    },
+    "regular": {
+      "sample": 285,
+      "over_model_pct": 46.3,
+      "avg_score_delta": -1.1,
+      "mkt_sample": 226,
+      "over_mkt_pct": 48.7,
+      "avg_mkt_delta": 0.0
+    }
+  },
+  "drag_down": {
+    "sample": 958,
+    "mkt_sample": 830,
+    "under_mkt_pct": 53.3,
+    "over_mkt_pct": 45.4,
+    "avg_market_delta": -1.5,
+    "under_model_pct": 59.2,
+    "over_model_pct": 40.8,
+    "avg_score_delta": -3.8,
+    "moneyline_pct": 69.4
+  },
+  "smart_edge": {
+    "sample": 212,
+    "under": {
+      "sample": 76,
+      "mkt_sample": 76,
+      "market_under_pct": 71.1,
+      "avg_market_delta": -5.7,
+      "ultra": {
+        "mkt_sample": 76,
+        "under_mkt_pct": 71.1,
+        "avg_market_delta": -5.7
+      },
+      "elite": {
+        "mkt_sample": 0,
+        "under_mkt_pct": 0.0,
+        "avg_market_delta": 0.0
+      },
+      "standard": {
+        "mkt_sample": 0,
+        "under_mkt_pct": 0.0,
+        "avg_market_delta": 0.0
+      }
+    },
+    "over": {
+      "sample": 136,
+      "mkt_sample": 136,
+      "market_over_pct": 66.9,
+      "avg_market_delta": 5.8
+    }
+  },
+  "league_warnings": {
+    "Turkey — TBL": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 6,
+      "hits": 3,
+      "win_rate": 50.0,
+      "under_plays": 0,
+      "under_hits": 0,
+      "under_wr": null,
+      "over_plays": 6,
+      "over_hits": 3,
+      "over_wr": 50.0,
+      "net_units": -0.27,
+      "reason": "Below Benchmark: Combined Smart Filter hit rate is 50.0% (3/6 hits) vs. 55.0% threshold.",
+      "country": "Turkey",
+      "league": "TBL",
+      "segment": "FIBA_CORE"
+    },
+    "TBL": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 6,
+      "hits": 3,
+      "win_rate": 50.0,
+      "under_plays": 0,
+      "under_hits": 0,
+      "under_wr": null,
+      "over_plays": 6,
+      "over_hits": 3,
+      "over_wr": 50.0,
+      "net_units": -0.27,
+      "reason": "Below Benchmark: Combined Smart Filter hit rate is 50.0% (3/6 hits) vs. 55.0% threshold.",
+      "country": "Turkey",
+      "league": "TBL",
+      "segment": "FIBA_CORE"
+    },
+    "Lithuania — LKL": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 3,
+      "hits": 1,
+      "win_rate": 33.3,
+      "under_plays": 2,
+      "under_hits": 1,
+      "under_wr": 50.0,
+      "over_plays": 1,
+      "over_hits": 0,
+      "over_wr": 0.0,
+      "net_units": -1.09,
+      "reason": "Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.",
+      "country": "Lithuania",
+      "league": "LKL",
+      "segment": "FIBA_CORE"
+    },
+    "LKL": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 3,
+      "hits": 1,
+      "win_rate": 33.3,
+      "under_plays": 2,
+      "under_hits": 1,
+      "under_wr": 50.0,
+      "over_plays": 1,
+      "over_hits": 0,
+      "over_wr": 0.0,
+      "net_units": -1.09,
+      "reason": "Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.",
+      "country": "Lithuania",
+      "league": "LKL",
+      "segment": "FIBA_CORE"
+    },
+    "Europe — Latvia-Estonian League": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 5,
+      "hits": 2,
+      "win_rate": 40.0,
+      "under_plays": 3,
+      "under_hits": 2,
+      "under_wr": 66.7,
+      "over_plays": 2,
+      "over_hits": 0,
+      "over_wr": 0.0,
+      "net_units": -1.18,
+      "reason": "Pace Hazard: Smart Over hit rate is only 0.0% (0/2). Tactical half-court tempo limits offensive breakouts.",
+      "country": "Europe",
+      "league": "Latvia-Estonian League",
+      "segment": "FIBA_CORE"
+    },
+    "Latvia-Estonian League": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 5,
+      "hits": 2,
+      "win_rate": 40.0,
+      "under_plays": 3,
+      "under_hits": 2,
+      "under_wr": 66.7,
+      "over_plays": 2,
+      "over_hits": 0,
+      "over_wr": 0.0,
+      "net_units": -1.18,
+      "reason": "Pace Hazard: Smart Over hit rate is only 0.0% (0/2). Tactical half-court tempo limits offensive breakouts.",
+      "country": "Europe",
+      "league": "Latvia-Estonian League",
+      "segment": "FIBA_CORE"
+    },
+    "Croatia — Premijer liga": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 3,
+      "hits": 1,
+      "win_rate": 33.3,
+      "under_plays": 0,
+      "under_hits": 0,
+      "under_wr": null,
+      "over_plays": 3,
+      "over_hits": 1,
+      "over_wr": 33.3,
+      "net_units": -1.09,
+      "reason": "Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.",
+      "country": "Croatia",
+      "league": "Premijer liga",
+      "segment": "FIBA_CORE"
+    },
+    "Premijer liga": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 3,
+      "hits": 1,
+      "win_rate": 33.3,
+      "under_plays": 0,
+      "under_hits": 0,
+      "under_wr": null,
+      "over_plays": 3,
+      "over_hits": 1,
+      "over_wr": 33.3,
+      "net_units": -1.09,
+      "reason": "Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.",
+      "country": "Croatia",
+      "league": "Premijer liga",
+      "segment": "FIBA_CORE"
+    },
+    "Portugal — Proliga": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 4,
+      "hits": 2,
+      "win_rate": 50.0,
+      "under_plays": 3,
+      "under_hits": 1,
+      "under_wr": 33.3,
+      "over_plays": 1,
+      "over_hits": 1,
+      "over_wr": 100.0,
+      "net_units": -0.18,
+      "reason": "Volatility Hazard: Smart Under hit rate is only 33.3% (1/3). High second-half pace breaks Under suppression.",
+      "country": "Portugal",
+      "league": "Proliga",
+      "segment": "FIBA_CORE"
+    },
+    "Proliga": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 4,
+      "hits": 2,
+      "win_rate": 50.0,
+      "under_plays": 3,
+      "under_hits": 1,
+      "under_wr": 33.3,
+      "over_plays": 1,
+      "over_hits": 1,
+      "over_wr": 100.0,
+      "net_units": -0.18,
+      "reason": "Volatility Hazard: Smart Under hit rate is only 33.3% (1/3). High second-half pace breaks Under suppression.",
+      "country": "Portugal",
+      "league": "Proliga",
+      "segment": "FIBA_CORE"
+    },
+    "Greece — Basket League": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 4,
+      "hits": 1,
+      "win_rate": 25.0,
+      "under_plays": 1,
+      "under_hits": 0,
+      "under_wr": 0.0,
+      "over_plays": 3,
+      "over_hits": 1,
+      "over_wr": 33.3,
+      "net_units": -0.09,
+      "reason": "Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.",
+      "country": "Greece",
+      "league": "Basket League",
+      "segment": "FIBA_CORE"
+    },
+    "Basket League": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 4,
+      "hits": 1,
+      "win_rate": 25.0,
+      "under_plays": 1,
+      "under_hits": 0,
+      "under_wr": 0.0,
+      "over_plays": 3,
+      "over_hits": 1,
+      "over_wr": 33.3,
+      "net_units": -0.09,
+      "reason": "Pace Hazard: Smart Over hit rate is only 33.3% (1/3). Tactical half-court tempo limits offensive breakouts.",
+      "country": "Greece",
+      "league": "Basket League",
+      "segment": "FIBA_CORE"
+    },
+    "Brazil — NBB": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 3,
+      "hits": 1,
+      "win_rate": 33.3,
+      "under_plays": 2,
+      "under_hits": 1,
+      "under_wr": 50.0,
+      "over_plays": 1,
+      "over_hits": 0,
+      "over_wr": 0.0,
+      "net_units": -1.09,
+      "reason": "Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.",
+      "country": "Brazil",
+      "league": "NBB",
+      "segment": "FIBA_CORE"
+    },
+    "NBB": {
+      "status": "WARNING",
+      "threshold_pct": 55.0,
+      "min_sample": 3,
+      "sample": 3,
+      "hits": 1,
+      "win_rate": 33.3,
+      "under_plays": 2,
+      "under_hits": 1,
+      "under_wr": 50.0,
+      "over_plays": 1,
+      "over_hits": 0,
+      "over_wr": 0.0,
+      "net_units": -1.09,
+      "reason": "Below Benchmark: Combined Smart Filter hit rate is 33.3% (1/3 hits) vs. 55.0% threshold.",
+      "country": "Brazil",
+      "league": "NBB",
+      "segment": "FIBA_CORE"
+    }
+  },
+  "filter_win_rates": {
+    "updated_at": "2026-12-31T16:43:26.712143",
+    "filters": {
+      "tier_s": {
+        "all": {
+          "wins": 285,
+          "losses": 125,
+          "pushes": 0,
+          "total": 410,
+          "wr": 69.5
+        },
+        "ro": {
+          "wins": 93,
+          "losses": 42,
+          "pushes": 0,
+          "total": 135,
+          "wr": 68.9,
+          "net_units": 35.28,
+          "roi": 26.1
+        },
+        "fiba_ro": {
+          "wins": 69,
+          "losses": 32,
+          "pushes": 0,
+          "total": 101,
+          "wr": 68.3,
+          "net_units": 26.15,
+          "roi": 25.9
+        },
+        "dec_ro": {
+          "wins": 39,
+          "losses": 16,
+          "pushes": 0,
+          "total": 55,
+          "wr": 70.9,
+          "net_units": 16.15,
+          "roi": 29.4
+        },
+        "display_wr": 68.9,
+        "display_roi": 26.1,
+        "display_scope": "RO",
+        "display_record": "93-42"
+      },
+      "mape_6_5": {
+        "all": {
+          "wins": 48,
+          "losses": 12,
+          "pushes": 0,
+          "total": 60,
+          "wr": 80.0
+        },
+        "ro": {
+          "wins": 48,
+          "losses": 12,
+          "pushes": 0,
+          "total": 60,
+          "wr": 80.0,
+          "net_units": 29.6,
+          "roi": 49.3
+        },
+        "fiba_ro": {
+          "wins": 30,
+          "losses": 6,
+          "pushes": 0,
+          "total": 36,
+          "wr": 83.3,
+          "net_units": 19.31,
+          "roi": 53.6
+        },
+        "dec_ro": {
+          "wins": 37,
+          "losses": 9,
+          "pushes": 0,
+          "total": 46,
+          "wr": 80.4,
+          "net_units": 23.23,
+          "roi": 50.5
+        },
+        "display_wr": 80.0,
+        "display_roi": 49.3,
+        "display_scope": "RO",
+        "display_record": "48-12"
+      },
+      "mape_5_0": {
+        "all": {
+          "wins": 16,
+          "losses": 4,
+          "pushes": 0,
+          "total": 20,
+          "wr": 80.0
+        },
+        "ro": {
+          "wins": 16,
+          "losses": 4,
+          "pushes": 0,
+          "total": 20,
+          "wr": 80.0,
+          "net_units": 10.39,
+          "roi": 52.0
+        },
+        "fiba_ro": {
+          "wins": 2,
+          "losses": 0,
+          "pushes": 0,
+          "total": 2,
+          "wr": 100.0,
+          "net_units": 1.75,
+          "roi": 87.5
+        },
+        "dec_ro": {
+          "wins": 14,
+          "losses": 4,
+          "pushes": 0,
+          "total": 18,
+          "wr": 77.8,
+          "net_units": 8.56,
+          "roi": 47.6
+        },
+        "display_wr": 80.0,
+        "display_roi": 52.0,
+        "display_scope": "RO",
+        "display_record": "16-4"
+      },
+      "mbet_play_under": {
+        "all": {
+          "wins": 80,
+          "losses": 28,
+          "pushes": 0,
+          "total": 108,
+          "wr": 74.1
+        },
+        "ro": {
+          "wins": 35,
+          "losses": 8,
+          "pushes": 0,
+          "total": 43,
+          "wr": 81.4,
+          "net_units": 22.94,
+          "roi": 53.3
+        },
+        "fiba_ro": {
+          "wins": 27,
+          "losses": 6,
+          "pushes": 0,
+          "total": 33,
+          "wr": 81.8,
+          "net_units": 17.82,
+          "roi": 54.0
+        },
+        "dec_ro": {
+          "wins": 21,
+          "losses": 5,
+          "pushes": 0,
+          "total": 26,
+          "wr": 80.8,
+          "net_units": 13.56,
+          "roi": 52.2
+        },
+        "display_wr": 81.4,
+        "display_roi": 53.3,
+        "display_scope": "RO",
+        "display_record": "35-8"
+      },
+      "edge_15": {
+        "all": {
+          "wins": 173,
+          "losses": 66,
+          "pushes": 0,
+          "total": 239,
+          "wr": 72.4
+        },
+        "ro": {
+          "wins": 44,
+          "losses": 17,
+          "pushes": 0,
+          "total": 61,
+          "wr": 72.1,
+          "net_units": 20.91,
+          "roi": 34.3
+        },
+        "fiba_ro": {
+          "wins": 31,
+          "losses": 14,
+          "pushes": 0,
+          "total": 45,
+          "wr": 68.9,
+          "net_units": 12.69,
+          "roi": 28.2
+        },
+        "dec_ro": {
+          "wins": 11,
+          "losses": 0,
+          "pushes": 0,
+          "total": 11,
+          "wr": 100.0,
+          "net_units": 9.56,
+          "roi": 86.9
+        },
+        "display_wr": 72.1,
+        "display_roi": 34.3,
+        "display_scope": "RO",
+        "display_record": "44-17"
+      },
+      "edge_close_3": {
+        "all": {
+          "wins": 2498,
+          "losses": 2471,
+          "pushes": 0,
+          "total": 4969,
+          "wr": 50.3
+        },
+        "ro": {
+          "wins": 1876,
+          "losses": 1889,
+          "pushes": 0,
+          "total": 3765,
+          "wr": 49.8,
+          "net_units": -247.63,
+          "roi": -6.6
+        },
+        "fiba_ro": {
+          "wins": 1008,
+          "losses": 1055,
+          "pushes": 0,
+          "total": 2063,
+          "wr": 48.9,
+          "net_units": -177.8,
+          "roi": -8.6
+        },
+        "dec_ro": {
+          "wins": 1131,
+          "losses": 1096,
+          "pushes": 0,
+          "total": 2227,
+          "wr": 50.8,
+          "net_units": -108.54,
+          "roi": -4.9
+        },
+        "display_wr": 49.8,
+        "display_roi": -6.6,
+        "display_scope": "RO",
+        "display_record": "1876-1889"
+      },
+      "mc_edge_gt_12": {
+        "all": {
+          "wins": 21,
+          "losses": 3,
+          "pushes": 0,
+          "total": 24,
+          "wr": 87.5
+        },
+        "ro": {
+          "wins": 14,
+          "losses": 1,
+          "pushes": 0,
+          "total": 15,
+          "wr": 93.3,
+          "net_units": 11.27,
+          "roi": 75.1
+        },
+        "fiba_ro": {
+          "wins": 5,
+          "losses": 1,
+          "pushes": 0,
+          "total": 6,
+          "wr": 83.3,
+          "net_units": 3.4,
+          "roi": 56.7
+        },
+        "dec_ro": {
+          "wins": 14,
+          "losses": 1,
+          "pushes": 0,
+          "total": 15,
+          "wr": 93.3,
+          "net_units": 11.27,
+          "roi": 75.1
+        },
+        "display_wr": 93.3,
+        "display_roi": 75.1,
+        "display_scope": "RO",
+        "display_record": "14-1"
+      },
+      "mc_close_3": {
+        "all": {
+          "wins": 576,
+          "losses": 545,
+          "pushes": 0,
+          "total": 1121,
+          "wr": 51.4
+        },
+        "ro": {
+          "wins": 563,
+          "losses": 531,
+          "pushes": 0,
+          "total": 1094,
+          "wr": 51.5,
+          "net_units": -38.57,
+          "roi": -3.5
+        },
+        "fiba_ro": {
+          "wins": 315,
+          "losses": 294,
+          "pushes": 0,
+          "total": 609,
+          "wr": 51.7,
+          "net_units": -18.82,
+          "roi": -3.1
+        },
+        "dec_ro": {
+          "wins": 563,
+          "losses": 531,
+          "pushes": 0,
+          "total": 1094,
+          "wr": 51.5,
+          "net_units": -38.57,
+          "roi": -3.5
+        },
+        "display_wr": 51.5,
+        "display_roi": -3.5,
+        "display_scope": "RO",
+        "display_record": "563-531"
+      },
+      "fiba_all_verified": {
+        "all": {
+          "wins": 145,
+          "losses": 65,
+          "pushes": 0,
+          "total": 210,
+          "wr": 69.0
+        },
+        "ro": {
+          "wins": 66,
+          "losses": 29,
+          "pushes": 0,
+          "total": 95,
+          "wr": 69.5,
+          "net_units": 28.14,
+          "roi": 29.6
+        },
+        "fiba_ro": {
+          "wins": 66,
+          "losses": 29,
+          "pushes": 0,
+          "total": 95,
+          "wr": 69.5,
+          "net_units": 28.14,
+          "roi": 29.6
+        },
+        "dec_ro": {
+          "wins": 40,
+          "losses": 15,
+          "pushes": 0,
+          "total": 55,
+          "wr": 72.7,
+          "net_units": 19.74,
+          "roi": 35.9
+        },
+        "display_wr": 69.5,
+        "display_roi": 29.6,
+        "display_scope": "RO",
+        "display_record": "66-29"
+      },
+      "fiba_discord_mc": {
+        "all": {
+          "wins": 35,
+          "losses": 15,
+          "pushes": 0,
+          "total": 50,
+          "wr": 70.0
+        },
+        "ro": {
+          "wins": 35,
+          "losses": 15,
+          "pushes": 0,
+          "total": 50,
+          "wr": 70.0,
+          "net_units": 15.45,
+          "roi": 30.9
+        },
+        "fiba_ro": {
+          "wins": 35,
+          "losses": 15,
+          "pushes": 0,
+          "total": 50,
+          "wr": 70.0,
+          "net_units": 15.45,
+          "roi": 30.9
+        },
+        "dec_ro": {
+          "wins": 35,
+          "losses": 15,
+          "pushes": 0,
+          "total": 50,
+          "wr": 70.0,
+          "net_units": 15.45,
+          "roi": 30.9
+        },
+        "display_wr": 70.0,
+        "display_roi": 30.9,
+        "display_scope": "RO",
+        "display_record": "35-15"
+      },
+      "fiba_extreme_15": {
+        "all": {
+          "wins": 110,
+          "losses": 50,
+          "pushes": 0,
+          "total": 160,
+          "wr": 68.8
+        },
+        "ro": {
+          "wins": 31,
+          "losses": 14,
+          "pushes": 0,
+          "total": 45,
+          "wr": 68.9,
+          "net_units": 12.69,
+          "roi": 28.2
+        },
+        "fiba_ro": {
+          "wins": 31,
+          "losses": 14,
+          "pushes": 0,
+          "total": 45,
+          "wr": 68.9,
+          "net_units": 12.69,
+          "roi": 28.2
+        },
+        "dec_ro": {
+          "wins": 5,
+          "losses": 0,
+          "pushes": 0,
+          "total": 5,
+          "wr": 100.0,
+          "net_units": 4.29,
+          "roi": 85.8
+        },
+        "display_wr": 68.9,
+        "display_roi": 28.2,
+        "display_scope": "RO",
+        "display_record": "31-14"
+      },
+      "fiba_under": {
+        "all": {
+          "wins": 54,
+          "losses": 21,
+          "pushes": 0,
+          "total": 75,
+          "wr": 72.0
+        },
+        "ro": {
+          "wins": 45,
+          "losses": 15,
+          "pushes": 0,
+          "total": 60,
+          "wr": 75.0,
+          "net_units": 24.15,
+          "roi": 40.2
+        },
+        "fiba_ro": {
+          "wins": 45,
+          "losses": 15,
+          "pushes": 0,
+          "total": 60,
+          "wr": 75.0,
+          "net_units": 24.15,
+          "roi": 40.2
+        },
+        "dec_ro": {
+          "wins": 38,
+          "losses": 15,
+          "pushes": 0,
+          "total": 53,
+          "wr": 71.7,
+          "net_units": 18.06,
+          "roi": 34.1
+        },
+        "display_wr": 75.0,
+        "display_roi": 40.2,
+        "display_scope": "RO",
+        "display_record": "45-15"
+      },
+      "ovr_low_tov": {
+        "all": {
+          "wins": 201,
+          "losses": 110,
+          "pushes": 0,
+          "total": 311,
+          "wr": 64.6
+        },
+        "ro": {
+          "wins": 140,
+          "losses": 82,
+          "pushes": 0,
+          "total": 222,
+          "wr": 63.1,
+          "net_units": 42.04,
+          "roi": 18.9
+        },
+        "fiba_ro": {
+          "wins": 128,
+          "losses": 74,
+          "pushes": 0,
+          "total": 202,
+          "wr": 63.4,
+          "net_units": 39.66,
+          "roi": 19.6
+        },
+        "dec_ro": {
+          "wins": 85,
+          "losses": 41,
+          "pushes": 0,
+          "total": 126,
+          "wr": 67.5,
+          "net_units": 34.15,
+          "roi": 27.1
+        },
+        "display_wr": 63.1,
+        "display_roi": 18.9,
+        "display_scope": "RO",
+        "display_record": "140-82"
+      },
+      "ovr70_low_tov": {
+        "all": {
+          "wins": 88,
+          "losses": 48,
+          "pushes": 0,
+          "total": 136,
+          "wr": 64.7
+        },
+        "ro": {
+          "wins": 66,
+          "losses": 40,
+          "pushes": 0,
+          "total": 106,
+          "wr": 62.3,
+          "net_units": 18.81,
+          "roi": 17.7
+        },
+        "fiba_ro": {
+          "wins": 54,
+          "losses": 32,
+          "pushes": 0,
+          "total": 86,
+          "wr": 62.8,
+          "net_units": 16.43,
+          "roi": 19.1
+        },
+        "dec_ro": {
+          "wins": 45,
+          "losses": 22,
+          "pushes": 0,
+          "total": 67,
+          "wr": 67.2,
+          "net_units": 17.89,
+          "roi": 26.7
+        },
+        "display_wr": 62.3,
+        "display_roi": 17.7,
+        "display_scope": "RO",
+        "display_record": "66-40"
+      },
+      "both_ovr_70": {
+        "all": {
+          "wins": 129,
+          "losses": 76,
+          "pushes": 0,
+          "total": 205,
+          "wr": 62.9
+        },
+        "ro": {
+          "wins": 103,
+          "losses": 62,
+          "pushes": 0,
+          "total": 165,
+          "wr": 62.4,
+          "net_units": 29.18,
+          "roi": 17.7
+        },
+        "fiba_ro": {
+          "wins": 68,
+          "losses": 41,
+          "pushes": 0,
+          "total": 109,
+          "wr": 62.4,
+          "net_units": 20.18,
+          "roi": 18.5
+        },
+        "dec_ro": {
+          "wins": 67,
+          "losses": 39,
+          "pushes": 0,
+          "total": 106,
+          "wr": 63.2,
+          "net_units": 19.91,
+          "roi": 18.8
+        },
+        "display_wr": 62.4,
+        "display_roi": 17.7,
+        "display_scope": "RO",
+        "display_record": "103-62"
+      },
+      "und_60": {
+        "all": {
+          "wins": 365,
+          "losses": 126,
+          "pushes": 0,
+          "total": 491,
+          "wr": 74.3
+        },
+        "ro": {
+          "wins": 186,
+          "losses": 75,
+          "pushes": 0,
+          "total": 261,
+          "wr": 71.3,
+          "net_units": 82.36,
+          "roi": 31.6
+        },
+        "fiba_ro": {
+          "wins": 183,
+          "losses": 73,
+          "pushes": 0,
+          "total": 256,
+          "wr": 71.5,
+          "net_units": 81.84,
+          "roi": 32.0
+        },
+        "dec_ro": {
+          "wins": 79,
+          "losses": 35,
+          "pushes": 0,
+          "total": 114,
+          "wr": 69.3,
+          "net_units": 31.93,
+          "roi": 28.0
+        },
+        "display_wr": 71.3,
+        "display_roi": 31.6,
+        "display_scope": "RO",
+        "display_record": "186-75"
+      },
+      "und_70": {
+        "all": {
+          "wins": 101,
+          "losses": 19,
+          "pushes": 0,
+          "total": 120,
+          "wr": 84.2
+        },
+        "ro": {
+          "wins": 55,
+          "losses": 12,
+          "pushes": 0,
+          "total": 67,
+          "wr": 82.1,
+          "net_units": 34.6,
+          "roi": 51.6
+        },
+        "fiba_ro": {
+          "wins": 52,
+          "losses": 10,
+          "pushes": 0,
+          "total": 62,
+          "wr": 83.9,
+          "net_units": 34.08,
+          "roi": 55.0
+        },
+        "dec_ro": {
+          "wins": 19,
+          "losses": 3,
+          "pushes": 0,
+          "total": 22,
+          "wr": 86.4,
+          "net_units": 13.11,
+          "roi": 59.6
+        },
+        "display_wr": 82.1,
+        "display_roi": 51.6,
+        "display_scope": "RO",
+        "display_record": "55-12"
+      },
+      "mc_ge_70": {
+        "all": {
+          "wins": 871,
+          "losses": 173,
+          "pushes": 0,
+          "total": 1044,
+          "wr": 83.4
+        },
+        "ro": {
+          "wins": 0,
+          "losses": 0,
+          "pushes": 0,
+          "total": 0,
+          "wr": 0.0,
+          "net_units": 0.0,
+          "roi": 0.0
+        },
+        "fiba_ro": {
+          "wins": 0,
+          "losses": 0,
+          "pushes": 0,
+          "total": 0,
+          "wr": 0.0,
+          "net_units": 0.0,
+          "roi": 0.0
+        },
+        "dec_ro": {
+          "wins": 0,
+          "losses": 0,
+          "pushes": 0,
+          "total": 0,
+          "wr": 0.0,
+          "net_units": 0.0,
+          "roi": 0.0
+        },
+        "display_wr": 83.4,
+        "display_roi": null,
+        "display_scope": "ALL",
+        "display_record": "871-173"
+      },
+      "hcp_ev": {
+        "all": {
+          "wins": 44,
+          "losses": 36,
+          "pushes": 0,
+          "total": 80,
+          "wr": 55.0
+        },
+        "ro": {
+          "wins": 44,
+          "losses": 36,
+          "pushes": 0,
+          "total": 80,
+          "wr": 55.0,
+          "net_units": 16.3,
+          "roi": 20.4
+        },
+        "fiba_ro": {
+          "wins": 30,
+          "losses": 25,
+          "pushes": 0,
+          "total": 55,
+          "wr": 54.5,
+          "net_units": 13.19,
+          "roi": 24.0
+        },
+        "dec_ro": {
+          "wins": 44,
+          "losses": 36,
+          "pushes": 0,
+          "total": 80,
+          "wr": 55.0,
+          "net_units": 16.3,
+          "roi": 20.4
+        },
+        "display_wr": 55.0,
+        "display_roi": 20.4,
+        "display_scope": "RO",
+        "display_record": "44-36"
+      }
+    }
+  },
+  "segments": {
+    "FIBA_CORE": {
+      "name": "FIBA Core (40m)",
+      "sample": 8380,
+      "market_sample": 7566,
+      "under": {
+        "sample": 76,
+        "mkt_sample": 76,
+        "market_under_pct": 71.1,
+        "avg_market_delta": -5.7,
+        "ultra": {
+          "mkt_sample": 76,
+          "under_mkt_pct": 71.1,
+          "avg_market_delta": -5.7
+        },
+        "elite": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        },
+        "standard": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        }
+      },
+      "over": {
+        "sample": 136,
+        "mkt_sample": 136,
+        "market_over_pct": 66.9,
+        "avg_market_delta": 5.8
+      }
+    },
+    "NBA_MEN": {
+      "name": "NBA Men (48m)",
+      "sample": 556,
+      "market_sample": 491,
+      "under": {
+        "sample": 0,
+        "mkt_sample": 0,
+        "market_under_pct": 0.0,
+        "avg_market_delta": 0.0,
+        "ultra": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        },
+        "elite": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        },
+        "standard": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        }
+      },
+      "over": {
+        "sample": 0,
+        "mkt_sample": 0,
+        "market_over_pct": 0.0,
+        "avg_market_delta": 0.0
+      }
+    },
+    "NCAA_MEN": {
+      "name": "NCAA Men (College)",
+      "sample": 3085,
+      "market_sample": 1880,
+      "under": {
+        "sample": 0,
+        "mkt_sample": 0,
+        "market_under_pct": 0.0,
+        "avg_market_delta": 0.0,
+        "ultra": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        },
+        "elite": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        },
+        "standard": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        }
+      },
+      "over": {
+        "sample": 0,
+        "mkt_sample": 0,
+        "market_over_pct": 0.0,
+        "avg_market_delta": 0.0
+      }
+    },
+    "NBA_GLEAGUE": {
+      "name": "NBA G-League",
+      "sample": 266,
+      "market_sample": 106,
+      "under": {
+        "sample": 0,
+        "mkt_sample": 0,
+        "market_under_pct": 0.0,
+        "avg_market_delta": 0.0,
+        "ultra": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        },
+        "elite": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        },
+        "standard": {
+          "mkt_sample": 0,
+          "under_mkt_pct": 0.0,
+          "avg_market_delta": 0.0
+        }
+      },
+      "over": {
+        "sample": 0,
+        "mkt_sample": 0,
+        "market_over_pct": 0.0,
+        "avg_market_delta": 0.0
+      }
+    }
+  }
+}
