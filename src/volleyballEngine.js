@@ -5,9 +5,17 @@
  * Total Match Points O/U, Point Handicaps, Team Totals, Set 1 O/U, and EV/Kelly edges live.
  */
 
-import { parseOddsToDecimal, decimalToAmerican, calcEvAndKelly } from './dartsEngine'
+import {
+  parseOddsToDecimal,
+  decimalToAmerican,
+  calcEvAndKelly,
+  lookupOuProb,
+  lookupHcpProb,
+  pickBalancedOu,
+  pickBalancedHcp,
+} from './dartsEngine.js'
 
-export { parseOddsToDecimal, decimalToAmerican }
+export { parseOddsToDecimal, decimalToAmerican, lookupOuProb, lookupHcpProb, pickBalancedOu, pickBalancedHcp }
 
 export const TOTAL_POINT_LINES = [
   '132.5', '136.5', '140.5', '145.5', '150.5', '155.5', '160.5', '165.5',

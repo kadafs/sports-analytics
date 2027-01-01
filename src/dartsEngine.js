@@ -596,3 +596,106 @@ export function calcEvAndKelly(pModel, decOdds) {
     tier,
   }
 }
+
+export function lookupOuProb(ouMap, line) {
+  if (!ouMap) return null
+  const target = Number(line)
+  if (!Number.isFinite(target)) return null
+  const pts = Object.entries(ouMap)
+    .filter(([, v]) => v && v.over != null)
+    .map(([k, v]) => [Number(k), Number(v.over)])
+    .filter(([k, v]) => Number.isFinite(k) && Number.isFinite(v))
+    .sort((a, b) => a[0] - b[0])
+  if (!pts.length) return null
+  for (const [k, ov] of pts) {
+    if (Math.abs(k - target) < 1e-6) {
+      const c = clamp(ov, 0.005, 0.995)
+      return { over: c, under: 1 - c }
+    }
+  }
+  if (target < pts[0][0]) {
+    if (pts.length >= 2) {
+      const [x0, y0] = pts[0], [x1, y1] = pts[1]
+      const est = clamp(y0 + ((y1 - y0) / Math.max(1e-6, x1 - x0)) * (target - x0), 0.01, 0.99)
+      return { over: est, under: 1 - est }
+    }
+    return { over: pts[0][1], under: 1 - pts[0][1] }
+  }
+  if (target > pts[pts.length - 1][0]) {
+    if (pts.length >= 2) {
+      const [x0, y0] = pts[pts.length - 2], [x1, y1] = pts[pts.length - 1]
+      const est = clamp(y1 + ((y1 - y0) / Math.max(1e-6, x1 - x0)) * (target - x1), 0.01, 0.99)
+      return { over: est, under: 1 - est }
+    }
+    return { over: pts[pts.length - 1][1], under: 1 - pts[pts.length - 1][1] }
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]
+    if (x0 <= target && target <= x1) {
+      const t = (target - x0) / Math.max(1e-6, x1 - x0)
+      const est = clamp(y0 + t * (y1 - y0), 0.005, 0.995)
+      return { over: est, under: 1 - est }
+    }
+  }
+  return null
+}
+
+export function lookupHcpProb(hcpMap, homeLine) {
+  if (!hcpMap) return null
+  const target = Number(homeLine)
+  if (!Number.isFinite(target)) return null
+  const pts = Object.values(hcpMap)
+    .filter(v => v && v.line != null && v.home_cover != null)
+    .map(v => [Number(v.line), Number(v.home_cover)])
+    .filter(([k, v]) => Number.isFinite(k) && Number.isFinite(v))
+    .sort((a, b) => a[0] - b[0])
+  if (!pts.length) return null
+  for (const [k, hc] of pts) {
+    if (Math.abs(k - target) < 1e-6) {
+      const c = clamp(hc, 0.005, 0.995)
+      return { line: target, home_cover: c, away_cover: 1 - c }
+    }
+  }
+  if (target < pts[0][0]) {
+    if (pts.length >= 2) {
+      const [x0, y0] = pts[0], [x1, y1] = pts[1]
+      const est = clamp(y0 + ((y1 - y0) / Math.max(1e-6, x1 - x0)) * (target - x0), 0.01, 0.99)
+      return { line: target, home_cover: est, away_cover: 1 - est }
+    }
+    return { line: target, home_cover: pts[0][1], away_cover: 1 - pts[0][1] }
+  }
+  if (target > pts[pts.length - 1][0]) {
+    if (pts.length >= 2) {
+      const [x0, y0] = pts[pts.length - 2], [x1, y1] = pts[pts.length - 1]
+      const est = clamp(y1 + ((y1 - y0) / Math.max(1e-6, x1 - x0)) * (target - x1), 0.01, 0.99)
+      return { line: target, home_cover: est, away_cover: 1 - est }
+    }
+    return { line: target, home_cover: pts[pts.length - 1][1], away_cover: 1 - pts[pts.length - 1][1] }
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]
+    if (x0 <= target && target <= x1) {
+      const t = (target - x0) / Math.max(1e-6, x1 - x0)
+      const est = clamp(y0 + t * (y1 - y0), 0.005, 0.995)
+      return { line: target, home_cover: est, away_cover: 1 - est }
+    }
+  }
+  return null
+}
+
+export function pickBalancedOu(ouMap) {
+  if (!ouMap) return null
+  const entries = Object.entries(ouMap).filter(([, v]) => v && v.over != null)
+  if (!entries.length) return null
+  entries.sort((a, b) => Math.abs(a[1].over - 0.5) - Math.abs(b[1].over - 0.5))
+  const [line, obj] = entries[0]
+  return { line, over: obj.over, under: obj.under }
+}
+
+export function pickBalancedHcp(hcpMap) {
+  if (!hcpMap) return null
+  const entries = Object.values(hcpMap).filter(v => v && v.line != null && v.home_cover != null)
+  if (!entries.length) return null
+  entries.sort((a, b) => Math.abs(a.home_cover - 0.5) - Math.abs(b.home_cover - 0.5))
+  return entries[0]
+}

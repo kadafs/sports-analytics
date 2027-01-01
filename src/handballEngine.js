@@ -5,9 +5,17 @@
  * Individual Team Totals, FT/1H Handicaps, HT/FT Double, and EV/Kelly edges live.
  */
 
-import { parseOddsToDecimal, decimalToAmerican, calcEvAndKelly } from './dartsEngine'
+import {
+  parseOddsToDecimal,
+  decimalToAmerican,
+  calcEvAndKelly,
+  lookupOuProb,
+  lookupHcpProb,
+  pickBalancedOu,
+  pickBalancedHcp,
+} from './dartsEngine.js'
 
-export { parseOddsToDecimal, decimalToAmerican }
+export { parseOddsToDecimal, decimalToAmerican, lookupOuProb, lookupHcpProb, pickBalancedOu, pickBalancedHcp }
 
 export const FT_TOTAL_LINES = [
   '49.5', '51.5', '53.5', '55.5', '56.5', '57.5', '58.5',

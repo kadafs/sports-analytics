@@ -5,9 +5,17 @@
  * Player Games Won, Tiebreak Yes/No, Set 1 O/U, 1st Set / Match Double, and EV/Kelly edges live.
  */
 
-import { parseOddsToDecimal, decimalToAmerican, calcEvAndKelly } from './dartsEngine.js'
+import {
+  parseOddsToDecimal,
+  decimalToAmerican,
+  calcEvAndKelly,
+  lookupOuProb,
+  lookupHcpProb,
+  pickBalancedOu,
+  pickBalancedHcp,
+} from './dartsEngine.js'
 
-export { parseOddsToDecimal, decimalToAmerican }
+export { parseOddsToDecimal, decimalToAmerican, lookupOuProb, lookupHcpProb, pickBalancedOu, pickBalancedHcp }
 
 export const BO3_GAME_LINES = ['17.5', '18.5', '19.5', '20.5', '21.5', '22.5', '23.5', '24.5', '25.5', '26.5']
 export const BO5_GAME_LINES = ['28.5', '30.5', '32.5', '34.5', '36.5', '38.5', '40.5', '42.5', '44.5']
@@ -200,16 +208,18 @@ export function evaluateTennisMatchup(
   const avgHoldLogit = 0.85 * (0.5 * (logit(holdAPace) + logit(holdBPace))) + 0.15 * baseHoldLogit + hlOff
 
   const surfEloKey = surface === 'Clay' ? 'elo_clay' : (surface === 'Grass' ? 'elo_grass' : 'elo_hard')
-  const hEloAll = home?.elo ?? 1500
-  const aEloAll = away?.elo ?? 1500
-  const hEloSurf = home?.[surfEloKey] ?? hEloAll
-  const aEloSurf = away?.[surfEloKey] ?? aEloAll
+  const hMp = home?.matches_played ?? 0
+  const aMp = away?.matches_played ?? 0
+  const hEloAll = hMp >= 3 ? (home?.elo ?? 1500) : (!home?.rank_official ? 1370 : Math.max(1350, 1780 - 95 * Math.log2(Math.max(1, home.rank_official))))
+  const aEloAll = aMp >= 3 ? (away?.elo ?? 1500) : (!away?.rank_official ? 1370 : Math.max(1350, 1780 - 95 * Math.log2(Math.max(1, away.rank_official))))
+  const hEloSurf = hMp >= 3 ? (home?.[surfEloKey] ?? hEloAll) : hEloAll
+  const aEloSurf = aMp >= 3 ? (away?.[surfEloKey] ?? aEloAll) : aEloAll
   const eloAllD = (hEloAll - aEloAll) / 400.0
   const eloSurfD = (hEloSurf - aEloSurf) / 400.0
   const hbDiff = logit(holdAPace) - logit(holdBPace)
   const gmD = (home?.game_margin_per_set ?? 0) - (away?.game_margin_per_set ?? 0)
-  const rkH = Math.log2(Math.max(1, home?.rank_official || 140))
-  const rkA = Math.log2(Math.max(1, away?.rank_official || 140))
+  const rkH = Math.log2(Math.max(1, home?.rank_official || 320))
+  const rkA = Math.log2(Math.max(1, away?.rank_official || 320))
   const rkD = rkA - rkH
 
   let fatAdj = 0

@@ -5,6 +5,10 @@ import {
   parseOddsToDecimal,
   decimalToAmerican,
   calcHandballEv,
+  lookupOuProb,
+  lookupHcpProb,
+  pickBalancedOu,
+  pickBalancedHcp,
   FT_TOTAL_LINES,
   H1_TOTAL_LINES,
   TEAM_TOTAL_LINES,
@@ -309,8 +313,7 @@ export default function HandballDashboard() {
     add(`60m Reg ${aNm}`, projection.reg_60m.away, oddsRegAway)
 
     const spFt = Number(ftHcpLine)
-    const ftKey = `home_${spFt >= 0 ? '+' : ''}${spFt.toFixed(1)}`
-    const ftH = projection.ft_handicaps?.[ftKey]
+    const ftH = lookupHcpProb(projection.ft_handicaps, spFt)
     if (ftH) {
       const awaySp = -spFt
       add(`${hNm} ${spFt >= 0 ? '+' : ''}${spFt.toFixed(1)}`, ftH.home_cover, oddsFtHcpHome)
@@ -318,20 +321,19 @@ export default function HandballDashboard() {
     }
 
     const spH1 = Number(h1HcpLine)
-    const h1Key = `home_1h_${spH1 >= 0 ? '+' : ''}${spH1.toFixed(1)}`
-    const h1H = projection.h1_handicaps?.[h1Key]
+    const h1H = lookupHcpProb(projection.h1_handicaps, spH1)
     if (h1H) {
       const awaySp1 = -spH1
       add(`1H ${hNm} ${spH1 >= 0 ? '+' : ''}${spH1.toFixed(1)}`, h1H.home_cover, oddsH1HcpHome)
       add(`1H ${aNm} ${awaySp1 >= 0 ? '+' : ''}${awaySp1.toFixed(1)}`, h1H.away_cover, oddsH1HcpAway)
     }
 
-    const ftO = projection.ft_totals_ou?.[totLine]
+    const ftO = lookupOuProb(projection.ft_totals_ou, totLine)
     if (ftO) {
       add(`FT Over ${totLine}`, ftO.over, oddsTotOver)
       add(`FT Under ${totLine}`, ftO.under, oddsTotUnder)
     }
-    const h1O = projection.h1_totals_ou?.[h1TotLine]
+    const h1O = lookupOuProb(projection.h1_totals_ou, h1TotLine)
     if (h1O) {
       add(`1H Over ${h1TotLine}`, h1O.over, oddsH1Over)
       add(`1H Under ${h1TotLine}`, h1O.under, oddsH1Under)
@@ -369,49 +371,87 @@ export default function HandballDashboard() {
     setHomeB2b(Boolean(m.profiles?.home?.is_b2b))
     setAwayB2b(Boolean(m.profiles?.away?.is_b2b))
 
-    const ftBase = m.base_lines?.ft_total || '59.5'
-    const h1Base = m.base_lines?.h1_total || '29.5'
+    const mo = m.market_odds || {}
+    const ftBase = m.fair_lines?.ft_total || m.base_lines?.ft_total || '59.5'
+    const h1Base = m.fair_lines?.h1_total || m.base_lines?.h1_total || '29.5'
     const ttBase = m.base_lines?.tt_total || '29.5'
 
-    const manTot = m.market_total ?? m.market_odds?.total_line
+    const manTot = m.market_total ?? mo.total_line
     if (manTot != null) {
-      const nearFt = FT_TOTAL_LINES.reduce((a, b) => (Math.abs(Number(b) - manTot) < Math.abs(Number(a) - manTot) ? b : a), ftBase)
-      setTotLine(nearFt)
-      setOddsTotOver(m.odds_over ? String(m.odds_over) : '')
-      setOddsTotUnder(m.odds_under ? String(m.odds_under) : '')
+      setTotLine(Number(manTot).toFixed(1))
+      setOddsTotOver(m.odds_over ? String(m.odds_over) : (mo.consensus_total_odds?.[0] ? String(mo.consensus_total_odds[0]) : ''))
+      setOddsTotUnder(m.odds_under ? String(m.odds_under) : (mo.consensus_total_odds?.[1] ? String(mo.consensus_total_odds[1]) : ''))
     } else {
       setTotLine(ftBase)
       setOddsTotOver('')
       setOddsTotUnder('')
     }
 
-    const manSp = m.market_spread ?? m.market_odds?.spread_line
+    const manSp = m.market_spread ?? mo.spread_line
+    const fairSp = m.fair_lines?.ft_hcp?.line
     if (manSp != null) {
-      const nearSp = FT_HCP_SPREADS.reduce((a, b) => (Math.abs(b - manSp) < Math.abs(a - manSp) ? b : a), -2.5)
-      setFtHcpLine(nearSp >= 0 ? `+${nearSp.toFixed(1)}` : nearSp.toFixed(1))
-      setOddsFtHcpHome(m.odds_spread_home ? String(m.odds_spread_home) : '')
-      setOddsFtHcpAway(m.odds_spread_away ? String(m.odds_spread_away) : '')
+      const spN = Number(manSp)
+      setFtHcpLine(`${spN >= 0 ? '+' : ''}${spN.toFixed(1)}`)
+      setOddsFtHcpHome(m.odds_spread_home ? String(m.odds_spread_home) : (mo.consensus_spread_odds?.[0] ? String(mo.consensus_spread_odds[0]) : ''))
+      setOddsFtHcpAway(m.odds_spread_away ? String(m.odds_spread_away) : (mo.consensus_spread_odds?.[1] ? String(mo.consensus_spread_odds[1]) : ''))
+    } else if (fairSp != null) {
+      const spN = Number(fairSp)
+      setFtHcpLine(`${spN >= 0 ? '+' : ''}${spN.toFixed(1)}`)
+      setOddsFtHcpHome('')
+      setOddsFtHcpAway('')
     } else {
+      setFtHcpLine('-2.5')
       setOddsFtHcpHome('')
       setOddsFtHcpAway('')
     }
 
-    setH1TotLine(h1Base)
+    if (mo.p1_total_line != null && mo.p1_consensus_total_odds?.length >= 2) {
+      setH1TotLine(Number(mo.p1_total_line).toFixed(1))
+      setOddsH1Over(String(mo.p1_consensus_total_odds[0]))
+      setOddsH1Under(String(mo.p1_consensus_total_odds[1]))
+    } else {
+      setH1TotLine(h1Base)
+      setOddsH1Over('')
+      setOddsH1Under('')
+    }
+
+    if (mo.p1_spread_line != null && mo.p1_consensus_spread_odds?.length >= 2) {
+      const sp1 = Number(mo.p1_spread_line)
+      setH1HcpLine(`${sp1 >= 0 ? '+' : ''}${sp1.toFixed(1)}`)
+      setOddsH1HcpHome(String(mo.p1_consensus_spread_odds[0]))
+      setOddsH1HcpAway(String(mo.p1_consensus_spread_odds[1]))
+    } else {
+      setH1HcpLine('-1.5')
+      setOddsH1HcpHome('')
+      setOddsH1HcpAway('')
+    }
+
+    const ml = mo.consensus_h2h_odds || m.market_ml_odds || []
+    if (ml.length >= 3) {
+      setOddsRegHome(String(ml[0]))
+      setOddsRegDraw(String(ml[1]))
+      setOddsRegAway(String(ml[2]))
+    } else {
+      setOddsRegHome('')
+      setOddsRegDraw('')
+      setOddsRegAway('')
+    }
+
+    const dnb = mo.dnb_consensus_odds || (ml.length === 2 ? ml : [])
+    if (dnb.length >= 2) {
+      setOddsDnbHome(String(dnb[0]))
+      setOddsDnbAway(String(dnb[1]))
+    } else {
+      setOddsDnbHome('')
+      setOddsDnbAway('')
+    }
+
     setHomeTtLine(ttBase)
     setAwayTtLine(ttBase)
-    setOddsDnbHome('')
-    setOddsDnbAway('')
-    setOddsRegHome('')
-    setOddsRegDraw('')
-    setOddsRegAway('')
-    setOddsH1Over('')
-    setOddsH1Under('')
     setOddsHomeTtOver('')
     setOddsHomeTtUnder('')
     setOddsAwayTtOver('')
     setOddsAwayTtUnder('')
-    setOddsH1HcpHome('')
-    setOddsH1HcpAway('')
     setOddsHtftHH('')
     setOddsHtftAA('')
     setSubTab('calculator')
@@ -678,20 +718,54 @@ export default function HandballDashboard() {
                   const dcBest = Math.max(dc['1X'] ?? 0, dc['X2'] ?? 0)
                   const dcLabel = (dc['1X'] ?? 0) >= (dc['X2'] ?? 0) ? '1X' : 'X2'
 
-                  const ftLn = m.base_lines?.ft_total || '59.5'
-                  const ftOu = m.ft_totals_ou?.[ftLn] || {}
+                  const evT = m.market_eval?.total
+                  const balFt = (!evT && boardFilter !== 'ft_ou65')
+                    ? (m.fair_lines?.ft_total ? { line: m.fair_lines.ft_total, ...(m.fair_lines.ft_total_probs || {}) } : pickBalancedOu(m.ft_totals_ou))
+                    : null
+                  const ftLn = evT ? String(evT.line) : (balFt ? balFt.line : (m.base_lines?.ft_total || '59.5'))
+                  const ftOu = evT
+                    ? { over: evT.over_prob, under: evT.under_prob }
+                    : (balFt ? { over: balFt.over, under: balFt.under } : (m.ft_totals_ou?.[ftLn] || {}))
                   const ftOv = (ftOu.over ?? 0.5) >= (ftOu.under ?? 0.5)
                   const ftP = Math.max(ftOu.over ?? 0, ftOu.under ?? 0)
+                  const ftBookOdd = evT ? (ftOv ? evT.over_odd : evT.under_odd) : null
 
-                  const h1Ln = m.base_lines?.h1_total || '29.5'
-                  const h1Ou = m.h1_totals_ou?.[h1Ln] || {}
+                  const ev1h = m.market_eval?.p1_total
+                  const balH1 = (!ev1h && boardFilter !== 'h1_ou65')
+                    ? (m.fair_lines?.h1_total ? { line: m.fair_lines.h1_total, ...(m.fair_lines.h1_total_probs || {}) } : pickBalancedOu(m.h1_totals_ou))
+                    : null
+                  const h1Ln = ev1h ? String(ev1h.line) : (balH1 ? balH1.line : (m.base_lines?.h1_total || '29.5'))
+                  const h1Ou = ev1h
+                    ? { over: ev1h.over_prob, under: ev1h.under_prob }
+                    : (balH1 ? { over: balH1.over, under: balH1.under } : (m.h1_totals_ou?.[h1Ln] || {}))
                   const h1Ov = (h1Ou.over ?? 0.5) >= (h1Ou.under ?? 0.5)
                   const h1P = Math.max(h1Ou.over ?? 0, h1Ou.under ?? 0)
+                  const h1BookOdd = ev1h ? (h1Ov ? ev1h.over_odd : ev1h.under_odd) : null
 
                   const baseT = baselines[m.league]?.reg_gf_per_game ?? 29.5
                   const bestTt = getBestTeamTotal(m.team_totals_ou, baseT)
-                  const bestFtHcp = getBestReasonableHcp(m.ft_handicaps, 0.78, 0.90)
-                  const bestH1Hcp = getBestReasonableHcp(m.h1_handicaps, 0.72, 0.88)
+
+                  const evS = m.market_eval?.spread
+                  const isAltFtHcp = boardFilter === 'ft_hcp80'
+                  const balFtHcp = m.fair_lines?.ft_hcp || pickBalancedHcp(m.ft_handicaps)
+                  const bestFtHcp = isAltFtHcp
+                    ? getBestReasonableHcp(m.ft_handicaps, 0.78, 0.90)
+                    : (evS
+                        ? ((evS.home_cover >= evS.away_cover)
+                            ? { side: 'H', line: evS.line, prob: evS.home_cover, odd: evS.home_odd, isMkt: true }
+                            : { side: 'A', line: -evS.line, prob: evS.away_cover, odd: evS.away_odd, isMkt: true })
+                        : (balFtHcp
+                            ? ((balFtHcp.home_cover >= balFtHcp.away_cover)
+                                ? { side: 'H', line: balFtHcp.line, prob: balFtHcp.home_cover, isMkt: false }
+                                : { side: 'A', line: -balFtHcp.line, prob: balFtHcp.away_cover, isMkt: false })
+                            : getBestReasonableHcp(m.ft_handicaps, 0.78, 0.90)))
+
+                  const evS1 = m.market_eval?.p1_spread
+                  const bestH1Hcp = (boardFilter !== 'h1_hcp75' && evS1)
+                    ? ((evS1.home_cover >= evS1.away_cover)
+                        ? { side: 'H', line: evS1.line, prob: evS1.home_cover, odd: evS1.home_odd, isMkt: true }
+                        : { side: 'A', line: -evS1.line, prob: evS1.away_cover, odd: evS1.away_odd, isMkt: true })
+                    : getBestReasonableHcp(m.h1_handicaps, 0.72, 0.88)
 
                   const hf = m.ht_ft || {}
                   const hfPick = (hf['H/H'] ?? 0) >= (hf['A/A'] ?? 0) ? 'H/H' : 'A/A'
@@ -699,6 +773,8 @@ export default function HandballDashboard() {
 
                   const mktTotal = m.market_total ?? m.market_odds?.total_line
                   const mktSpread = m.market_spread ?? m.market_odds?.spread_line
+                  const mktMl = m.market_ml_odds || m.market_odds?.consensus_h2h_odds
+                  const mktDnb = m.market_odds?.dnb_consensus_odds
 
                   return (
                     <tr key={m.match_id} className="trank-row">
@@ -749,12 +825,15 @@ export default function HandballDashboard() {
                       </td>
                       <td className="trank-td trank-mono">
                         <div>
+                          <span style={{ fontSize: 10, color: evT ? '#38bdf8' : '#94a3b8', marginRight: 3 }}>{evT ? 'Mkt' : 'Fair'}</span>
                           FT {ftOv ? 'O' : 'U'}{ftLn}{' '}
                           <span className={ftP >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>{(ftP * 100).toFixed(0)}%</span>
+                          {ftBookOdd && <span className="trank-subpct"> @{ftBookOdd}</span>}
                         </div>
                         <div className="trank-subpct">
-                          1H {h1Ov ? 'O' : 'U'}{h1Ln}{' '}
+                          {ev1h ? 'Mkt ' : ''}1H {h1Ov ? 'O' : 'U'}{h1Ln}{' '}
                           <span className={h1P >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>{(h1P * 100).toFixed(0)}%</span>
+                          {h1BookOdd ? ` @${h1BookOdd}` : ''}
                         </div>
                       </td>
                       <td className="trank-td trank-mono">
@@ -774,7 +853,8 @@ export default function HandballDashboard() {
                         <div>
                           {bestFtHcp && (
                             <span className={bestFtHcp.prob >= 0.80 ? 'trank-pos-hi trank-bold' : ''}>
-                              {bestFtHcp.side}{bestFtHcp.line >= 0 ? '+' : ''}{bestFtHcp.line.toFixed(1)} {(bestFtHcp.prob * 100).toFixed(0)}%
+                              {bestFtHcp.isMkt ? 'Mkt ' : ''}{bestFtHcp.side}{bestFtHcp.line >= 0 ? '+' : ''}{bestFtHcp.line.toFixed(1)} {(bestFtHcp.prob * 100).toFixed(0)}%
+                              {bestFtHcp.odd ? ` @${bestFtHcp.odd}` : ''}
                             </span>
                           )}
                           {' · '}
@@ -784,7 +864,8 @@ export default function HandballDashboard() {
                         </div>
                         {bestH1Hcp && (
                           <div className="trank-subpct">
-                            1H {bestH1Hcp.side}{bestH1Hcp.line >= 0 ? '+' : ''}{bestH1Hcp.line.toFixed(1)} {(bestH1Hcp.prob * 100).toFixed(0)}%
+                            1H {bestH1Hcp.isMkt ? 'Mkt ' : ''}{bestH1Hcp.side}{bestH1Hcp.line >= 0 ? '+' : ''}{bestH1Hcp.line.toFixed(1)} {(bestH1Hcp.prob * 100).toFixed(0)}%
+                            {bestH1Hcp.odd ? ` @${bestH1Hcp.odd}` : ''}
                           </div>
                         )}
                       </td>
@@ -804,12 +885,19 @@ export default function HandballDashboard() {
                             </div>
                           </div>
                         ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
-                            {(mktTotal != null || mktSpread != null) && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
+                            {m.top_play && Number(m.top_play.ev_pct) >= 2.5 && (
+                              <span className="trank-tier-pill trank-tier-s" style={{ fontSize: 10 }}>
+                                +{Number(m.top_play.ev_pct).toFixed(1)}% {m.top_play.market} @{m.top_play.book_odd}
+                              </span>
+                            )}
+                            {(mktTotal != null || mktSpread != null || (mktMl && mktMl.length >= 2) || (mktDnb && mktDnb.length >= 2)) && (
                               <span className="trank-subpct">
-                                {mktTotal != null ? `O/U ${mktTotal}` : ''}
-                                {mktTotal != null && mktSpread != null ? ' · ' : ''}
-                                {mktSpread != null ? `Hcp ${mktSpread >= 0 ? '+' : ''}${mktSpread}` : ''}
+                                {mktMl && mktMl.length >= 3
+                                  ? `1X2 ${mktMl[0]}/${mktMl[1]}/${mktMl[2]}`
+                                  : (mktDnb && mktDnb.length >= 2 ? `DNB ${mktDnb[1]}/${mktDnb[0]}` : (mktMl && mktMl.length === 2 ? `ML ${mktMl[1]}/${mktMl[0]}` : ''))}
+                                {mktTotal != null ? ` · O/U ${mktTotal}` : ''}
+                                {mktSpread != null ? ` · Hcp ${mktSpread >= 0 ? '+' : ''}${mktSpread}` : ''}
                               </span>
                             )}
                             <button className="control-btn" onClick={() => loadMatchIntoCalculator(m)}>
@@ -945,12 +1033,12 @@ export default function HandballDashboard() {
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">Expected FT Total</div>
                 <div className="darts-kpi-val">{projection.expected_total.toFixed(2)}</div>
-                <div className="darts-kpi-sub">{projection.expected_home_goals.toFixed(1)} - {projection.expected_away_goals.toFixed(1)} · O{totLine}: {(projection.ft_totals_ou[totLine]?.over * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-sub">{projection.expected_home_goals.toFixed(1)} - {projection.expected_away_goals.toFixed(1)} · O{totLine}: {((lookupOuProb(projection.ft_totals_ou, totLine)?.over ?? 0) * 100).toFixed(1)}%</div>
               </div>
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">Expected 1st Half</div>
                 <div className="darts-kpi-val">{projection.expected_1h_total.toFixed(2)}</div>
-                <div className="darts-kpi-sub">O{h1TotLine}: {(projection.h1_totals_ou[h1TotLine]?.over * 100).toFixed(1)}% · 1H Margin {projection.expected_1h_margin >= 0 ? '+' : ''}{projection.expected_1h_margin.toFixed(1)}</div>
+                <div className="darts-kpi-sub">O{h1TotLine}: {((lookupOuProb(projection.h1_totals_ou, h1TotLine)?.over ?? 0) * 100).toFixed(1)}% · 1H Margin {projection.expected_1h_margin >= 0 ? '+' : ''}{projection.expected_1h_margin.toFixed(1)}</div>
               </div>
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">HT/FT Double</div>
@@ -990,10 +1078,9 @@ export default function HandballDashboard() {
                 <div className="darts-odds-hdr">
                   FT Alt Handicap (Home)
                   <select className="darts-mini-select" value={ftHcpLine} onChange={e => setFtHcpLine(e.target.value)}>
-                    {FT_HCP_SPREADS.map(sp => {
-                      const s = `${sp >= 0 ? '+' : ''}${sp.toFixed(1)}`
-                      return <option key={s} value={s}>{s}</option>
-                    })}
+                    {[...new Set([ftHcpLine, ...FT_HCP_SPREADS.map(sp => `${sp >= 0 ? '+' : ''}${sp.toFixed(1)}`)])].sort((a, b) => Number(a) - Number(b)).map(s => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -1006,10 +1093,9 @@ export default function HandballDashboard() {
                 <div className="darts-odds-hdr">
                   1H Handicap (Home)
                   <select className="darts-mini-select" value={h1HcpLine} onChange={e => setH1HcpLine(e.target.value)}>
-                    {H1_HCP_SPREADS.map(sp => {
-                      const s = `${sp >= 0 ? '+' : ''}${sp.toFixed(1)}`
-                      return <option key={s} value={s}>{s}</option>
-                    })}
+                    {[...new Set([h1HcpLine, ...H1_HCP_SPREADS.map(sp => `${sp >= 0 ? '+' : ''}${sp.toFixed(1)}`)])].sort((a, b) => Number(a) - Number(b)).map(s => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -1022,7 +1108,7 @@ export default function HandballDashboard() {
                 <div className="darts-odds-hdr">
                   FT Match Total O/U
                   <select className="darts-mini-select" value={totLine} onChange={e => setTotLine(e.target.value)}>
-                    {FT_TOTAL_LINES.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([totLine, ...FT_TOTAL_LINES])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -1035,7 +1121,7 @@ export default function HandballDashboard() {
                 <div className="darts-odds-hdr">
                   1st Half Total O/U
                   <select className="darts-mini-select" value={h1TotLine} onChange={e => setH1TotLine(e.target.value)}>
-                    {H1_TOTAL_LINES.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([h1TotLine, ...H1_TOTAL_LINES])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">

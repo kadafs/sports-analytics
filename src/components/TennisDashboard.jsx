@@ -5,6 +5,10 @@ import {
   parseOddsToDecimal,
   decimalToAmerican,
   calcTennisEv,
+  lookupOuProb,
+  lookupHcpProb,
+  pickBalancedOu,
+  pickBalancedHcp,
   BO3_GAME_LINES,
   BO5_GAME_LINES,
   S1_GAME_LINES,
@@ -245,15 +249,14 @@ export default function TennisDashboard() {
       add(`${aNm} ${aSp} Sets`, sh.away_cover, oddsSetHcpAway)
     }
 
-    const totO = projection.total_games_ou?.[totGamesLine]
+    const totO = lookupOuProb(projection.total_games_ou, totGamesLine)
     if (totO) {
       add(`Total Games Over ${totGamesLine}`, totO.over, oddsTotOver)
       add(`Total Games Under ${totGamesLine}`, totO.under, oddsTotUnder)
     }
 
     const spG = Number(gHcpLine)
-    const gKey = `home_${spG >= 0 ? '+' : ''}${spG.toFixed(1)}`
-    const gh = projection.game_handicaps?.[gKey]
+    const gh = lookupHcpProb(projection.game_handicaps, spG)
     if (gh) {
       const aG = -spG
       add(`${hNm} ${spG >= 0 ? '+' : ''}${spG.toFixed(1)} Games`, gh.home_cover, oddsGHcpHome)
@@ -301,23 +304,46 @@ export default function TennisDashboard() {
     setAwayKey(`${pool}::${m.away_team}`)
     setHomeB2b(Boolean(m.profiles?.home?.is_b2b))
     setAwayB2b(Boolean(m.profiles?.away?.is_b2b))
-    setTotGamesLine(bo === 5 ? '36.5' : (pool === 'WTA' ? '21.5' : '22.5'))
-    setGHcpLine(bo === 5 ? '-4.5' : '-2.5')
+    const mo = m.market_odds || {}
+    const fairG = m.fair_lines?.total_games || (bo === 5 ? '36.5' : (pool === 'WTA' ? '21.5' : '22.5'))
+    const manTot = m.market_total ?? mo.total_line
+    setTotGamesLine(manTot != null ? Number(manTot).toFixed(1) : fairG)
 
-    setOddsMlHome('')
-    setOddsMlAway('')
-    setOddsTotOver(m.odds_over ? String(m.odds_over) : '')
-    setOddsTotUnder(m.odds_under ? String(m.odds_under) : '')
-    setOddsGHcpHome(m.odds_spread_home ? String(m.odds_spread_home) : '')
-    setOddsGHcpAway(m.odds_spread_away ? String(m.odds_spread_away) : '')
-    setOddsSetHcpHome('')
-    setOddsSetHcpAway('')
+    const manSp = m.market_spread ?? mo.spread_line
+    setGHcpLine(manSp != null ? `${Number(manSp) >= 0 ? '+' : ''}${Number(manSp).toFixed(1)}` : (bo === 5 ? '-4.5' : '-2.5'))
+
+    const ml = mo.consensus_h2h_odds || m.market_ml_odds || []
+    setOddsMlHome(ml[0] ? String(ml[0]) : '')
+    setOddsMlAway(ml[1] ? String(ml[1]) : '')
+    setOddsTotOver(m.odds_over ? String(m.odds_over) : (mo.consensus_total_odds?.[0] ? String(mo.consensus_total_odds[0]) : ''))
+    setOddsTotUnder(m.odds_under ? String(m.odds_under) : (mo.consensus_total_odds?.[1] ? String(mo.consensus_total_odds[1]) : ''))
+    setOddsGHcpHome(m.odds_spread_home ? String(m.odds_spread_home) : (mo.consensus_spread_odds?.[0] ? String(mo.consensus_spread_odds[0]) : ''))
+    setOddsGHcpAway(m.odds_spread_away ? String(m.odds_spread_away) : (mo.consensus_spread_odds?.[1] ? String(mo.consensus_spread_odds[1]) : ''))
+
+    if (mo.set_spread_line != null && mo.set_consensus_spread_odds?.length >= 2) {
+      const ss = Number(mo.set_spread_line)
+      setSetHcpLine(`${ss >= 0 ? '+' : ''}${ss.toFixed(1)}`)
+      setOddsSetHcpHome(String(mo.set_consensus_spread_odds[0]))
+      setOddsSetHcpAway(String(mo.set_consensus_spread_odds[1]))
+    } else {
+      setSetHcpLine('-1.5')
+      setOddsSetHcpHome('')
+      setOddsSetHcpAway('')
+    }
+
     setOddsHomePGOver('')
     setOddsHomePGUnder('')
     setOddsAwayPGOver('')
     setOddsAwayPGUnder('')
-    setOddsS1Over('')
-    setOddsS1Under('')
+    if (mo.p1_total_line != null && mo.p1_consensus_total_odds?.length >= 2) {
+      setS1Line(Number(mo.p1_total_line).toFixed(1))
+      setOddsS1Over(String(mo.p1_consensus_total_odds[0]))
+      setOddsS1Under(String(mo.p1_consensus_total_odds[1]))
+    } else {
+      setS1Line('9.5')
+      setOddsS1Over('')
+      setOddsS1Under('')
+    }
     setOddsTbYes('')
     setOddsTbNo('')
     setOddsS1mHH('')
@@ -535,20 +561,39 @@ export default function TennisDashboard() {
                   const act = m.actual
                   const hp = m.profiles?.home
                   const ap = m.profiles?.away
-                  const gLine = m.best_of === 5 ? '36.5' : (m.tour === 'WTA' ? '21.5' : '22.5')
-                  const gou = m.total_games_ou?.[gLine] || m.total_games_ou?.['21.5'] || {}
+                  const evT = m.market_eval?.total
+                  const balG = (!evT && boardFilter !== 'tot215')
+                    ? (m.fair_lines?.total_games ? { line: m.fair_lines.total_games, ...(m.fair_lines.total_games_probs || {}) } : pickBalancedOu(m.total_games_ou))
+                    : null
+                  const gLine = evT ? String(evT.line) : (balG ? balG.line : (m.best_of === 5 ? '36.5' : '21.5'))
+                  const gou = evT
+                    ? { over: evT.over_prob, under: evT.under_prob }
+                    : (balG ? { over: balG.over, under: balG.under } : (m.total_games_ou?.[gLine] || m.total_games_ou?.['21.5'] || {}))
                   const gDir = (gou.over ?? 0.5) >= (gou.under ?? 0.5) ? 'O' : 'U'
                   const gProb = Math.max(gou.over ?? 0, gou.under ?? 0)
+                  const gBookOdd = evT ? (gDir === 'O' ? evT.over_odd : evT.under_odd) : null
                   const topSc = Object.entries(m.score_probs || {}).sort((a, b) => b[1] - a[1])[0]
 
                   const favH = (m.p_home_win ?? 0.5) >= 0.5
                   const favM15 = favH ? (m.set_handicaps?.['home_-1.5']?.home_cover ?? 0) : (m.set_handicaps?.['home_+1.5']?.away_cover ?? 0)
+                  const evS = m.market_eval?.spread
+                  const balGHcp = m.fair_lines?.game_hcp || pickBalancedHcp(m.game_handicaps)
+                  const dispHcp = (boardFilter !== 'dog_p35' && evS)
+                    ? ((evS.home_cover >= evS.away_cover)
+                        ? { label: `Mkt P1 ${evS.line >= 0 ? '+' : ''}${evS.line.toFixed(1)}`, prob: evS.home_cover, odd: evS.home_odd }
+                        : { label: `Mkt P2 ${-evS.line >= 0 ? '+' : ''}${(-evS.line).toFixed(1)}`, prob: evS.away_cover, odd: evS.away_odd })
+                    : (boardFilter !== 'dog_p35' && balGHcp)
+                      ? ((balGHcp.home_cover >= balGHcp.away_cover)
+                          ? { label: `Fair P1 ${balGHcp.line >= 0 ? '+' : ''}${balGHcp.line.toFixed(1)}`, prob: balGHcp.home_cover }
+                          : { label: `Fair P2 ${-balGHcp.line >= 0 ? '+' : ''}${(-balGHcp.line).toFixed(1)}`, prob: balGHcp.away_cover })
+                      : null
                   const dogP35 = favH ? (m.game_handicaps?.['home_-3.5']?.away_cover ?? 0) : (m.game_handicaps?.['home_+3.5']?.home_cover ?? 0)
                   const favM35 = favH ? (m.game_handicaps?.['home_-3.5']?.home_cover ?? 0) : (m.game_handicaps?.['home_+3.5']?.away_cover ?? 0)
                   const s1o95 = m.s1_totals_ou?.['9.5'] || {}
                   const s1m = m.s1_match || {}
                   const s1mPick = (s1m['H/H'] ?? 0) >= (s1m['A/A'] ?? 0) ? '1/1' : '2/2'
                   const s1mProb = Math.max(s1m['H/H'] ?? 0, s1m['A/A'] ?? 0)
+                  const mktMl = m.market_ml_odds || m.market_odds?.consensus_h2h_odds
 
                   return (
                     <tr key={m.match_id} className="trank-row">
@@ -589,14 +634,24 @@ export default function TennisDashboard() {
                       <td className="trank-td trank-mono">
                         <div className="trank-bold">{m.expected_games?.toFixed(1)} g</div>
                         <div className="trank-subpct">
+                          <span style={{ color: evT ? '#38bdf8' : '#94a3b8', marginRight: 3 }}>{evT ? 'Mkt' : 'Fair'}</span>
                           {gDir}{gLine} <span className={gProb >= 0.62 ? 'trank-pos-hi trank-bold' : ''}>{(gProb * 100).toFixed(0)}%</span>
+                          {gBookOdd ? ` @${gBookOdd}` : ''}
                         </div>
                       </td>
                       <td className="trank-td trank-mono">
-                        <div>
-                          Dog +3.5 <span className={dogP35 >= 0.58 ? 'trank-pos-hi trank-bold' : ''}>{(dogP35 * 100).toFixed(0)}%</span>
-                        </div>
-                        <div className="trank-subpct">Fav -3.5 {(favM35 * 100).toFixed(0)}%</div>
+                        {dispHcp ? (
+                          <div>
+                            {dispHcp.label}{' '}
+                            <span className={dispHcp.prob >= 0.58 ? 'trank-pos-hi trank-bold' : ''}>{(dispHcp.prob * 100).toFixed(0)}%</span>
+                            {dispHcp.odd ? <span className="trank-subpct"> @{dispHcp.odd}</span> : ''}
+                          </div>
+                        ) : (
+                          <div>
+                            Dog +3.5 <span className={dogP35 >= 0.58 ? 'trank-pos-hi trank-bold' : ''}>{(dogP35 * 100).toFixed(0)}%</span>
+                          </div>
+                        )}
+                        <div className="trank-subpct">Dog +3.5 {(dogP35 * 100).toFixed(0)}% · Fav -3.5 {(favM35 * 100).toFixed(0)}%</div>
                       </td>
                       <td className="trank-td trank-mono">
                         <div>TB Yes: {(m.p_tiebreak_yes * 100).toFixed(0)}%</div>
@@ -620,9 +675,23 @@ export default function TennisDashboard() {
                             </div>
                           </div>
                         ) : (
-                          <button className="control-btn" onClick={() => loadMatchIntoCalculator(m)}>
-                            Scan EV
-                          </button>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
+                            {m.top_play && Number(m.top_play.ev_pct) >= 2.5 && (
+                              <span className="trank-tier-pill trank-tier-s" style={{ fontSize: 10 }}>
+                                +{Number(m.top_play.ev_pct).toFixed(1)}% {m.top_play.market} @{m.top_play.book_odd}
+                              </span>
+                            )}
+                            {(m.market_total != null || m.market_spread != null || (mktMl && mktMl.length >= 2)) && (
+                              <span className="trank-subpct">
+                                {mktMl && mktMl.length >= 2 ? `${mktMl[0]}/${mktMl[1]}` : ''}
+                                {m.market_total != null ? ` · O/U ${m.market_total}` : ''}
+                                {m.market_spread != null ? ` · P1 ${m.market_spread >= 0 ? '+' : ''}${m.market_spread}` : ''}
+                              </span>
+                            )}
+                            <button className="control-btn" onClick={() => loadMatchIntoCalculator(m)}>
+                              Scan EV
+                            </button>
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -772,7 +841,7 @@ export default function TennisDashboard() {
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">Total Games Exp</div>
                 <div className="darts-kpi-val">{projection.expected_games.toFixed(1)}</div>
-                <div className="darts-kpi-sub">O{totGamesLine}: {(projection.total_games_ou[totGamesLine]?.over * 100).toFixed(1)}% · U: {(projection.total_games_ou[totGamesLine]?.under * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-sub">O{totGamesLine}: {((lookupOuProb(projection.total_games_ou, totGamesLine)?.over ?? 0) * 100).toFixed(1)}% · U: {((lookupOuProb(projection.total_games_ou, totGamesLine)?.under ?? 0) * 100).toFixed(1)}%</div>
               </div>
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">Game Margin (1-2)</div>
@@ -836,7 +905,7 @@ export default function TennisDashboard() {
                 <div className="darts-odds-hdr">
                   Total Match Games O/U
                   <select className="darts-mini-select" value={totGamesLine} onChange={e => setTotGamesLine(e.target.value)}>
-                    {activeGameLines.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([totGamesLine, ...activeGameLines])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -849,10 +918,9 @@ export default function TennisDashboard() {
                 <div className="darts-odds-hdr">
                   Game Handicap (P1)
                   <select className="darts-mini-select" value={gHcpLine} onChange={e => setGHcpLine(e.target.value)}>
-                    {activeGHcpSpreads.map(sp => {
-                      const s = `${sp >= 0 ? '+' : ''}${sp.toFixed(1)}`
-                      return <option key={s} value={s}>{s}</option>
-                    })}
+                    {[...new Set([gHcpLine, ...activeGHcpSpreads.map(sp => `${sp >= 0 ? '+' : ''}${sp.toFixed(1)}`)])].sort((a, b) => Number(a) - Number(b)).map(s => (
+                      <option key={s} value={s}>{s}</option>
+                    ))}
                   </select>
                 </div>
                 <div className="darts-odds-row">
