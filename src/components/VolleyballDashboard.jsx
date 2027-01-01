@@ -9,6 +9,7 @@ import {
   lookupHcpProb,
   pickBalancedOu,
   pickBalancedHcp,
+  pickTeamTotalDisplay,
   TOTAL_POINT_LINES,
   POINT_HCP_SPREADS,
   S1_TOTAL_LINES,
@@ -310,12 +311,12 @@ export default function VolleyballDashboard() {
       add(`${aNm} ${aSp >= 0 ? '+' : ''}${aSp.toFixed(1)} Pts`, ph.away_cover, oddsPtHcpAway)
     }
 
-    const ttH = projection.team_points_ou?.home?.[homeTtLine]
+    const ttH = lookupOuProb(projection.team_points_ou?.home, homeTtLine)
     if (ttH) {
       add(`${hNm} Pts Over ${homeTtLine}`, ttH.over, oddsHomeTtOver)
       add(`${hNm} Pts Under ${homeTtLine}`, ttH.under, oddsHomeTtUnder)
     }
-    const ttA = projection.team_points_ou?.away?.[awayTtLine]
+    const ttA = lookupOuProb(projection.team_points_ou?.away, awayTtLine)
     if (ttA) {
       add(`${aNm} Pts Over ${awayTtLine}`, ttA.over, oddsAwayTtOver)
       add(`${aNm} Pts Under ${awayTtLine}`, ttA.under, oddsAwayTtUnder)
@@ -394,6 +395,9 @@ export default function VolleyballDashboard() {
       setOddsSetsUnder35('')
     }
 
+    const ttDisp = pickTeamTotalDisplay(m.team_points_ou, m.fair_lines, manTot, manSp)
+    setHomeTtLine(ttDisp?.home?.line || '90.5')
+    setAwayTtLine(ttDisp?.away?.line || '82.5')
     setOddsHomeTtOver('')
     setOddsHomeTtUnder('')
     setOddsAwayTtOver('')
@@ -1017,7 +1021,7 @@ export default function VolleyballDashboard() {
                 <div className="darts-odds-hdr">
                   {homeTeamObj.team} Team Total Pts
                   <select className="darts-mini-select" value={homeTtLine} onChange={e => setHomeTtLine(e.target.value)}>
-                    {TEAM_POINT_LINES.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([homeTtLine, ...TEAM_POINT_LINES])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -1030,7 +1034,7 @@ export default function VolleyballDashboard() {
                 <div className="darts-odds-hdr">
                   {awayTeamObj.team} Team Total Pts
                   <select className="darts-mini-select" value={awayTtLine} onChange={e => setAwayTtLine(e.target.value)}>
-                    {TEAM_POINT_LINES.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([awayTtLine, ...TEAM_POINT_LINES])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">

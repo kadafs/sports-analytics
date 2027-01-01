@@ -699,3 +699,32 @@ export function pickBalancedHcp(hcpMap) {
   entries.sort((a, b) => Math.abs(a.home_cover - 0.5) - Math.abs(b.home_cover - 0.5))
   return entries[0]
 }
+
+export function pickTeamTotalDisplay(teamOuMap, fairLines = null, marketTotal = null, marketSpread = null) {
+  const impH = fairLines?.tt_home_implied
+  const impA = fairLines?.tt_away_implied
+  if (impH?.line != null && impA?.line != null) {
+    return { mode: 'Imp', home: impH, away: impA }
+  }
+  if (marketTotal != null && marketSpread != null && teamOuMap) {
+    const hVal = Math.round(0.5 * (Number(marketTotal) - Number(marketSpread)) * 2) / 2
+    const aVal = Math.round(0.5 * (Number(marketTotal) + Number(marketSpread)) * 2) / 2
+    const hP = lookupOuProb(teamOuMap.home, hVal)
+    const aP = lookupOuProb(teamOuMap.away, aVal)
+    if (hP && aP) {
+      return {
+        mode: 'Imp',
+        home: { line: hVal.toFixed(1), ...hP },
+        away: { line: aVal.toFixed(1), ...aP },
+      }
+    }
+  }
+  const fH = fairLines?.tt_home && fairLines?.tt_home_probs
+    ? { line: fairLines.tt_home, ...fairLines.tt_home_probs }
+    : pickBalancedOu(teamOuMap?.home)
+  const fA = fairLines?.tt_away && fairLines?.tt_away_probs
+    ? { line: fairLines.tt_away, ...fairLines.tt_away_probs }
+    : pickBalancedOu(teamOuMap?.away)
+  if (!fH && !fA) return null
+  return { mode: 'Fair', home: fH, away: fA }
+}

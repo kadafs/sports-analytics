@@ -13,9 +13,10 @@ import {
   lookupHcpProb,
   pickBalancedOu,
   pickBalancedHcp,
+  pickTeamTotalDisplay,
 } from './dartsEngine.js'
 
-export { parseOddsToDecimal, decimalToAmerican, lookupOuProb, lookupHcpProb, pickBalancedOu, pickBalancedHcp }
+export { parseOddsToDecimal, decimalToAmerican, lookupOuProb, lookupHcpProb, pickBalancedOu, pickBalancedHcp, pickTeamTotalDisplay }
 
 export const FT_TOTAL_LINES = [
   '49.5', '51.5', '53.5', '55.5', '56.5', '57.5', '58.5',

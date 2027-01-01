@@ -9,6 +9,7 @@ import {
   lookupHcpProb,
   pickBalancedOu,
   pickBalancedHcp,
+  pickTeamTotalDisplay,
   FT_TOTAL_LINES,
   H1_TOTAL_LINES,
   TEAM_TOTAL_LINES,
@@ -338,12 +339,12 @@ export default function HandballDashboard() {
       add(`1H Over ${h1TotLine}`, h1O.over, oddsH1Over)
       add(`1H Under ${h1TotLine}`, h1O.under, oddsH1Under)
     }
-    const ttH = projection.team_totals_ou?.home?.[homeTtLine]
+    const ttH = lookupOuProb(projection.team_totals_ou?.home, homeTtLine)
     if (ttH) {
       add(`${hNm} TT Over ${homeTtLine}`, ttH.over, oddsHomeTtOver)
       add(`${hNm} TT Under ${homeTtLine}`, ttH.under, oddsHomeTtUnder)
     }
-    const ttA = projection.team_totals_ou?.away?.[awayTtLine]
+    const ttA = lookupOuProb(projection.team_totals_ou?.away, awayTtLine)
     if (ttA) {
       add(`${aNm} TT Over ${awayTtLine}`, ttA.over, oddsAwayTtOver)
       add(`${aNm} TT Under ${awayTtLine}`, ttA.under, oddsAwayTtUnder)
@@ -446,8 +447,9 @@ export default function HandballDashboard() {
       setOddsDnbAway('')
     }
 
-    setHomeTtLine(ttBase)
-    setAwayTtLine(ttBase)
+    const ttDisp = pickTeamTotalDisplay(m.team_totals_ou, m.fair_lines, manTot, manSp)
+    setHomeTtLine(ttDisp?.home?.line || ttBase)
+    setAwayTtLine(ttDisp?.away?.line || ttBase)
     setOddsHomeTtOver('')
     setOddsHomeTtUnder('')
     setOddsAwayTtOver('')
@@ -702,7 +704,7 @@ export default function HandballDashboard() {
                   <th className="trank-th" title="60m Regulation 3-Way (Away / Draw / Home) & Best Double Chance">60m Reg &amp; DC</th>
                   <th className="trank-th" title="Expected FT Goals, Score & 1st Half Expected">Exp Goals (1H)</th>
                   <th className="trank-th" title="Match FT O/U & 1st Half O/U Base Line Probabilities">FT &amp; 1H Totals</th>
-                  <th className="trank-th" title="Individual Team Total Highest Conviction Near League Average">Team Total Spot</th>
+                  <th className="trank-th" title="Market-Implied (Mkt O/U ± Hcp)/2 or Fair ~50/50 Team Totals (Conviction Spot when TT >=75% active)">Team Totals</th>
                   <th className="trank-th" title="High-Conviction FT Alt Handicap, 1H Handicap & HT/FT Double">Hcp / 1H / HT-FT</th>
                   <th className="trank-th">Tier</th>
                   <th className="trank-th">Book / Result</th>
@@ -775,6 +777,9 @@ export default function HandballDashboard() {
                   const mktSpread = m.market_spread ?? m.market_odds?.spread_line
                   const mktMl = m.market_ml_odds || m.market_odds?.consensus_h2h_odds
                   const mktDnb = m.market_odds?.dnb_consensus_odds
+                  const ttDisp = boardFilter === 'tt75'
+                    ? null
+                    : pickTeamTotalDisplay(m.team_totals_ou, m.fair_lines, mktTotal, mktSpread)
 
                   return (
                     <tr key={m.match_id} className="trank-row">
@@ -837,7 +842,29 @@ export default function HandballDashboard() {
                         </div>
                       </td>
                       <td className="trank-td trank-mono">
-                        {bestTt ? (
+                        {ttDisp && ttDisp.away && ttDisp.home ? (() => {
+                          const aOv = (ttDisp.away.over ?? 0.5) >= (ttDisp.away.under ?? 0.5)
+                          const aP = Math.max(ttDisp.away.over ?? 0, ttDisp.away.under ?? 0)
+                          const hOv = (ttDisp.home.over ?? 0.5) >= (ttDisp.home.under ?? 0.5)
+                          const hP = Math.max(ttDisp.home.over ?? 0, ttDisp.home.under ?? 0)
+                          return (
+                            <div>
+                              <div>
+                                <span style={{ fontSize: 10, color: ttDisp.mode === 'Imp' ? '#a78bfa' : '#94a3b8', marginRight: 3 }}>
+                                  {ttDisp.mode}
+                                </span>
+                                A {aOv ? 'O' : 'U'}{ttDisp.away.line}{' '}
+                                <span className={aP >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>{(aP * 100).toFixed(0)}%</span>
+                                {' · '}
+                                H {hOv ? 'O' : 'U'}{ttDisp.home.line}{' '}
+                                <span className={hP >= 0.65 ? 'trank-pos-hi trank-bold' : ''}>{(hP * 100).toFixed(0)}%</span>
+                              </div>
+                              <div className="trank-subpct">
+                                A {m.expected_away_goals?.toFixed(1)} · H {m.expected_home_goals?.toFixed(1)}
+                              </div>
+                            </div>
+                          )
+                        })() : bestTt ? (
                           <div>
                             <div>
                               {bestTt.side === 'A' ? 'Away' : 'Home'} {bestTt.dir}{bestTt.line}{' '}
@@ -1134,7 +1161,7 @@ export default function HandballDashboard() {
                 <div className="darts-odds-hdr">
                   {homeTeamObj.team} Team Total
                   <select className="darts-mini-select" value={homeTtLine} onChange={e => setHomeTtLine(e.target.value)}>
-                    {TEAM_TOTAL_LINES.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([homeTtLine, ...TEAM_TOTAL_LINES])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -1147,7 +1174,7 @@ export default function HandballDashboard() {
                 <div className="darts-odds-hdr">
                   {awayTeamObj.team} Team Total
                   <select className="darts-mini-select" value={awayTtLine} onChange={e => setAwayTtLine(e.target.value)}>
-                    {TEAM_TOTAL_LINES.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([awayTtLine, ...TEAM_TOTAL_LINES])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
