@@ -160,6 +160,14 @@ export async function fetchVolleyballDaily() {
   return fetchSportDaily('volleyball')
 }
 
+export async function fetchTennisRankings() {
+  return fetchSportRankings('tennis')
+}
+
+export async function fetchTennisDaily() {
+  return fetchSportDaily('tennis')
+}
+
 /**
  * Parse an ISO timestamp string as UTC when it carries no timezone designator.
  * Backend UTC jobs sometimes emit naive ISO strings without a trailing 'Z'.

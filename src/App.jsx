@@ -13,12 +13,14 @@ import DartsDashboard from './components/DartsDashboard'
 import HockeyDashboard from './components/HockeyDashboard'
 import HandballDashboard from './components/HandballDashboard'
 import VolleyballDashboard from './components/VolleyballDashboard'
+import TennisDashboard from './components/TennisDashboard'
 
 const DASHBOARD_COMPONENTS = {
   darts: DartsDashboard,
   hockey: HockeyDashboard,
   handball: HandballDashboard,
   volleyball: VolleyballDashboard,
+  tennis: TennisDashboard,
 }
 
 function isWomensLeague(league = '') {

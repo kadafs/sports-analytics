@@ -71,7 +71,7 @@ export const SPORT_REGISTRY = [
     label: 'Tennis',
     icon: '\uD83C\uDFBE',
     mode: 'dashboard',
-    enabled: false,
+    enabled: true,
     wave: '1C',
     rankingsFile: 'tennis/tennis_power_rankings.json',
     dailyFile: 'tennis/tennis_daily_predictions.json',
