@@ -61,7 +61,7 @@ export const SPORT_REGISTRY = [
     label: 'Volleyball',
     icon: '\uD83C\uDFD0',
     mode: 'dashboard',
-    enabled: false,
+    enabled: true,
     wave: '1B',
     rankingsFile: 'volleyball/volleyball_power_rankings.json',
     dailyFile: 'volleyball/volleyball_daily_predictions.json',
