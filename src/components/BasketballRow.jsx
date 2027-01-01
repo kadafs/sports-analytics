@@ -127,7 +127,7 @@ function formatStatus(s) {
   return s.trim().substring(0, 2).toUpperCase()
 }
 
-export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all', filterFibaEdge = 'all' }) {
+export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = false, teamLeaderboard = {}, leagueStandings = [], bIndexMap = null, filterMc = 'all', filterHcpEv = false, filterMcEdge = 'all', filterFibaEdge = 'all', compactMode = false }) {
   const [open, setOpen] = useState(false)
   const [activeTab, setActiveTab] = useState('stats')
 
@@ -556,7 +556,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </span>
             )}
           </div>
-          <div style={{ marginTop: 2, display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '5px' }}>
+          <div className="bball-row-badges">
             {isClash && (
               <span
                 style={{ fontSize: '11px', lineHeight: 1, cursor: 'help' }}
@@ -573,8 +573,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 🔥
               </span>
             )}
-            {isEliteBuffer && (
+            {!compactMode && isEliteBuffer && (
               <span
+                className="compact-hide-floor"
                 style={{
                   fontSize: '9.5px',
                   lineHeight: 1,
@@ -591,8 +592,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 🛡️ Elite Floor
               </span>
             )}
-            {isStrongBuffer && (
+            {!compactMode && isStrongBuffer && (
               <span
+                className="compact-hide-floor"
                 style={{
                   fontSize: '9.5px',
                   lineHeight: 1,
@@ -625,8 +627,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 Mismatch
               </span>
             )}
-            {model_agreement === 'CONFIRMED_OVER' && (
+            {!compactMode && model_agreement === 'CONFIRMED_OVER' && (
               <span
+                className="compact-hide-agreement"
                 style={{
                   fontSize: '9.5px',
                   lineHeight: 1,
@@ -643,8 +646,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 🎯 DUAL OVER
               </span>
             )}
-            {model_agreement === 'CONFIRMED_UNDER' && (
+            {!compactMode && model_agreement === 'CONFIRMED_UNDER' && (
               <span
+                className="compact-hide-agreement"
                 style={{
                   fontSize: '9.5px',
                   lineHeight: 1,
@@ -661,8 +665,9 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
                 🎯 DUAL UNDER
               </span>
             )}
-            {model_agreement === 'DISCORDANT' && (
+            {!compactMode && model_agreement === 'DISCORDANT' && (
               <span
+                className="compact-hide-agreement"
                 style={{
                   fontSize: '9.5px',
                   lineHeight: 1,

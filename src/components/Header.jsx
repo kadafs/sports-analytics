@@ -1,33 +1,13 @@
 import { ACTIVE_SPORTS, isDashboardSport } from '../sportsRegistry'
 
-export default function Header({ 
-  dates, selected, onSelect, 
-  sport, setSport,
-  filterDecision, setFilterDecision,
-  filterDraw, setFilterDraw,
-  setFilterCountry,
-  compactMode, toggleCompact,
-  nightShift
+export default function Header({
+  sport,
+  setSport,
+  compactMode,
+  toggleCompact,
+  nightShift,
 }) {
-  const selectedIdx = dates?.findIndex(d => d.date === selected) ?? -1
-  const start = Math.max(0, selectedIdx - 2)
-  const visible = isDashboardSport(sport) ? [] : (dates?.slice(start, start + 5) || [])
-
-  const now = new Date()
-  const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
-  const utcToday = now.toISOString().slice(0, 10)
-  const todayStr = utcToday
-
-  // Logic for the header filter buttons
-  const isBTTSActive = sport === 'football' && filterDecision === 'PLAY YES' && filterDraw === 0
-  const isDrawActive = sport === 'football' && (filterDraw === -1 || filterDraw >= 33) && filterDecision === 'all'
-  const isOverActive = sport === 'basketball' && filterDecision === 'PLAY OVER'
-  const isAllActive  = filterDecision === 'all' && filterDraw === 0
-
-  const handleBTTS = () => { setFilterDecision('PLAY YES'); setFilterDraw(0); }
-  const handleDraw = () => { setFilterDraw(-1); setFilterDecision('all'); }
-  const handleOver = () => { setFilterDecision('PLAY OVER'); }
-  const handleAll  = () => { setFilterDecision('all'); setFilterDraw(0); setFilterCountry('all'); }
+  const showCompactBtn = !isDashboardSport(sport) || compactMode
 
   return (
     <header className="site-header">
@@ -47,7 +27,7 @@ export default function Header({
           </a>
 
           {/* Sport Toggle */}
-          <div className="sport-toggle">
+          <div className="sport-toggle" role="tablist" aria-label="Sports">
             {ACTIVE_SPORTS.map(s => (
               <button
                 key={s.id}
@@ -60,30 +40,12 @@ export default function Header({
           </div>
         </div>
 
-        {visible.length > 0 && (
-          <div className="header-nav">
-            {visible.map(d => {
-              const baseDate = d.date.replace('_v2', '')
-              const isToday = baseDate === localToday || baseDate === utcToday
-              const isActive = d.date === selected
-              return (
-                <button
-                  key={d.date}
-                  className={`nav-date-tab ${isActive ? 'active' : ''}`}
-                  onClick={() => onSelect(d.date)}
-                >
-                  {isToday ? 'Today' : baseDate}
-                  {d.graded && <span className="tab-check">{'\u2713'}</span>}
-                </button>
-              )
-            })}
-          </div>
-        )}
-
         <div className="header-right">
-          <button className={`header-badge compact-header-btn ${compactMode ? 'active' : ''}`} onClick={toggleCompact}>
-            COMPACT
-          </button>
+          {showCompactBtn && (
+            <button className={`header-badge compact-header-btn ${compactMode ? 'active' : ''}`} onClick={toggleCompact}>
+              COMPACT
+            </button>
+          )}
         </div>
       </div>
     </header>

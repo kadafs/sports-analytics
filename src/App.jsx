@@ -915,12 +915,17 @@ export default function App() {
   const dateInfo = dates.find(d => d.date === selectedDate)
   const hasGrading = (dateInfo?.graded_count ?? 0) > 0
 
+  // Dedicated Matchday Date Selector window (outside top sport navbar)
+  const dateSelectedIdx = dates.findIndex(d => d.date === selectedDate)
+  const dateStart = Math.max(0, dateSelectedIdx - 2)
+  const visibleDates = !isDashboardSport(sport) ? dates.slice(dateStart, dateStart + 6) : []
+  const nowObj = new Date()
+  const localTodayStr = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`
+  const utcTodayStr = nowObj.toISOString().slice(0, 10)
+
   return (
     <div className={`app ${compactMode ? 'compact-mode' : ''}`}>
       <Header
-        dates={dates}
-        selected={selectedDate}
-        onSelect={setSelectedDate}
         sport={sport}
         setSport={(s) => {
           setSport(s);
@@ -951,15 +956,9 @@ export default function App() {
           setFilterSegment('all');
           setViewMode('matches');
         }}
-        filterDecision={filterDecision}
-        setFilterDecision={setFilterDecision}
-        filterDraw={filterDraw}
-        setFilterDraw={setFilterDraw}
-        setFilterCountry={setFilterCountry}
         compactMode={compactMode}
         toggleCompact={toggleCompact}
         nightShift={nightShift}
-        toggleNightShift={toggleNightShift}
       />
       <div className="main-wrapper">
         {isDashboardSport(sport) ? (
@@ -983,8 +982,32 @@ export default function App() {
         ) : (
         <>
 
-        {/* Scorecard (only shown if grading data exists) */}
-        {hasGrading && data && <Scorecard data={data} sport={sport} />}
+        {/* Dedicated Matchday Date Selector (decoupled from top sports navbar) */}
+        {visibleDates.length > 0 && (
+          <nav className="date-selector-bar" aria-label="Match dates">
+            <span className="date-bar-label">Matchday</span>
+            <div className="date-bar-tabs">
+              {visibleDates.map(d => {
+                const baseDate = d.date.replace('_v2', '')
+                const isToday = baseDate === localTodayStr || baseDate === utcTodayStr
+                const isActive = d.date === selectedDate
+                return (
+                  <button
+                    key={d.date}
+                    className={`nav-date-tab ${isActive ? 'active' : ''}`}
+                    onClick={() => setSelectedDate(d.date)}
+                  >
+                    {isToday ? 'Today' : baseDate}
+                    {d.graded && <span className="tab-check">{'\u2713'}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </nav>
+        )}
+
+        {/* Scorecard (only shown when grading exists and compact mode is off) */}
+        {hasGrading && data && !compactMode && <Scorecard data={data} sport={sport} />}
 
         {/* API connection error — shown prominently above controls */}
         {error && !loading && (
@@ -1424,7 +1447,7 @@ export default function App() {
           <div className="predictions-table">
             {groups.map(g => {
               const stats = leaderboard.find(x => (g.league_id && x.league_id === g.league_id) || x.name === `${g.country?.toUpperCase()} — ${g.league?.toUpperCase()}`)
-              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} filterMc={filterMc} filterHcpEv={filterHcpEv} filterMcEdge={filterMcEdge} filterFibaEdge={filterFibaEdge} />
+              return <LeagueGroup key={`${g.league_id}-${g.league}`} group={{ ...g, stats }} sport={sport} teamLeaderboard={teamLeaderboard} standingsByLeague={data?.standings_by_league || {}} bIndexMap={bIndexMap} filterMc={filterMc} filterHcpEv={filterHcpEv} filterMcEdge={filterMcEdge} filterFibaEdge={filterFibaEdge} compactMode={compactMode} />
             })}
           </div>
         )}
