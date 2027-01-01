@@ -4,6 +4,8 @@
  * Prod: static JSON files bundled in Vercel at /data/football/
  */
 
+import { getSportConfig } from './sportsRegistry'
+
 const isDev = import.meta.env.DEV
 const API   = '/api'
 const DATA  = '/data'
@@ -106,36 +108,48 @@ export async function fetchPlayerProps(date = 'latest') {
   }
 }
 
-export async function fetchDartsRankings() {
+export async function fetchSportRankings(sport) {
+  const cfg = getSportConfig(sport)
+  if (!cfg?.rankingsFile) return null
   try {
-    const r = await fetch(`${DATA}/darts/darts_power_rankings.json?t=${Date.now()}`)
+    const r = await fetch(`${DATA}/${cfg.rankingsFile}?t=${Date.now()}`)
     if (r.ok) return r.json()
   } catch (e) {}
   return null
+}
+
+export async function fetchSportDaily(sport) {
+  const cfg = getSportConfig(sport)
+  if (!cfg?.dailyFile) return null
+  try {
+    const r = await fetch(`${DATA}/${cfg.dailyFile}?t=${Date.now()}`)
+    if (r.ok) return r.json()
+  } catch (e) {}
+  return null
+}
+
+export async function fetchDartsRankings() {
+  return fetchSportRankings('darts')
 }
 
 export async function fetchDartsDaily() {
-  try {
-    const r = await fetch(`${DATA}/darts/darts_daily_predictions.json?t=${Date.now()}`)
-    if (r.ok) return r.json()
-  } catch (e) {}
-  return null
+  return fetchSportDaily('darts')
 }
 
 export async function fetchHockeyRankings() {
-  try {
-    const r = await fetch(`${DATA}/hockey/hockey_power_rankings.json?t=${Date.now()}`)
-    if (r.ok) return r.json()
-  } catch (e) {}
-  return null
+  return fetchSportRankings('hockey')
 }
 
 export async function fetchHockeyDaily() {
-  try {
-    const r = await fetch(`${DATA}/hockey/hockey_daily_predictions.json?t=${Date.now()}`)
-    if (r.ok) return r.json()
-  } catch (e) {}
-  return null
+  return fetchSportDaily('hockey')
+}
+
+export async function fetchHandballRankings() {
+  return fetchSportRankings('handball')
+}
+
+export async function fetchHandballDaily() {
+  return fetchSportDaily('handball')
 }
 
 /**

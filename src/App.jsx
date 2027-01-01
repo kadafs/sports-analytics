@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { fetchDates, fetchPredictions, fetchLeaderboard, fetchTeamLeaderboard, fetchFibaTrankRatings, fetchBasketballSignalStats } from './api'
 import { buildBIndexMap, lookupBIndexTeam, evalOverPreset, evalBothUnd, MC_BAND_OPTIONS, evalMcBand, evalHandicapEv, evalMcTotalEdge, FIBA_EDGE_OPTIONS, evalFibaEdge, getValidBasketballMarket, formatFilterOptionLabel, formatFilterTooltip } from './utils'
+import { isDashboardSport } from './sportsRegistry'
 import Header from './components/Header'
 import Scorecard from './components/Scorecard'
 import LeagueGroup from './components/LeagueGroup'
@@ -10,6 +11,13 @@ import PlayerPropsDashboard from './components/PlayerPropsDashboard'
 import FibaTrankDashboard from './components/FibaTrankDashboard'
 import DartsDashboard from './components/DartsDashboard'
 import HockeyDashboard from './components/HockeyDashboard'
+import HandballDashboard from './components/HandballDashboard'
+
+const DASHBOARD_COMPONENTS = {
+  darts: DartsDashboard,
+  hockey: HockeyDashboard,
+  handball: HandballDashboard,
+}
 
 function isWomensLeague(league = '') {
   const l = league.toLowerCase()
@@ -757,7 +765,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (sport === 'darts' || sport === 'hockey') {
+    if (isDashboardSport(sport)) {
       setDates([])
       setData(null)
       setError(null)
@@ -840,7 +848,7 @@ export default function App() {
   }, [sport])
 
   useEffect(() => {
-    if (!selectedDate || sport === 'darts' || sport === 'hockey') return
+    if (!selectedDate || isDashboardSport(sport)) return
     let isActive = true
     setLoading(true); setError(null);
     fetchPredictions(selectedDate, sport)
@@ -950,19 +958,24 @@ export default function App() {
         toggleNightShift={toggleNightShift}
       />
       <div className="main-wrapper">
-        {sport === 'darts' || sport === 'hockey' ? (
-          <>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
-              <button
-                className={`night-shift-btn ${nightShift ? 'active' : ''}`}
-                onClick={toggleNightShift}
-                title="Night Shift: click to toggle"
-              >
-                {nightShift ? '🌙' : '☀️'}
-              </button>
-            </div>
-            {sport === 'darts' ? <DartsDashboard /> : <HockeyDashboard />}
-          </>
+        {isDashboardSport(sport) ? (
+          (() => {
+            const DashboardComponent = DASHBOARD_COMPONENTS[sport]
+            return (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 8 }}>
+                  <button
+                    className={`night-shift-btn ${nightShift ? 'active' : ''}`}
+                    onClick={toggleNightShift}
+                    title="Night Shift: click to toggle"
+                  >
+                    {nightShift ? '🌙' : '☀️'}
+                  </button>
+                </div>
+                {DashboardComponent ? <DashboardComponent /> : null}
+              </>
+            )
+          })()
         ) : (
         <>
 

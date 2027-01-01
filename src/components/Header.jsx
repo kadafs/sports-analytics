@@ -1,3 +1,5 @@
+import { ACTIVE_SPORTS, isDashboardSport } from '../sportsRegistry'
+
 export default function Header({ 
   dates, selected, onSelect, 
   sport, setSport,
@@ -9,7 +11,7 @@ export default function Header({
 }) {
   const selectedIdx = dates?.findIndex(d => d.date === selected) ?? -1
   const start = Math.max(0, selectedIdx - 2)
-  const visible = (sport === 'darts' || sport === 'hockey') ? [] : (dates?.slice(start, start + 5) || [])
+  const visible = isDashboardSport(sport) ? [] : (dates?.slice(start, start + 5) || [])
 
   const now = new Date()
   const localToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
@@ -46,30 +48,15 @@ export default function Header({
 
           {/* Sport Toggle */}
           <div className="sport-toggle">
-            <button
-              className={`sport-btn ${sport === 'basketball' ? 'active' : ''}`}
-              onClick={() => setSport('basketball')}
-            >
-              {'\uD83C\uDFC0'} Basketball
-            </button>
-            <button
-              className={`sport-btn ${sport === 'football' ? 'active' : ''}`}
-              onClick={() => setSport('football')}
-            >
-              {'\u26BD'} Football
-            </button>
-            <button
-              className={`sport-btn ${sport === 'darts' ? 'active' : ''}`}
-              onClick={() => setSport('darts')}
-            >
-              {'\uD83C\uDFAF'} Darts
-            </button>
-            <button
-              className={`sport-btn ${sport === 'hockey' ? 'active' : ''}`}
-              onClick={() => setSport('hockey')}
-            >
-              {'\uD83C\uDFD2'} Hockey
-            </button>
+            {ACTIVE_SPORTS.map(s => (
+              <button
+                key={s.id}
+                className={`sport-btn ${sport === s.id ? 'active' : ''}`}
+                onClick={() => setSport(s.id)}
+              >
+                {s.icon} {s.label}
+              </button>
+            ))}
           </div>
         </div>
 
