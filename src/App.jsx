@@ -711,25 +711,10 @@ export default function App() {
   // High-level App View Mode 
   const [viewMode, setViewMode] = useState('matches') // 'matches' | 'teams' | 'live'
 
-  // Default to Full View on desktop (>768px) and Compact Mode on small/mobile screens (<=768px)
-  const [compactMode, setCompactMode] = useState(() =>
-    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
-  )
-  const userToggledCompactRef = useRef(false)
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 768px)')
-    const onChange = (e) => {
-      if (!userToggledCompactRef.current) {
-        setCompactMode(e.matches)
-      }
-    }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
+  // Default to Compact Mode across all screen sizes
+  const [compactMode, setCompactMode] = useState(true)
 
   const toggleCompact = () => {
-    userToggledCompactRef.current = true
     setCompactMode(prev => !prev)
   }
 

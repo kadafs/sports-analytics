@@ -2247,8 +2247,9 @@
     gap: 5px;
   }
 
-  .bball-row-badges:empty {
-    display: none;
+  .bball-row-badges:empty,
+  .compact-mode .bball-row-badges {
+    display: none !important;
   }
 
   /* Compact Mode: clean slim density */
@@ -3068,8 +3069,21 @@
       padding: 4px 8px;
     }
 
-    .top-summary-bar {
-      padding: 7px 10px;
+    .top-summary-bar,
+    .compact-mode .top-summary-bar {
+      padding: 6px 8px;
+      gap: 8px;
+      justify-content: center;
+      width: 100%;
+    }
+
+    .compact-mode .top-summary-bar {
+      padding: 0;
+    }
+
+    .scorecard-stats-group {
+      width: 100%;
+      justify-content: center;
       gap: 8px;
     }
 
@@ -3079,11 +3093,13 @@
       gap: 5px;
       width: 100%;
       margin-left: 0;
-      justify-content: flex-end;
+      justify-content: center;
+      flex-wrap: wrap;
+      overflow-x: visible;
     }
 
     .nav-date-tab {
-      padding: 5px 10px;
+      padding: 4px 9px;
       font-size: 10.5px;
     }
 

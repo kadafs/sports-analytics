@@ -497,7 +497,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               📊 EARLY
             </div>
           )}
-          {altitudeTag && !isFinished && (
+          {!compactMode && altitudeTag && !isFinished && (
             <div
               title={`High Altitude Venue (${altitudeFt ? `${altitudeFt.toLocaleString()} ft` : '≥4,000 ft'}) — ${altitudeTag}`}
               style={{
@@ -556,6 +556,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
               </span>
             )}
           </div>
+          {!compactMode && (
           <div className="bball-row-badges">
             {isClash && (
               <span
@@ -826,6 +827,7 @@ export default function BasketballRow({ game: consolidatedGame, leagueHasAdv = f
             })()}
 
           </div>
+          )}
         </div>
 
 
