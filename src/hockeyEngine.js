@@ -5,9 +5,20 @@
  * Totals O/U, 1st Period O/U, BTTS 2+, and EV/Kelly edges live.
  */
 
-import { parseOddsToDecimal, decimalToAmerican, calcEvAndKelly } from './dartsEngine'
+import { parseOddsToDecimal, decimalToAmerican, calcEvAndKelly, lookupOuProb, pickBalancedOu, pickTeamTotalDisplay } from './dartsEngine'
 
-export { parseOddsToDecimal, decimalToAmerican }
+export { parseOddsToDecimal, decimalToAmerican, lookupOuProb, pickBalancedOu, pickTeamTotalDisplay }
+
+export function lookupHockeyTotalProb(totalsOu, line) {
+  if (!totalsOu) return null
+  const dnpMap = {}
+  for (const [k, v] of Object.entries(totalsOu)) {
+    if (v && (v.over_dnp != null || v.over != null)) {
+      dnpMap[k] = { over: v.over_dnp ?? v.over, under: v.under_dnp ?? v.under }
+    }
+  }
+  return lookupOuProb(dnpMap, line)
+}
 
 const MAX_GOALS = 14
 const TOTAL_LINES = ['3.5', '4.5', '5.5', '6.0', '6.5', '7.5']

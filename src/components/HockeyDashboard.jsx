@@ -1,6 +1,14 @@
 import { useState, useEffect, useMemo } from 'react'
 import { fetchHockeyRankings, fetchHockeyDaily } from '../api'
-import { evaluateHockeyMatchup, parseOddsToDecimal, decimalToAmerican, calcHockeyEv } from '../hockeyEngine'
+import {
+  evaluateHockeyMatchup,
+  parseOddsToDecimal,
+  decimalToAmerican,
+  calcHockeyEv,
+  lookupOuProb,
+  lookupHockeyTotalProb,
+  pickTeamTotalDisplay,
+} from '../hockeyEngine'
 
 const DEFAULT_ASC_COLS = new Set(['overall_rank', 'def_reg', 'xga_rate', 'p1_ga'])
 const NA_LEAGUES = new Set(['NHL', 'AHL', 'PWHL'])
@@ -247,18 +255,24 @@ export default function HockeyDashboard() {
     if (plLine === '-1.5') {
       add(`${hNm} -1.5`, projection.puckline['home_-1.5'], oddsPlHome)
       add(`${aNm} +1.5`, projection.puckline['away_+1.5'], oddsPlAway)
-    } else {
+    } else if (plLine === '+1.5') {
       add(`${hNm} +1.5`, projection.puckline['home_+1.5'], oddsPlHome)
       add(`${aNm} -1.5`, projection.puckline['away_-1.5'], oddsPlAway)
+    } else if (plLine === '-2.5') {
+      add(`${hNm} -2.5`, projection.puckline['home_-2.5'], oddsPlHome)
+      add(`${aNm} +2.5`, 1 - projection.puckline['home_-2.5'], oddsPlAway)
+    } else if (plLine === '+2.5') {
+      add(`${hNm} +2.5`, 1 - projection.puckline['away_-2.5'], oddsPlHome)
+      add(`${aNm} -2.5`, projection.puckline['away_-2.5'], oddsPlAway)
     }
 
-    const ouTot = projection.totals_ou?.[totLine]
+    const ouTot = lookupHockeyTotalProb(projection.totals_ou, totLine)
     if (ouTot) {
-      add(`Total Over ${totLine}`, ouTot.over_dnp ?? ouTot.over, oddsTotOver)
-      add(`Total Under ${totLine}`, ouTot.under_dnp ?? ouTot.under, oddsTotUnder)
+      add(`Total Over ${totLine}`, ouTot.over, oddsTotOver)
+      add(`Total Under ${totLine}`, ouTot.under, oddsTotUnder)
     }
 
-    const ouP1 = projection.p1_ou?.[p1Line]
+    const ouP1 = lookupOuProb(projection.p1_ou, p1Line)
     if (ouP1) {
       add(`1st Period Over ${p1Line}`, ouP1.over, oddsP1Over)
       add(`1st Period Under ${p1Line}`, ouP1.under, oddsP1Under)
@@ -266,12 +280,12 @@ export default function HockeyDashboard() {
 
     const ttBucket = projection.team_totals_ou?.[ttSettlement] || projection.team_totals_ou?.incl_ot
     const ttTag = ttSettlement === 'reg_60m' ? '60m' : 'Incl. OT'
-    const ttH = ttBucket?.home?.[homeTtLine]
+    const ttH = lookupOuProb(ttBucket?.home, homeTtLine)
     if (ttH) {
       add(`${hNm} TT Over ${homeTtLine} (${ttTag})`, ttH.over, oddsHomeTtOver)
       add(`${hNm} TT Under ${homeTtLine} (${ttTag})`, ttH.under, oddsHomeTtUnder)
     }
-    const ttA = ttBucket?.away?.[awayTtLine]
+    const ttA = lookupOuProb(ttBucket?.away, awayTtLine)
     if (ttA) {
       add(`${aNm} TT Over ${awayTtLine} (${ttTag})`, ttA.over, oddsAwayTtOver)
       add(`${aNm} TT Under ${awayTtLine} (${ttTag})`, ttA.under, oddsAwayTtUnder)
@@ -302,24 +316,43 @@ export default function HockeyDashboard() {
     setOddsRegHome(o?.reg_home_odd ? String(o.reg_home_odd) : '')
     setOddsRegDraw(o?.reg_draw_odd ? String(o.reg_draw_odd) : '')
     setOddsRegAway(o?.reg_away_odd ? String(o.reg_away_odd) : '')
-    if (o?.puckline_home != null && (o.puckline_home === -1.5 || o.puckline_home === 1.5)) {
-      setPlLine(String(o.puckline_home))
+    if (o?.puckline_home != null && [-2.5, -1.5, 1.5, 2.5].includes(Number(o.puckline_home))) {
+      const pNum = Number(o.puckline_home)
+      setPlLine(pNum > 0 ? `+${pNum.toFixed(1)}` : pNum.toFixed(1))
       setOddsPlHome(o.puckline_home_odd ? String(o.puckline_home_odd) : '')
       setOddsPlAway(o.puckline_away_odd ? String(o.puckline_away_odd) : '')
     } else {
+      setPlLine('-1.5')
       setOddsPlHome('')
       setOddsPlAway('')
     }
-    if (o?.total_line != null && TOTAL_LINE_OPTIONS.includes(String(o.total_line))) {
-      setTotLine(String(o.total_line))
-      setOddsTotOver(o.total_over_odd ? String(o.total_over_odd) : '')
-      setOddsTotUnder(o.total_under_odd ? String(o.total_under_odd) : '')
+
+    const manTot = m.market_total ?? o?.total_line
+    if (manTot != null) {
+      setTotLine(Number(manTot).toFixed(1))
+      setOddsTotOver(o?.total_over_odd ? String(o.total_over_odd) : (m.odds_over ? String(m.odds_over) : ''))
+      setOddsTotUnder(o?.total_under_odd ? String(o.total_under_odd) : (m.odds_under ? String(m.odds_under) : ''))
     } else {
+      setTotLine(m.fair_lines?.total_goals || '5.5')
       setOddsTotOver('')
       setOddsTotUnder('')
     }
-    setOddsP1Over('')
-    setOddsP1Under('')
+
+    if (o?.p1_total_line != null && o?.p1_over_odd != null && o?.p1_under_odd != null) {
+      setP1Line(Number(o.p1_total_line).toFixed(1))
+      setOddsP1Over(String(o.p1_over_odd))
+      setOddsP1Under(String(o.p1_under_odd))
+    } else {
+      setP1Line(m.fair_lines?.p1_total || '1.5')
+      setOddsP1Over('')
+      setOddsP1Under('')
+    }
+
+    const ttBucket = m.team_totals_ou?.[ttSettlement] || m.team_totals_ou?.incl_ot
+    const ttFairSrc = ttSettlement === 'reg_60m' ? m.fair_lines?.reg_60m : m.fair_lines
+    const ttDisp = pickTeamTotalDisplay(ttBucket, ttFairSrc, manTot, o?.puckline_home ?? m.market_spread)
+    setHomeTtLine(ttDisp?.home?.line || '2.5')
+    setAwayTtLine(ttDisp?.away?.line || '2.5')
     setOddsHomeTtOver('')
     setOddsHomeTtUnder('')
     setOddsAwayTtOver('')
@@ -797,10 +830,16 @@ export default function HockeyDashboard() {
                             <div className="trank-subpct">1P: {act.p1_total} · Tot: {act.total_goals}</div>
                           </div>
                         ) : (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
-                            {(mkt?.total_line || mkt?.ml_home_odd || mkt?.reg_home_odd) && (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
+                            {m.top_play && Number(m.top_play.ev_pct) >= 2.5 && (
+                              <span className="trank-tier-pill trank-tier-s" style={{ fontSize: 10 }}>
+                                +{Number(m.top_play.ev_pct).toFixed(1)}% {m.top_play.market} @{m.top_play.book_odd}
+                              </span>
+                            )}
+                            {(mkt?.total_line || mkt?.ml_home_odd || mkt?.reg_home_odd || mkt?.p1_total_line) && (
                               <span className="trank-subpct">
-                                {mkt.total_line ? `Mkt ${mkt.total_line}` : 'Odds'}
+                                {mkt.total_line ? `O/U ${mkt.total_line}` : 'Odds'}
+                                {mkt.p1_total_line ? ` · 1P ${mkt.p1_total_line}` : ''}
                                 {mkt.ml_away_odd && mkt.ml_home_odd
                                   ? ` · ML ${mkt.ml_away_odd}/${mkt.ml_home_odd}`
                                   : (mkt.reg_away_odd && mkt.reg_home_odd ? ` · Reg ${mkt.reg_away_odd}/${mkt.reg_home_odd}` : '')}
@@ -942,13 +981,13 @@ export default function HockeyDashboard() {
                 <div className="darts-kpi-lbl">Expected Total</div>
                 <div className="darts-kpi-val">{projection.expected_total_goals.toFixed(2)}</div>
                 <div className="darts-kpi-sub">
-                  {projection.expected_home_goals.toFixed(2)} - {projection.expected_away_goals.toFixed(2)} · O {totLine}: {(projection.totals_ou[totLine]?.over_dnp * 100).toFixed(1)}%
+                  {projection.expected_home_goals.toFixed(2)} - {projection.expected_away_goals.toFixed(2)} · O {totLine}: {((lookupHockeyTotalProb(projection.totals_ou, totLine)?.over ?? 0) * 100).toFixed(1)}%
                 </div>
               </div>
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">1st Period Exp</div>
                 <div className="darts-kpi-val">{projection.expected_p1_total.toFixed(2)}</div>
-                <div className="darts-kpi-sub">O {p1Line}: {(projection.p1_ou[p1Line]?.over * 100).toFixed(1)}%</div>
+                <div className="darts-kpi-sub">O {p1Line}: {((lookupOuProb(projection.p1_ou, p1Line)?.over ?? 0) * 100).toFixed(1)}%</div>
               </div>
               <div className="darts-kpi">
                 <div className="darts-kpi-lbl">BTTS 2+ Goals</div>
@@ -957,8 +996,8 @@ export default function HockeyDashboard() {
               </div>
               {(() => {
                 const ttBucket = projection.team_totals_ou?.[ttSettlement] || projection.team_totals_ou?.incl_ot
-                const hTt = ttBucket?.home?.[homeTtLine]
-                const aTt = ttBucket?.away?.[awayTtLine]
+                const hTt = lookupOuProb(ttBucket?.home, homeTtLine)
+                const aTt = lookupOuProb(ttBucket?.away, awayTtLine)
                 const tag = ttSettlement === 'reg_60m' ? '60m' : 'Incl. OT'
                 return (
                   <>
@@ -1014,13 +1053,15 @@ export default function HockeyDashboard() {
                 <div className="darts-odds-hdr">
                   Puckline (Home)
                   <select className="darts-mini-select" value={plLine} onChange={e => setPlLine(e.target.value)}>
+                    <option value="-2.5">-2.5</option>
                     <option value="-1.5">-1.5</option>
                     <option value="+1.5">+1.5</option>
+                    <option value="+2.5">+2.5</option>
                   </select>
                 </div>
                 <div className="darts-odds-row">
                   <input className="darts-input" placeholder={`Home ${plLine}`} value={oddsPlHome} onChange={e => setOddsPlHome(e.target.value)} />
-                  <input className="darts-input" placeholder={`Away ${plLine === '-1.5' ? '+1.5' : '-1.5'}`} value={oddsPlAway} onChange={e => setOddsPlAway(e.target.value)} />
+                  <input className="darts-input" placeholder={`Away ${plLine.startsWith('-') ? `+${plLine.slice(1)}` : `-${plLine.slice(1)}`}`} value={oddsPlAway} onChange={e => setOddsPlAway(e.target.value)} />
                 </div>
               </div>
 
@@ -1028,7 +1069,7 @@ export default function HockeyDashboard() {
                 <div className="darts-odds-hdr">
                   Total Goals O/U
                   <select className="darts-mini-select" value={totLine} onChange={e => setTotLine(e.target.value)}>
-                    {TOTAL_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([totLine, ...TOTAL_LINE_OPTIONS])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -1041,7 +1082,7 @@ export default function HockeyDashboard() {
                 <div className="darts-odds-hdr" style={{ flexWrap: 'wrap', gap: 6 }}>
                   <span>{awayTeamObj.team} Total O/U</span>
                   <select className="darts-mini-select" value={awayTtLine} onChange={e => setAwayTtLine(e.target.value)}>
-                    {TEAM_TOTAL_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([awayTtLine, ...TEAM_TOTAL_LINE_OPTIONS])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                   <span style={{ display: 'inline-flex', gap: 4, marginLeft: 'auto' }}>
                     <button
@@ -1074,7 +1115,7 @@ export default function HockeyDashboard() {
                 <div className="darts-odds-hdr">
                   {homeTeamObj.team} Total O/U ({ttSettlement === 'reg_60m' ? '60m Reg' : 'Incl. OT'})
                   <select className="darts-mini-select" value={homeTtLine} onChange={e => setHomeTtLine(e.target.value)}>
-                    {TEAM_TOTAL_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([homeTtLine, ...TEAM_TOTAL_LINE_OPTIONS])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
@@ -1087,7 +1128,7 @@ export default function HockeyDashboard() {
                 <div className="darts-odds-hdr">
                   1st Period Goals O/U
                   <select className="darts-mini-select" value={p1Line} onChange={e => setP1Line(e.target.value)}>
-                    {P1_LINE_OPTIONS.map(l => <option key={l} value={l}>{l}</option>)}
+                    {[...new Set([p1Line, ...P1_LINE_OPTIONS])].sort((a, b) => Number(a) - Number(b)).map(l => <option key={l} value={l}>{l}</option>)}
                   </select>
                 </div>
                 <div className="darts-odds-row">
