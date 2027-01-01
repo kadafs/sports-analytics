@@ -915,13 +915,14 @@ export default function App() {
   const dateInfo = dates.find(d => d.date === selectedDate)
   const hasGrading = (dateInfo?.graded_count ?? 0) > 0
 
-  // Dedicated Matchday Date Selector window (outside top sport navbar)
+  // Matchday Date Selector window (right-aligned on shared Grade Summary / Date bar)
   const dateSelectedIdx = dates.findIndex(d => d.date === selectedDate)
   const dateStart = Math.max(0, dateSelectedIdx - 2)
-  const visibleDates = !isDashboardSport(sport) ? dates.slice(dateStart, dateStart + 6) : []
+  const visibleDates = !isDashboardSport(sport) ? dates.slice(dateStart, dateStart + 5) : []
   const nowObj = new Date()
   const localTodayStr = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`
   const utcTodayStr = nowObj.toISOString().slice(0, 10)
+  const showScorecardStats = Boolean(hasGrading && data && !compactMode)
 
   return (
     <div className={`app ${compactMode ? 'compact-mode' : ''}`}>
@@ -982,32 +983,32 @@ export default function App() {
         ) : (
         <>
 
-        {/* Dedicated Matchday Date Selector (decoupled from top sports navbar) */}
-        {visibleDates.length > 0 && (
-          <nav className="date-selector-bar" aria-label="Match dates">
-            <span className="date-bar-label">Matchday</span>
-            <div className="date-bar-tabs">
-              {visibleDates.map(d => {
-                const baseDate = d.date.replace('_v2', '')
-                const isToday = baseDate === localTodayStr || baseDate === utcTodayStr
-                const isActive = d.date === selectedDate
-                return (
-                  <button
-                    key={d.date}
-                    className={`nav-date-tab ${isActive ? 'active' : ''}`}
-                    onClick={() => setSelectedDate(d.date)}
-                  >
-                    {isToday ? 'Today' : baseDate}
-                    {d.graded && <span className="tab-check">{'\u2713'}</span>}
-                  </button>
-                )
-              })}
-            </div>
-          </nav>
-        )}
+        {/* Shared Grade Summary (left) + Date Selector (right) bar */}
+        {(showScorecardStats || visibleDates.length > 0) && (
+          <div className={`top-summary-bar ${showScorecardStats ? 'has-grading' : 'dates-only'}`}>
+            {showScorecardStats && <Scorecard data={data} sport={sport} inline />}
 
-        {/* Scorecard (only shown when grading exists and compact mode is off) */}
-        {hasGrading && data && !compactMode && <Scorecard data={data} sport={sport} />}
+            {visibleDates.length > 0 && (
+              <nav className="date-bar-tabs" aria-label="Match dates">
+                {visibleDates.map(d => {
+                  const baseDate = d.date.replace('_v2', '')
+                  const isToday = baseDate === localTodayStr || baseDate === utcTodayStr
+                  const isActive = d.date === selectedDate
+                  return (
+                    <button
+                      key={d.date}
+                      className={`nav-date-tab ${isActive ? 'active' : ''}`}
+                      onClick={() => setSelectedDate(d.date)}
+                    >
+                      {isToday ? 'Today' : baseDate}
+                      {d.graded && <span className="tab-check">{'\u2713'}</span>}
+                    </button>
+                  )
+                })}
+              </nav>
+            )}
+          </div>
+        )}
 
         {/* API connection error — shown prominently above controls */}
         {error && !loading && (

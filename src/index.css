@@ -149,9 +149,10 @@
     max-width: 1280px;
     margin: 0 auto;
     width: 100%;
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(170px, 1fr) minmax(0, auto) minmax(170px, 1fr);
     align-items: center;
+    gap: 16px;
     height: 100%;
   }
 
@@ -162,6 +163,7 @@
     position: relative;
     height: 80px;
     width: 180px;
+    justify-self: start;
   }
 
   .logo-img {
@@ -194,14 +196,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-  }
-
-  .header-left {
-    display: flex;
-    align-items: center;
-    gap: 24px;
-    min-width: 0;
-    flex: 1;
+    justify-self: end;
   }
 
   .sport-toggle {
@@ -214,6 +209,7 @@
     scrollbar-width: none;
     -ms-overflow-style: none;
     max-width: 100%;
+    justify-self: center;
   }
 
   .sport-toggle::-webkit-scrollbar {
@@ -297,27 +293,32 @@
     display: inline;
   }
 
-  /* Dedicated Matchday Date Selector Bar (decoupled from site-header sports bar) */
-  .date-selector-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    margin-bottom: 12px;
-    padding: 7px 12px;
+  /* Shared Grade Summary + Right-Aligned Date Selector Bar */
+  .top-summary-bar {
     background: var(--bg-card);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-left: 4px solid var(--brand);
+    border-radius: 8px;
+    padding: 7px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
     box-shadow: var(--shadow-sm);
   }
 
-  .date-bar-label {
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.6px;
-    color: var(--text-muted);
-    white-space: nowrap;
-    flex-shrink: 0;
+  .top-summary-bar.dates-only {
+    border-left-width: 1px;
+    justify-content: flex-end;
+  }
+
+  .scorecard-stats-group {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
   }
 
   .date-bar-tabs,
@@ -328,6 +329,8 @@
     overflow-x: auto;
     scrollbar-width: none;
     -ms-overflow-style: none;
+    margin-left: auto;
+    justify-content: flex-end;
   }
 
   .date-bar-tabs::-webkit-scrollbar,
@@ -1862,7 +1865,7 @@
   .sc-pending {
     font-size: 10.5px;
     color: var(--text-secondary);
-    margin-left: auto;
+    margin-left: 2px;
     white-space: nowrap;
     flex-shrink: 0;
   }
@@ -2249,16 +2252,21 @@
   }
 
   /* Compact Mode: clean slim density */
-  .compact-mode .date-selector-bar {
-    padding: 5px 10px;
+  .compact-mode .top-summary-bar {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0 2px;
     margin-bottom: 8px;
+    justify-content: flex-end;
   }
 
   .compact-mode .controls-bar {
     display: none !important;
   }
 
-  .compact-mode .scorecard {
+  .compact-mode .scorecard,
+  .compact-mode .scorecard-stats-group {
     display: none !important;
   }
 
@@ -2776,6 +2784,12 @@
     gap: 12px;
   }
 
+  @media (max-width: 1040px) and (min-width: 769px) {
+    .header-inner {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+    }
+  }
+
   /* =====================================================
    MOBILE RESPONSIVENESS
    ===================================================== */
@@ -2783,6 +2797,7 @@
 
     /* Header */
     .header-inner {
+      display: flex;
       flex-direction: column;
       justify-content: center;
       gap: 8px;
@@ -2797,6 +2812,7 @@
     .logo {
       width: auto;
       height: 40px;
+      justify-self: center;
     }
 
     .desktop-logo {
@@ -2811,16 +2827,10 @@
       margin-top: 0px !important;
     }
 
-    .header-left,
     .header-right {
       gap: 12px;
       flex-wrap: wrap;
       justify-content: center;
-    }
-
-    .header-left {
-      flex: initial;
-      width: 100%;
     }
 
     /* Controls */
@@ -3058,13 +3068,9 @@
       padding: 4px 8px;
     }
 
-    .date-selector-bar {
-      padding: 6px 8px;
+    .top-summary-bar {
+      padding: 7px 10px;
       gap: 8px;
-    }
-
-    .date-bar-label {
-      display: none;
     }
 
     /* Header nav / date bar sizing on mobile */
@@ -3072,6 +3078,8 @@
     .date-bar-tabs {
       gap: 5px;
       width: 100%;
+      margin-left: 0;
+      justify-content: flex-end;
     }
 
     .nav-date-tab {

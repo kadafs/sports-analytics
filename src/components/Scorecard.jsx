@@ -10,7 +10,7 @@ function pctColor(p) {
   return '#dc2626'
 }
 
-export default function Scorecard({ data, sport = 'football' }) {
+export default function Scorecard({ data, sport = 'football', inline = false }) {
   const isFootball = sport === 'football'
   const summary = data?.grade_summary
   const predictions = data?.predictions ?? []
@@ -95,7 +95,7 @@ export default function Scorecard({ data, sport = 'football' }) {
   const hshPct = hshT > 0 ? Math.round((hshW / hshT) * 100) : null
 
   return (
-    <div className="scorecard">
+    <div className={inline ? 'scorecard-stats-group' : 'scorecard'}>
       <div className="scorecard-title">📊 Grade Summary</div>
 
       <div className="scorecard-stat">

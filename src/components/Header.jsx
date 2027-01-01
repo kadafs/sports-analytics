@@ -12,32 +12,30 @@ export default function Header({
   return (
     <header className="site-header">
       <div className="header-inner">
-        <div className="header-left">
-          <a href="/" className="logo">
-            <img
-              src={nightShift ? '/darklogo.png' : '/logo.png'}
-              alt="blowrout — Mathematical Sports Predictions"
-              className="logo-img desktop-logo"
-            />
-            <img
-              src="/favicon_glow.png"
-              alt="blowrout — Mathematical Sports Predictions"
-              className="logo-img mobile-logo"
-            />
-          </a>
+        <a href="/" className="logo">
+          <img
+            src={nightShift ? '/darklogo.png' : '/logo.png'}
+            alt="blowrout — Mathematical Sports Predictions"
+            className="logo-img desktop-logo"
+          />
+          <img
+            src="/favicon_glow.png"
+            alt="blowrout — Mathematical Sports Predictions"
+            className="logo-img mobile-logo"
+          />
+        </a>
 
-          {/* Sport Toggle */}
-          <div className="sport-toggle" role="tablist" aria-label="Sports">
-            {ACTIVE_SPORTS.map(s => (
-              <button
-                key={s.id}
-                className={`sport-btn ${sport === s.id ? 'active' : ''}`}
-                onClick={() => setSport(s.id)}
-              >
-                {s.icon} {s.label}
-              </button>
-            ))}
-          </div>
+        {/* Centered Sport Toggle */}
+        <div className="sport-toggle" role="tablist" aria-label="Sports">
+          {ACTIVE_SPORTS.map(s => (
+            <button
+              key={s.id}
+              className={`sport-btn ${sport === s.id ? 'active' : ''}`}
+              onClick={() => setSport(s.id)}
+            >
+              {s.icon} {s.label}
+            </button>
+          ))}
         </div>
 
         <div className="header-right">
