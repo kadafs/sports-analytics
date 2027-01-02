@@ -1622,8 +1622,8 @@
           1.175
         ],
         "dnb_consensus_odds": [
-          1.25,
-          3.6
+          1.22,
+          3.8
         ],
         "h2h_quotes": [
           {
@@ -1637,16 +1637,16 @@
           {
             "book": "Unibetuk",
             "odds": [
-              1.35,
-              3.15
+              1.3,
+              3.4
             ],
             "three_way": false
           },
           {
             "book": "Betway",
             "odds": [
-              1.36,
-              3.2
+              1.3,
+              3.3
             ],
             "three_way": false
           },
@@ -1680,9 +1680,9 @@
           {
             "book": "Unibetuk",
             "odds": [
-              1.58,
-              4.6,
-              4.6
+              1.52,
+              4.8,
+              5.0
             ],
             "three_way": true
           },
@@ -1726,8 +1726,8 @@
           {
             "book": "Unibetuk",
             "odds": [
-              1.17,
-              2.18,
+              1.16,
+              2.3,
               1.17
             ]
           },
@@ -1735,24 +1735,24 @@
             "book": "Betway",
             "odds": [
               1.17,
-              2.0,
+              2.1,
               1.17
             ]
           },
           {
             "book": "10bet",
             "odds": [
-              1.18,
-              2.2,
+              1.17,
+              2.3,
               1.18
             ]
           },
           {
             "book": "William Hill",
             "odds": [
-              1.17,
-              2.05,
-              1.17
+              1.15,
+              2.15,
+              1.15
             ]
           }
         ],
@@ -1811,8 +1811,8 @@
           {
             "book": "William Hill",
             "odds": [
-              2.0,
-              1.8
+              1.91,
+              1.91
             ]
           }
         ],
@@ -2552,7 +2552,7 @@
         },
         {
           "market": "ML Farjestad",
-          "book": "Betway",
+          "book": "bet365",
           "book_count": 5,
           "median_odd": 1.32,
           "anchor_odd": null,
@@ -7178,8 +7178,8 @@
           "tier": "PASS"
         },
         {
-          "market": "Sport +1.5",
-          "book": "Unibetuk",
+          "market": "ML \u00c4ss\u00e4t",
+          "book": "Betway",
           "book_count": 5,
           "median_odd": 1.4,
           "anchor_odd": null,
@@ -7226,7 +7226,7 @@
           "tier": "PASS"
         },
         {
-          "market": "Reg Sport",
+          "market": "Sport +1.5",
           "book": "Unibetuk",
           "book_count": 5,
           "median_odd": 2.9,
@@ -13271,7 +13271,7 @@
           "under": 0.3342
         },
         "reg_60m": {
-          "tt_home": "3.5",
+          "tt_home": "2.5",
           "tt_home_probs": {
             "over": 0.3961,
             "under": 0.6039
@@ -13743,8 +13743,8 @@
       },
       "ev_edges": [
         {
-          "market": "ML Florida Panthers",
-          "book": "Betway",
+          "market": "Reg Montr\u00e9al Canadiens",
+          "book": "bet365",
           "book_count": 5,
           "median_odd": 1.69,
           "anchor_odd": null,
@@ -13756,10 +13756,10 @@
           "ev_mkt_pct": -2.46,
           "q_kelly_pct": 0.63,
           "stale_filtered": false,
-          "tier": "LEAN"
+          "tier": "BET"
         },
         {
-          "market": "Reg Florida Panthers",
+          "market": "Total Under 6.0",
           "book": "Unibetuk",
           "book_count": 5,
           "median_odd": 2.2,
@@ -13775,7 +13775,7 @@
           "tier": "PASS"
         },
         {
-          "market": "Total Under 6.0",
+          "market": "Reg Florida Panthers",
           "book": "Unibetuk",
           "book_count": 5,
           "median_odd": 1.91,
@@ -13871,7 +13871,22 @@
           "tier": "PASS"
         }
       ],
-      "top_play": null
+      "top_play": {
+        "market": "Reg Montr\u00e9al Canadiens",
+        "book": "bet365",
+        "book_count": 5,
+        "median_odd": 2.75,
+        "anchor_odd": null,
+        "model_prob": 0.3564,
+        "book_odd": 2.9,
+        "implied_prob": 0.3448,
+        "market_fair_prob": 0.3397,
+        "ev_pct": 3.36,
+        "ev_mkt_pct": -1.5,
+        "q_kelly_pct": 0.44,
+        "stale_filtered": false,
+        "tier": "BET"
+      }
     },
     {
       "match_id": "fs_swiss_nl_6DhUiY2M",
@@ -17154,6 +17169,22 @@
           "q_kelly_pct": 0.0,
           "stale_filtered": false,
           "tier": "PASS"
+        },
+        {
+          "market": "1P Under 1.5",
+          "book": "Unibetuk",
+          "book_count": 5,
+          "median_odd": 2.0,
+          "anchor_odd": null,
+          "model_prob": 0.4479,
+          "book_odd": 2.04,
+          "implied_prob": 0.4902,
+          "market_fair_prob": 0.4638,
+          "ev_pct": -8.63,
+          "ev_mkt_pct": -5.38,
+          "q_kelly_pct": 0.0,
+          "stale_filtered": false,
+          "tier": "PASS"
         }
       ],
       "top_play": {
@@ -18746,7 +18777,7 @@
         "books_count": 20,
         "bookmaker": "flashscore",
         "commence_time": "2027-01-02T19:00:00Z",
-        "ml_home_odd": 1.24,
+        "ml_home_odd": 1.25,
         "ml_away_odd": 3.75,
         "ml_bookmaker": "flashscore",
         "reg_home_odd": 1.4,
@@ -18799,8 +18830,8 @@
           {
             "book": "Midnite",
             "odds": [
-              1.22,
-              3.6
+              1.25,
+              3.4
             ],
             "three_way": false
           },
@@ -19209,8 +19240,8 @@
           },
           "tt_home_implied": {
             "line": "3.5",
-            "over": 0.3741,
-            "under": 0.6259
+            "over": 0.3716,
+            "under": 0.6284
           },
           "tt_away": "2.5",
           "tt_away_probs": {
@@ -19262,18 +19293,18 @@
           "under_dnp": 0.5403
         },
         "6.5": {
-          "over": 0.4078,
-          "under": 0.5922,
+          "over": 0.4116,
+          "under": 0.5884,
           "push": 0.0,
-          "over_dnp": 0.4078,
-          "under_dnp": 0.5922
+          "over_dnp": 0.4116,
+          "under_dnp": 0.5884
         },
         "7.5": {
-          "over": 0.2254,
-          "under": 0.7746,
+          "over": 0.2239,
+          "under": 0.7761,
           "push": 0.0,
-          "over_dnp": 0.2254,
-          "under_dnp": 0.7746
+          "over_dnp": 0.2239,
+          "under_dnp": 0.7761
         }
       },
       "team_totals_ou": {
@@ -19318,8 +19349,8 @@
               "under": 0.4068
             },
             "3.5": {
-              "over": 0.3741,
-              "under": 0.6259
+              "over": 0.3716,
+              "under": 0.6285
             }
           },
           "away": {
@@ -20837,11 +20868,11 @@
           "under_dnp": 0.5757
         },
         "7.5": {
-          "over": 0.2389,
-          "under": 0.7611,
+          "over": 0.2384,
+          "under": 0.7616,
           "push": 0.0,
-          "over_dnp": 0.2389,
-          "under_dnp": 0.7611
+          "over_dnp": 0.2384,
+          "under_dnp": 0.7616
         }
       },
       "team_totals_ou": {
@@ -20892,8 +20923,8 @@
           },
           "away": {
             "1.5": {
-              "over": 0.8147,
-              "under": 0.1852
+              "over": 0.8154,
+              "under": 0.1846
             },
             "2.5": {
               "over": 0.603,
@@ -20951,7 +20982,7 @@
           "xgf": 2.95,
           "xga": 2.82,
           "shot_share": 49.35,
-          "pp_pct": 22.8,
+          "pp_pct": 22.9,
           "pk_pct": 82.5,
           "is_b2b": false,
           "days_rest": 4,
@@ -21214,13 +21245,20 @@
             "book": "Unibetuk",
             "odds": [
               1.8,
-              1.93
+              1.94
             ]
           },
           {
             "book": "Betway",
             "odds": [
               1.8,
+              1.91
+            ]
+          },
+          {
+            "book": "Betway",
+            "odds": [
+              1.75,
               1.91
             ]
           },
@@ -21261,7 +21299,7 @@
           "market": "1P Under 1.5",
           "book": "bet365",
           "book_count": 5,
-          "median_odd": 1.91,
+          "median_odd": 1.85,
           "anchor_odd": null,
           "model_prob": 0.4909,
           "book_odd": 2.02,
@@ -21322,8 +21360,8 @@
           "tier": "PASS"
         },
         {
-          "market": "ML Detroit Red Wings",
-          "book": "Betway",
+          "market": "ML Edmonton Oilers",
+          "book": "Unibetuk",
           "book_count": 5,
           "median_odd": 2.15,
           "anchor_odd": null,
@@ -21400,8 +21438,8 @@
         "fair_odds_away": 3.025
       },
       "expected_home_goals": 3.47,
-      "expected_away_goals": 3.06,
-      "expected_total_goals": 6.53,
+      "expected_away_goals": 3.05,
+      "expected_total_goals": 6.52,
       "expected_p1_total": 1.88,
       "fair_lines": {
         "total_goals": "6.5",
@@ -24713,7 +24751,7 @@
           "pts_pct": 50.0,
           "att_reg": 2.77,
           "def_reg": 2.74,
-          "xgf": 2.74,
+          "xgf": 2.73,
           "xga": 2.71,
           "shot_share": 50.23,
           "pp_pct": 18.7,
@@ -28072,8 +28110,8 @@
           "under": 0.5095
         },
         "2.5": {
-          "over": 0.2284,
-          "under": 0.7715
+          "over": 0.2311,
+          "under": 0.7689
         }
       },
       "btts_2plus": 0.5952,
@@ -28786,11 +28824,11 @@
       "home_name": "Hamilton Hammers",
       "away_team": "Belleville Senators",
       "away_name": "Belleville Senators",
-      "pick": "Belleville Senators",
-      "pick_side": "away",
-      "alignment": "TOSSUP",
-      "p_home_win": 0.4985,
-      "p_away_win": 0.5015,
+      "pick": "Hamilton Hammers",
+      "pick_side": "home",
+      "alignment": "DISCORDANT",
+      "p_home_win": 0.5003,
+      "p_away_win": 0.4997,
       "p_home_analytic": 0.4996,
       "p_home_mc": 0.4973,
       "fair_odds_home": 2.006,
@@ -29017,7 +29055,7 @@
           "pts_pct": 53.1,
           "att_reg": 2.9,
           "def_reg": 3.01,
-          "xgf": 2.78,
+          "xgf": 2.77,
           "xga": 2.95,
           "shot_share": 48.5,
           "pp_pct": 22.5,
@@ -29332,13 +29370,13 @@
           "book_count": 5,
           "median_odd": 2.05,
           "anchor_odd": null,
-          "model_prob": 0.4985,
+          "model_prob": 0.5003,
           "book_odd": 2.1,
           "implied_prob": 0.4762,
           "market_fair_prob": 0.4489,
-          "ev_pct": 4.69,
+          "ev_pct": 5.06,
           "ev_mkt_pct": -5.73,
-          "q_kelly_pct": 1.06,
+          "q_kelly_pct": 1.15,
           "stale_filtered": false,
           "tier": "BET"
         },
@@ -29676,7 +29714,7 @@
           "elo": 1569.1,
           "pts_pct": 72.7,
           "att_reg": 2.96,
-          "def_reg": 2.63,
+          "def_reg": 2.62,
           "xgf": 2.9,
           "xga": 2.7,
           "shot_share": 51.84,
@@ -29939,7 +29977,7 @@
           {
             "book": "Betfred",
             "odds": [
-              2.8,
+              2.88,
               1.4
             ]
           },
@@ -32811,16 +32849,16 @@
       },
       "p1_ou": {
         "0.5": {
-          "over": 0.8347,
-          "under": 0.1653
+          "over": 0.834,
+          "under": 0.166
         },
         "1.5": {
           "over": 0.5371,
           "under": 0.4629
         },
         "2.5": {
-          "over": 0.2687,
-          "under": 0.7312
+          "over": 0.2679,
+          "under": 0.7321
         }
       },
       "btts_2plus": 0.6685,
@@ -33260,7 +33298,7 @@
           "market": "1P Under 1.5",
           "book": "bet365",
           "book_count": 5,
-          "median_odd": 1.95,
+          "median_odd": 2.3,
           "anchor_odd": null,
           "model_prob": 0.4629,
           "book_odd": 2.0,
@@ -34891,7 +34929,7 @@
           "pts_pct": 52.4,
           "att_reg": 2.92,
           "def_reg": 3.18,
-          "xgf": 2.89,
+          "xgf": 2.88,
           "xga": 3.18,
           "shot_share": 48.53,
           "pp_pct": 20.7,
@@ -35204,7 +35242,7 @@
           "market": "Boston Bruins +1.5",
           "book": "Unibetuk",
           "book_count": 5,
-          "median_odd": 1.46,
+          "median_odd": 2.05,
           "anchor_odd": null,
           "model_prob": 0.6694,
           "book_odd": 1.5,
@@ -35553,7 +35591,7 @@
           "def_reg": 2.73,
           "xgf": 3.15,
           "xga": 2.66,
-          "shot_share": 52.88,
+          "shot_share": 52.9,
           "pp_pct": 22.7,
           "pk_pct": 70.0,
           "is_b2b": false,
@@ -36313,8 +36351,8 @@
           {
             "book": "Betano.co.uk",
             "odds": [
-              1.57,
-              2.25
+              1.62,
+              2.15
             ],
             "three_way": false
           },
@@ -36358,7 +36396,7 @@
           {
             "book": "Betano.co.uk",
             "odds": [
-              1.95,
+              2.0,
               4.0,
               2.9
             ],
@@ -36367,7 +36405,7 @@
           {
             "book": "BetVictor",
             "odds": [
-              1.95,
+              2.0,
               4.0,
               2.9
             ],
@@ -36457,8 +36495,8 @@
           {
             "book": "bet365",
             "odds": [
-              2.45,
-              1.51
+              2.55,
+              1.49
             ]
           },
           {
@@ -36471,22 +36509,22 @@
           {
             "book": "Betano.co.uk",
             "odds": [
-              2.38,
+              2.45,
               1.5
             ]
           },
           {
             "book": "BetVictor",
             "odds": [
-              2.38,
+              2.45,
               1.5
             ]
           },
           {
             "book": "10bet",
             "odds": [
-              2.5,
-              1.53
+              2.6,
+              1.5
             ]
           }
         ],
@@ -36578,6 +36616,22 @@
           "tier": "LEAN"
         },
         {
+          "market": "Calgary Flames +1.5",
+          "book": "Unibetuk",
+          "book_count": 5,
+          "median_odd": 1.51,
+          "anchor_odd": null,
+          "model_prob": 0.6533,
+          "book_odd": 1.56,
+          "implied_prob": 0.641,
+          "market_fair_prob": 0.6158,
+          "ev_pct": 1.91,
+          "ev_mkt_pct": -3.94,
+          "q_kelly_pct": 0.85,
+          "stale_filtered": false,
+          "tier": "LEAN"
+        },
+        {
           "market": "ML Calgary Flames",
           "book": "bet365",
           "book_count": 5,
@@ -36645,7 +36699,7 @@
           "market": "1P Under 1.5",
           "book": "bet365",
           "book_count": 5,
-          "median_odd": 1.95,
+          "median_odd": 4.0,
           "anchor_odd": null,
           "model_prob": 0.4349,
           "book_odd": 2.05,
@@ -36898,7 +36952,7 @@
           "def_reg": 3.11,
           "xgf": 2.87,
           "xga": 3.06,
-          "shot_share": 48.22,
+          "shot_share": 48.21,
           "pp_pct": 22.2,
           "pk_pct": 73.8,
           "is_b2b": false,
@@ -38942,8 +38996,8 @@
         "fair_odds_draw": 4.308,
         "fair_odds_away": 2.558
       },
-      "expected_home_goals": 2.93,
-      "expected_away_goals": 2.97,
+      "expected_home_goals": 2.92,
+      "expected_away_goals": 2.98,
       "expected_total_goals": 5.9,
       "expected_p1_total": 1.7,
       "fair_lines": {
@@ -39535,7 +39589,7 @@
           "book_count": 5,
           "median_odd": 4.0,
           "anchor_odd": null,
-          "model_prob": 0.2321,
+          "model_prob": 0.2339,
           "book_odd": 4.1,
           "implied_prob": 0.2439,
           "market_fair_prob": 0.227,
@@ -39819,9 +39873,9 @@
           "matches_played": 105,
           "elo": 1429.7,
           "pts_pct": 40.9,
-          "att_reg": 2.75,
+          "att_reg": 2.74,
           "def_reg": 3.06,
-          "xgf": 2.77,
+          "xgf": 2.76,
           "xga": 2.83,
           "shot_share": 49.42,
           "pp_pct": 18.0,
@@ -40068,6 +40122,22 @@
           "tier": "LEAN"
         },
         {
+          "market": "Reg Draw",
+          "book": "Unibetuk",
+          "book_count": 5,
+          "median_odd": 4.2,
+          "anchor_odd": null,
+          "model_prob": 0.2333,
+          "book_odd": 4.3,
+          "implied_prob": 0.2326,
+          "market_fair_prob": 0.2172,
+          "ev_pct": 0.32,
+          "ev_mkt_pct": -6.61,
+          "q_kelly_pct": 0.02,
+          "stale_filtered": false,
+          "tier": "PASS"
+        },
+        {
           "market": "ML Texas Stars",
           "book": "bet365",
           "book_count": 4,
@@ -40132,10 +40202,10 @@
           "tier": "PASS"
         },
         {
-          "market": "ML Rockford IceHogs",
+          "market": "Total Over 5.5",
           "book": "Betfred",
-          "book_count": 4,
-          "median_odd": 1.75,
+          "book_count": 2,
+          "median_odd": 1.865,
           "anchor_odd": null,
           "model_prob": 0.5019,
           "book_odd": 1.8,
@@ -41051,7 +41121,7 @@
           "xgf": 3.05,
           "xga": 2.83,
           "shot_share": 51.59,
-          "pp_pct": 25.7,
+          "pp_pct": 25.8,
           "pk_pct": 79.1,
           "is_b2b": false,
           "days_rest": 3,
@@ -41332,6 +41402,13 @@
           },
           {
             "book": "Unibetuk",
+            "odds": [
+              1.8,
+              1.92
+            ]
+          },
+          {
+            "book": "Betway",
             "odds": [
               1.8,
               1.92
@@ -41791,7 +41868,7 @@
         "dc_consensus_odds": [
           1.73,
           1.33,
-          1.21
+          1.22
         ],
         "dnb_consensus_odds": [
           2.3,
@@ -42037,6 +42114,20 @@
               1.91,
               1.83
             ]
+          },
+          {
+            "book": "BetMGM.uk",
+            "odds": [
+              1.91,
+              1.8
+            ]
+          },
+          {
+            "book": "BetUK",
+            "odds": [
+              1.91,
+              1.8
+            ]
           }
         ]
       },
@@ -42061,7 +42152,7 @@
           "market": "Abbotsford Canucks +1.5",
           "book": "Betfred",
           "book_count": 5,
-          "median_odd": 1.49,
+          "median_odd": 3.0,
           "anchor_odd": null,
           "model_prob": 0.6928,
           "book_odd": 1.5,
@@ -42215,9 +42306,9 @@
         "fair_odds_away": 2.225
       },
       "expected_home_goals": 2.75,
-      "expected_away_goals": 3.14,
+      "expected_away_goals": 3.13,
       "expected_total_goals": 5.88,
-      "expected_p1_total": 1.67,
+      "expected_p1_total": 1.66,
       "fair_lines": {
         "total_goals": "5.5",
         "total_goals_probs": {
@@ -42453,7 +42544,7 @@
         "bookmaker": "flashscore",
         "commence_time": "2027-01-03T02:00:00Z",
         "ml_home_odd": 2.2,
-        "ml_away_odd": 1.6,
+        "ml_away_odd": 1.605,
         "ml_bookmaker": "flashscore",
         "reg_home_odd": 2.88,
         "reg_draw_odd": 4.1,
@@ -42716,6 +42807,20 @@
             "odds": [
               1.87,
               1.91
+            ]
+          },
+          {
+            "book": "BetMGM.uk",
+            "odds": [
+              1.83,
+              1.88
+            ]
+          },
+          {
+            "book": "BetUK",
+            "odds": [
+              1.83,
+              1.88
             ]
           }
         ]
@@ -44241,13 +44346,13 @@
       },
       "expected_home_goals": 3.17,
       "expected_away_goals": 3.3,
-      "expected_total_goals": 6.47,
+      "expected_total_goals": 6.46,
       "expected_p1_total": 1.83,
       "fair_lines": {
         "total_goals": "6.5",
         "total_goals_probs": {
-          "over": 0.4943,
-          "under": 0.5057
+          "over": 0.4948,
+          "under": 0.5052
         },
         "p1_total": "1.5",
         "p1_total_probs": {
@@ -44338,8 +44443,8 @@
           "over": 0.4943,
           "under": 0.5057,
           "push": 0.0,
-          "over_dnp": 0.4943,
-          "under_dnp": 0.5057
+          "over_dnp": 0.4948,
+          "under_dnp": 0.5052
         },
         "7.5": {
           "over": 0.2949,
@@ -44367,8 +44472,8 @@
           },
           "away": {
             "1.5": {
-              "over": 0.8392,
-              "under": 0.1608
+              "over": 0.837,
+              "under": 0.163
             },
             "2.5": {
               "over": 0.6484,
@@ -44413,16 +44518,16 @@
       },
       "p1_ou": {
         "0.5": {
-          "over": 0.8395,
-          "under": 0.1605
+          "over": 0.8394,
+          "under": 0.1607
         },
         "1.5": {
           "over": 0.5473,
           "under": 0.4527
         },
         "2.5": {
-          "over": 0.2757,
-          "under": 0.7244
+          "over": 0.2778,
+          "under": 0.7222
         }
       },
       "btts_2plus": 0.6761,
@@ -44792,7 +44897,7 @@
           "ev_mkt_pct": -5.09,
           "q_kelly_pct": 0.07,
           "stale_filtered": false,
-          "tier": "PASS"
+          "tier": "LEAN"
         },
         {
           "market": "Total Over 6.5",
@@ -44800,7 +44905,7 @@
           "book_count": 5,
           "median_odd": 1.94,
           "anchor_odd": null,
-          "model_prob": 0.4943,
+          "model_prob": 0.4948,
           "book_odd": 2.0,
           "implied_prob": 0.5,
           "market_fair_prob": 0.483,
@@ -44906,7 +45011,7 @@
       },
       "expected_home_goals": 2.97,
       "expected_away_goals": 3.09,
-      "expected_total_goals": 6.06,
+      "expected_total_goals": 6.05,
       "expected_p1_total": 1.73,
       "fair_lines": {
         "total_goals": "6.0",
@@ -44979,11 +45084,11 @@
           "under_dnp": 0.1562
         },
         "4.5": {
-          "over": 0.7572,
-          "under": 0.2428,
+          "over": 0.7561,
+          "under": 0.2439,
           "push": 0.0,
-          "over_dnp": 0.7572,
-          "under_dnp": 0.2428
+          "over_dnp": 0.7561,
+          "under_dnp": 0.2439
         },
         "5.5": {
           "over": 0.5348,
@@ -45540,7 +45645,22 @@
           "tier": "PASS"
         }
       ],
-      "top_play": null
+      "top_play": {
+        "market": "Seattle Kraken +1.5",
+        "book": "Unibetuk",
+        "book_count": 5,
+        "median_odd": 1.4,
+        "anchor_odd": null,
+        "model_prob": 0.7069,
+        "book_odd": 1.45,
+        "implied_prob": 0.6897,
+        "market_fair_prob": 0.6588,
+        "ev_pct": 2.5,
+        "ev_mkt_pct": -4.47,
+        "q_kelly_pct": 1.39,
+        "stale_filtered": false,
+        "tier": "BET"
+      }
     },
     {
       "match_id": "ahl_1029594",
@@ -45644,11 +45764,11 @@
           "under_dnp": 0.1579
         },
         "4.5": {
-          "over": 0.7563,
-          "under": 0.2437,
+          "over": 0.7573,
+          "under": 0.2427,
           "push": 0.0,
-          "over_dnp": 0.7563,
-          "under_dnp": 0.2437
+          "over_dnp": 0.7573,
+          "under_dnp": 0.2427
         },
         "5.5": {
           "over": 0.5429,
@@ -45783,7 +45903,7 @@
           "pts_pct": 54.5,
           "att_reg": 2.76,
           "def_reg": 2.98,
-          "xgf": 2.76,
+          "xgf": 2.75,
           "xga": 2.95,
           "shot_share": 48.33,
           "pp_pct": 19.7,
@@ -46566,7 +46686,7 @@
           "market": "Total Under 4.5",
           "book": "Unibetuk",
           "book_count": 1,
-          "median_odd": 2.15,
+          "median_odd": 2.18,
           "anchor_odd": null,
           "model_prob": 0.4984,
           "book_odd": 2.15,
@@ -51207,6 +51327,22 @@
           "market_fair_prob": 0.5242,
           "ev_pct": -13.55,
           "ev_mkt_pct": -5.65,
+          "q_kelly_pct": 0.0,
+          "stale_filtered": false,
+          "tier": "PASS"
+        },
+        {
+          "market": "1P Under 1.5",
+          "book": "Unibetuk",
+          "book_count": 4,
+          "median_odd": 2.0,
+          "anchor_odd": null,
+          "model_prob": 0.429,
+          "book_odd": 2.0,
+          "implied_prob": 0.5,
+          "market_fair_prob": 0.4638,
+          "ev_pct": -14.2,
+          "ev_mkt_pct": -7.24,
           "q_kelly_pct": 0.0,
           "stale_filtered": false,
           "tier": "PASS"
@@ -59872,7 +60008,7 @@
           "market": "1P Under 1.5",
           "book": "William Hill",
           "book_count": 5,
-          "median_odd": 1.71,
+          "median_odd": 1.75,
           "anchor_odd": null,
           "model_prob": 0.5694,
           "book_odd": 1.8,
@@ -62521,6 +62657,22 @@
           "tier": "PASS"
         },
         {
+          "market": "Reg Draw",
+          "book": "bet365",
+          "book_count": 5,
+          "median_odd": 4.2,
+          "anchor_odd": null,
+          "model_prob": 0.22,
+          "book_odd": 4.5,
+          "implied_prob": 0.2222,
+          "market_fair_prob": 0.2152,
+          "ev_pct": -1.0,
+          "ev_mkt_pct": -3.14,
+          "q_kelly_pct": 0.0,
+          "stale_filtered": false,
+          "tier": "PASS"
+        },
+        {
           "market": "Reg Lausitzer Fuchse",
           "book": "Betfred",
           "book_count": 5,
@@ -63896,6 +64048,22 @@
           "tier": "PASS"
         },
         {
+          "market": "1P Over 1.5",
+          "book": "William Hill",
+          "book_count": 5,
+          "median_odd": 1.8,
+          "anchor_odd": null,
+          "model_prob": 0.5096,
+          "book_odd": 1.85,
+          "implied_prob": 0.5405,
+          "market_fair_prob": 0.5148,
+          "ev_pct": -5.72,
+          "ev_mkt_pct": -4.76,
+          "q_kelly_pct": 0.0,
+          "stale_filtered": false,
+          "tier": "PASS"
+        },
+        {
           "market": "1P Under 1.5",
           "book": "Betfred",
           "book_count": 5,
@@ -65067,8 +65235,8 @@
           {
             "book": "Unibetuk",
             "odds": [
-              3.15,
-              1.32
+              3.1,
+              1.33
             ]
           },
           {
@@ -69115,7 +69283,7 @@
           {
             "book": "Betfred",
             "odds": [
-              2.2,
+              2.25,
               1.62
             ]
           },
@@ -73120,6 +73288,20 @@
             "odds": [
               1.91,
               1.83
+            ]
+          },
+          {
+            "book": "BetMGM.uk",
+            "odds": [
+              1.91,
+              1.8
+            ]
+          },
+          {
+            "book": "BetUK",
+            "odds": [
+              1.91,
+              1.8
             ]
           }
         ]
