@@ -1,6 +1,6 @@
 {
-  "generated_at_utc": "2027-01-02T09:58:32.668138+00:00",
-  "total_matches_indexed": 9071,
+  "generated_at_utc": "2027-01-02T15:02:50.453229+00:00",
+  "total_matches_indexed": 9075,
   "latest_match_date": "2027-01-02",
   "team_count": 620,
   "league_baselines": {
@@ -214,15 +214,15 @@
       "pts_per_15set": 27.7624
     },
     "POLAND_TAURON_W": {
-      "home_win_rate": 0.5276,
-      "home_set_pct": 0.5145,
+      "home_win_rate": 0.5288,
+      "home_set_pct": 0.5148,
       "home_pt_pct": 0.5023,
-      "avg_pts": 168.194,
-      "avg_sets": 3.8058,
-      "p_3sets": 0.4226,
-      "p_5sets": 0.2283,
-      "pts_per_25set": 44.7307,
-      "pts_per_15set": 26.3333
+      "avg_pts": 168.6901,
+      "avg_sets": 3.8089,
+      "p_3sets": 0.4215,
+      "p_5sets": 0.2304,
+      "pts_per_25set": 44.722,
+      "pts_per_15set": 26.3295
     },
     "SOUTH_KOREA_V": {
       "home_win_rate": 0.5055,
@@ -280,14 +280,14 @@
       "pts_per_15set": 27.5745
     },
     "TURKEY_SULTANLAR_W": {
-      "home_win_rate": 0.5344,
-      "home_set_pct": 0.526,
-      "home_pt_pct": 0.5049,
-      "avg_pts": 165.0481,
-      "avg_sets": 3.7387,
-      "p_3sets": 0.4727,
-      "p_5sets": 0.2114,
-      "pts_per_25set": 44.7064,
+      "home_win_rate": 0.5377,
+      "home_set_pct": 0.5284,
+      "home_pt_pct": 0.5054,
+      "avg_pts": 163.7318,
+      "avg_sets": 3.7358,
+      "p_3sets": 0.4741,
+      "p_5sets": 0.2099,
+      "pts_per_25set": 44.6936,
       "pts_per_15set": 26.3596
     },
     "USA_LOVB_W": {
@@ -347,28 +347,56 @@
       "gender": "WOMEN",
       "country": "Turkey",
       "tier": "WOMEN",
+      "team": "Vakifbank W",
+      "team_name": "Vakifbank W",
+      "matches_played": 66,
+      "season_matches": 13,
+      "elo": 1730.5,
+      "vb_index": 1679.1,
+      "win_pct": 100.0,
+      "set_win_pct": 64.1,
+      "set_win_pct_recent": 70.2,
+      "pt_share": 52.39,
+      "pt_share_recent": 53.64,
+      "pt_diff_per_set": 2.132,
+      "pt_diff_recent": 3.251,
+      "pts_per_set_env": 44.55,
+      "s1_win_pct": 64.9,
+      "deuce_rate": 8.0,
+      "sweep_30_rate": 40.9,
+      "ridge_off": 2.2324,
+      "ridge_def": -2.0906,
+      "ridge_net": 4.323,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 2
+    },
+    {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
       "team": "Fenerbahce W",
       "team_name": "Fenerbahce W",
       "matches_played": 71,
       "season_matches": 13,
       "elo": 1711.1,
-      "vb_index": 1677.3,
+      "vb_index": 1677.9,
       "win_pct": 100.0,
-      "set_win_pct": 66.5,
+      "set_win_pct": 66.6,
       "set_win_pct_recent": 73.7,
       "pt_share": 53.44,
-      "pt_share_recent": 54.73,
-      "pt_diff_per_set": 3.072,
-      "pt_diff_recent": 4.232,
-      "pts_per_set_env": 43.95,
+      "pt_share_recent": 54.74,
+      "pt_diff_per_set": 3.076,
+      "pt_diff_recent": 4.234,
+      "pts_per_set_env": 43.94,
       "s1_win_pct": 69.1,
       "deuce_rate": 10.4,
       "sweep_30_rate": 43.6,
-      "ridge_off": 1.7535,
-      "ridge_def": -2.7224,
-      "ridge_net": 4.476,
+      "ridge_off": 1.8308,
+      "ridge_def": -2.7163,
+      "ridge_net": 4.5472,
       "domestic_league": "TURKEY_SULTANLAR_W",
-      "rank": 2
+      "rank": 3
     },
     {
       "league": "GERMANY_BUNDESLIGA",
@@ -396,34 +424,6 @@
       "ridge_def": -2.0087,
       "ridge_net": 3.7288,
       "domestic_league": "GERMANY_BUNDESLIGA",
-      "rank": 3
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Vakifbank W",
-      "team_name": "Vakifbank W",
-      "matches_played": 65,
-      "season_matches": 12,
-      "elo": 1725.5,
-      "vb_index": 1671.3,
-      "win_pct": 100.0,
-      "set_win_pct": 62.2,
-      "set_win_pct_recent": 70.2,
-      "pt_share": 51.94,
-      "pt_share_recent": 53.43,
-      "pt_diff_per_set": 1.735,
-      "pt_diff_recent": 3.07,
-      "pts_per_set_env": 44.78,
-      "s1_win_pct": 62.3,
-      "deuce_rate": 8.6,
-      "sweep_30_rate": 36.6,
-      "ridge_off": 2.2055,
-      "ridge_def": -1.8933,
-      "ridge_net": 4.0988,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 4
     },
     {
@@ -716,7 +716,7 @@
       "matches_played": 76,
       "season_matches": 12,
       "elo": 1679.9,
-      "vb_index": 1643.4,
+      "vb_index": 1643.9,
       "win_pct": 83.3,
       "set_win_pct": 62.0,
       "set_win_pct_recent": 73.4,
@@ -724,13 +724,13 @@
       "pt_share_recent": 53.8,
       "pt_diff_per_set": 2.154,
       "pt_diff_recent": 3.4,
-      "pts_per_set_env": 44.22,
+      "pts_per_set_env": 44.21,
       "s1_win_pct": 67.8,
       "deuce_rate": 11.7,
       "sweep_30_rate": 37.0,
-      "ridge_off": 1.3267,
-      "ridge_def": -2.0068,
-      "ridge_net": 3.3335,
+      "ridge_off": 1.3583,
+      "ridge_def": -2.0335,
+      "ridge_net": 3.3918,
       "domestic_league": "POLAND_TAURON_W",
       "rank": 15
     },
@@ -884,21 +884,21 @@
       "matches_played": 74,
       "season_matches": 12,
       "elo": 1651.2,
-      "vb_index": 1619.0,
+      "vb_index": 1619.5,
       "win_pct": 83.3,
       "set_win_pct": 56.0,
       "set_win_pct_recent": 55.4,
-      "pt_share": 51.41,
+      "pt_share": 51.42,
       "pt_share_recent": 52.16,
       "pt_diff_per_set": 1.266,
-      "pt_diff_recent": 1.928,
-      "pts_per_set_env": 44.18,
+      "pt_diff_recent": 1.929,
+      "pts_per_set_env": 44.17,
       "s1_win_pct": 57.1,
       "deuce_rate": 8.4,
       "sweep_30_rate": 26.1,
-      "ridge_off": 1.0935,
-      "ridge_def": -2.066,
-      "ridge_net": 3.1594,
+      "ridge_off": 1.1318,
+      "ridge_def": -2.0868,
+      "ridge_net": 3.2187,
       "domestic_league": "POLAND_TAURON_W",
       "rank": 21
     },
@@ -987,6 +987,34 @@
       "rank": 24
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Eczacibasi W",
+      "team_name": "Eczacibasi W",
+      "matches_played": 66,
+      "season_matches": 13,
+      "elo": 1643.6,
+      "vb_index": 1614.8,
+      "win_pct": 76.9,
+      "set_win_pct": 57.4,
+      "set_win_pct_recent": 62.8,
+      "pt_share": 51.5,
+      "pt_share_recent": 52.06,
+      "pt_diff_per_set": 1.344,
+      "pt_diff_recent": 1.838,
+      "pts_per_set_env": 44.98,
+      "s1_win_pct": 58.8,
+      "deuce_rate": 15.3,
+      "sweep_30_rate": 34.9,
+      "ridge_off": 1.5348,
+      "ridge_def": -1.5456,
+      "ridge_net": 3.0804,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 25
+    },
+    {
       "league": "ITALY_SUPERLEGA",
       "gender": "MEN",
       "country": "Italy",
@@ -1012,7 +1040,7 @@
       "ridge_def": -0.9968,
       "ridge_net": 2.6653,
       "domestic_league": "ITALY_SUPERLEGA",
-      "rank": 25
+      "rank": 26
     },
     {
       "league": "GREECE_A1_W",
@@ -1040,34 +1068,6 @@
       "ridge_def": -1.4195,
       "ridge_net": 2.7249,
       "domestic_league": "GREECE_A1_W",
-      "rank": 26
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Eczacibasi W",
-      "team_name": "Eczacibasi W",
-      "matches_played": 66,
-      "season_matches": 13,
-      "elo": 1643.6,
-      "vb_index": 1614.3,
-      "win_pct": 76.9,
-      "set_win_pct": 57.4,
-      "set_win_pct_recent": 62.9,
-      "pt_share": 51.51,
-      "pt_share_recent": 52.07,
-      "pt_diff_per_set": 1.351,
-      "pt_diff_recent": 1.854,
-      "pts_per_set_env": 44.99,
-      "s1_win_pct": 58.8,
-      "deuce_rate": 15.3,
-      "sweep_30_rate": 34.9,
-      "ridge_off": 1.47,
-      "ridge_def": -1.542,
-      "ridge_net": 3.012,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 27
     },
     {
@@ -1444,7 +1444,7 @@
       "matches_played": 66,
       "season_matches": 11,
       "elo": 1623.8,
-      "vb_index": 1598.7,
+      "vb_index": 1599.2,
       "win_pct": 90.9,
       "set_win_pct": 62.3,
       "set_win_pct_recent": 72.0,
@@ -1452,13 +1452,13 @@
       "pt_share_recent": 53.86,
       "pt_diff_per_set": 2.026,
       "pt_diff_recent": 3.455,
-      "pts_per_set_env": 44.39,
+      "pts_per_set_env": 44.38,
       "s1_win_pct": 62.3,
       "deuce_rate": 9.9,
-      "sweep_30_rate": 36.0,
-      "ridge_off": 0.8147,
-      "ridge_def": -0.9306,
-      "ridge_net": 1.7453,
+      "sweep_30_rate": 35.9,
+      "ridge_off": 0.8585,
+      "ridge_def": -0.9536,
+      "ridge_net": 1.8121,
       "domestic_league": "POLAND_TAURON_W",
       "rank": 41
     },
@@ -2611,6 +2611,34 @@
       "rank": 82
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "THY W",
+      "team_name": "THY W",
+      "matches_played": 65,
+      "season_matches": 15,
+      "elo": 1587.6,
+      "vb_index": 1567.6,
+      "win_pct": 73.3,
+      "set_win_pct": 59.6,
+      "set_win_pct_recent": 70.8,
+      "pt_share": 51.44,
+      "pt_share_recent": 52.52,
+      "pt_diff_per_set": 1.29,
+      "pt_diff_recent": 2.255,
+      "pts_per_set_env": 45.32,
+      "s1_win_pct": 65.9,
+      "deuce_rate": 16.6,
+      "sweep_30_rate": 37.2,
+      "ridge_off": 0.8097,
+      "ridge_def": -0.3015,
+      "ridge_net": 1.1112,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 83
+    },
+    {
       "league": "ITALY_SUPERLEGA",
       "gender": "MEN",
       "country": "Italy",
@@ -2636,7 +2664,7 @@
       "ridge_def": -0.4041,
       "ridge_net": 1.4413,
       "domestic_league": "ITALY_SUPERLEGA",
-      "rank": 83
+      "rank": 84
     },
     {
       "league": "FRANCE_LIGUE_A_W",
@@ -2664,7 +2692,7 @@
       "ridge_def": -0.7123,
       "ridge_net": 1.0887,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 84
+      "rank": 85
     },
     {
       "league": "CEV_CL_W",
@@ -2692,7 +2720,7 @@
       "ridge_def": -0.2674,
       "ridge_net": -0.1056,
       "domestic_league": "SPAIN_SUPERLIGA_W",
-      "rank": 85
+      "rank": 86
     },
     {
       "league": "BRAZIL_SUPERLIGA",
@@ -2720,7 +2748,7 @@
       "ridge_def": -0.313,
       "ridge_net": 1.297,
       "domestic_league": "BRAZIL_SUPERLIGA",
-      "rank": 86
+      "rank": 87
     },
     {
       "league": "FRANCE_LIGUE_A",
@@ -2748,7 +2776,7 @@
       "ridge_def": -0.7588,
       "ridge_net": 1.3413,
       "domestic_league": "FRANCE_LIGUE_A",
-      "rank": 87
+      "rank": 88
     },
     {
       "league": "ITALY_A2_W",
@@ -2776,7 +2804,7 @@
       "ridge_def": -0.4535,
       "ridge_net": 1.7809,
       "domestic_league": "ITALY_A2_W",
-      "rank": 88
+      "rank": 89
     },
     {
       "league": "JAPAN_SV",
@@ -2804,7 +2832,7 @@
       "ridge_def": -0.4397,
       "ridge_net": 0.6914,
       "domestic_league": "JAPAN_SV",
-      "rank": 89
+      "rank": 90
     },
     {
       "league": "CEV_CUP_W",
@@ -2832,7 +2860,7 @@
       "ridge_def": -1.4562,
       "ridge_net": 2.5852,
       "domestic_league": "GERMANY_BUNDESLIGA_W",
-      "rank": 90
+      "rank": 91
     },
     {
       "league": "FRANCE_LIGUE_A_W",
@@ -2860,7 +2888,7 @@
       "ridge_def": -0.5356,
       "ridge_net": 1.4334,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 91
+      "rank": 92
     },
     {
       "league": "SOUTH_KOREA_W",
@@ -2888,7 +2916,7 @@
       "ridge_def": -0.9228,
       "ridge_net": 1.6032,
       "domestic_league": "SOUTH_KOREA_W",
-      "rank": 92
+      "rank": 93
     },
     {
       "league": "ITALY_A2",
@@ -2916,7 +2944,7 @@
       "ridge_def": -1.0766,
       "ridge_net": 1.7549,
       "domestic_league": "ITALY_A2",
-      "rank": 93
+      "rank": 94
     },
     {
       "league": "ITALY_A2_W",
@@ -2944,7 +2972,7 @@
       "ridge_def": -1.7746,
       "ridge_net": 3.2935,
       "domestic_league": "ITALY_A1_W",
-      "rank": 94
+      "rank": 95
     },
     {
       "league": "GREECE_A1_W",
@@ -2972,7 +3000,7 @@
       "ridge_def": -0.0147,
       "ridge_net": 1.5407,
       "domestic_league": "GREECE_A1_W",
-      "rank": 95
+      "rank": 96
     },
     {
       "league": "ITALY_A1_W",
@@ -3000,7 +3028,7 @@
       "ridge_def": -0.8605,
       "ridge_net": 1.5621,
       "domestic_league": "ITALY_A1_W",
-      "rank": 96
+      "rank": 97
     },
     {
       "league": "CEV_CUP_W",
@@ -3028,7 +3056,7 @@
       "ridge_def": -1.8012,
       "ridge_net": 4.494,
       "domestic_league": "ITALY_A1_W",
-      "rank": 97
+      "rank": 98
     },
     {
       "league": "FRANCE_LIGUE_A_W",
@@ -3056,7 +3084,7 @@
       "ridge_def": -0.8661,
       "ridge_net": 1.3694,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 98
+      "rank": 99
     },
     {
       "league": "USA_PVF_W",
@@ -3084,7 +3112,7 @@
       "ridge_def": -0.4369,
       "ridge_net": 1.0544,
       "domestic_league": "USA_PVF_W",
-      "rank": 99
+      "rank": 100
     },
     {
       "league": "CEV_CUP_W",
@@ -3112,7 +3140,7 @@
       "ridge_def": -0.7413,
       "ridge_net": 1.3895,
       "domestic_league": "POLAND_TAURON_W",
-      "rank": 100
+      "rank": 101
     },
     {
       "league": "BRAZIL_SUPERLIGA",
@@ -3140,7 +3168,7 @@
       "ridge_def": -0.8263,
       "ridge_net": 1.2768,
       "domestic_league": "BRAZIL_SUPERLIGA",
-      "rank": 101
+      "rank": 102
     },
     {
       "league": "CEV_CUP_W",
@@ -3168,7 +3196,7 @@
       "ridge_def": 1.5438,
       "ridge_net": -1.9061,
       "domestic_league": "GREECE_A1_W",
-      "rank": 102
+      "rank": 103
     },
     {
       "league": "CEV_CUP_W",
@@ -3196,7 +3224,7 @@
       "ridge_def": -1.4371,
       "ridge_net": 3.4825,
       "domestic_league": "ITALY_A1_W",
-      "rank": 103
+      "rank": 104
     },
     {
       "league": "CEV_CL_W",
@@ -3224,7 +3252,7 @@
       "ridge_def": 0.6867,
       "ridge_net": -0.493,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 104
+      "rank": 105
     },
     {
       "league": "CEV_CUP",
@@ -3252,7 +3280,7 @@
       "ridge_def": 0.2024,
       "ridge_net": -0.0001,
       "domestic_league": "SPAIN_SUPERLIGA",
-      "rank": 105
+      "rank": 106
     },
     {
       "league": "CEV_CL",
@@ -3280,7 +3308,7 @@
       "ridge_def": -1.1999,
       "ridge_net": 2.5009,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 106
+      "rank": 107
     },
     {
       "league": "JAPAN_SV_W",
@@ -3308,7 +3336,7 @@
       "ridge_def": -0.4022,
       "ridge_net": 1.221,
       "domestic_league": "JAPAN_SV_W",
-      "rank": 107
+      "rank": 108
     },
     {
       "league": "CEV_CUP",
@@ -3336,34 +3364,6 @@
       "ridge_def": 0.3694,
       "ridge_net": -0.7206,
       "domestic_league": "SPAIN_SUPERLIGA",
-      "rank": 108
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "THY W",
-      "team_name": "THY W",
-      "matches_played": 64,
-      "season_matches": 14,
-      "elo": 1578.8,
-      "vb_index": 1556.4,
-      "win_pct": 71.4,
-      "set_win_pct": 57.6,
-      "set_win_pct_recent": 69.2,
-      "pt_share": 50.99,
-      "pt_share_recent": 52.26,
-      "pt_diff_per_set": 0.882,
-      "pt_diff_recent": 2.017,
-      "pts_per_set_env": 45.56,
-      "s1_win_pct": 63.7,
-      "deuce_rate": 17.7,
-      "sweep_30_rate": 33.1,
-      "ridge_off": 0.7133,
-      "ridge_def": -0.0115,
-      "ridge_net": 0.7248,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 109
     },
     {
@@ -4095,6 +4095,34 @@
       "rank": 135
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Galatasaray W",
+      "team_name": "Galatasaray W",
+      "matches_played": 66,
+      "season_matches": 14,
+      "elo": 1562.1,
+      "vb_index": 1542.4,
+      "win_pct": 57.1,
+      "set_win_pct": 52.6,
+      "set_win_pct_recent": 55.4,
+      "pt_share": 50.32,
+      "pt_share_recent": 50.69,
+      "pt_diff_per_set": 0.289,
+      "pt_diff_recent": 0.621,
+      "pts_per_set_env": 44.95,
+      "s1_win_pct": 52.5,
+      "deuce_rate": 11.0,
+      "sweep_30_rate": 25.1,
+      "ridge_off": 0.5098,
+      "ridge_def": -0.2167,
+      "ridge_net": 0.7265,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 136
+    },
+    {
       "league": "CEV_CL_W",
       "gender": "WOMEN",
       "country": "Europe",
@@ -4120,34 +4148,6 @@
       "ridge_def": 0.7252,
       "ridge_net": -1.4293,
       "domestic_league": "GERMANY_BUNDESLIGA_W",
-      "rank": 136
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Galatasaray W",
-      "team_name": "Galatasaray W",
-      "matches_played": 66,
-      "season_matches": 14,
-      "elo": 1562.1,
-      "vb_index": 1541.9,
-      "win_pct": 57.1,
-      "set_win_pct": 52.6,
-      "set_win_pct_recent": 55.4,
-      "pt_share": 50.33,
-      "pt_share_recent": 50.7,
-      "pt_diff_per_set": 0.293,
-      "pt_diff_recent": 0.628,
-      "pts_per_set_env": 44.95,
-      "s1_win_pct": 52.5,
-      "deuce_rate": 11.0,
-      "sweep_30_rate": 25.1,
-      "ridge_off": 0.4303,
-      "ridge_def": -0.2302,
-      "ridge_net": 0.6605,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 137
     },
     {
@@ -5163,6 +5163,34 @@
       "gender": "WOMEN",
       "country": "Europe",
       "tier": "CUP_W",
+      "team": "Kuzey Boru Genclik W",
+      "team_name": "Kuzey Boru Genclik W",
+      "matches_played": 6,
+      "season_matches": 6,
+      "elo": 1518.1,
+      "vb_index": 1526.7,
+      "win_pct": 83.3,
+      "set_win_pct": 50.0,
+      "set_win_pct_recent": 59.4,
+      "pt_share": 50.0,
+      "pt_share_recent": 51.72,
+      "pt_diff_per_set": 0.0,
+      "pt_diff_recent": 1.532,
+      "pts_per_set_env": 44.42,
+      "s1_win_pct": 50.0,
+      "deuce_rate": 10.6,
+      "sweep_30_rate": 25.5,
+      "ridge_off": 1.3317,
+      "ridge_def": -0.7364,
+      "ridge_net": 2.068,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 174
+    },
+    {
+      "league": "CEV_CUP_W",
+      "gender": "WOMEN",
+      "country": "Europe",
+      "tier": "CUP_W",
       "team": "Heidelberg W",
       "team_name": "Heidelberg W",
       "matches_played": 65,
@@ -5184,7 +5212,7 @@
       "ridge_def": 1.2007,
       "ridge_net": -1.3516,
       "domestic_league": "SPAIN_SUPERLIGA_W",
-      "rank": 174
+      "rank": 175
     },
     {
       "league": "GERMANY_BUNDESLIGA_W",
@@ -5212,7 +5240,7 @@
       "ridge_def": -0.505,
       "ridge_net": 1.8979,
       "domestic_league": "GERMANY_BUNDESLIGA_W",
-      "rank": 175
+      "rank": 176
     },
     {
       "league": "CEV_CL_W",
@@ -5240,34 +5268,6 @@
       "ridge_def": 1.2369,
       "ridge_net": -1.7307,
       "domestic_league": "SPAIN_SUPERLIGA_W",
-      "rank": 176
-    },
-    {
-      "league": "CEV_CUP_W",
-      "gender": "WOMEN",
-      "country": "Europe",
-      "tier": "CUP_W",
-      "team": "Kuzey Boru Genclik W",
-      "team_name": "Kuzey Boru Genclik W",
-      "matches_played": 6,
-      "season_matches": 6,
-      "elo": 1516.9,
-      "vb_index": 1526.0,
-      "win_pct": 83.3,
-      "set_win_pct": 50.0,
-      "set_win_pct_recent": 59.4,
-      "pt_share": 50.0,
-      "pt_share_recent": 51.72,
-      "pt_diff_per_set": 0.0,
-      "pt_diff_recent": 1.532,
-      "pts_per_set_env": 44.42,
-      "s1_win_pct": 50.0,
-      "deuce_rate": 10.6,
-      "sweep_30_rate": 25.5,
-      "ridge_off": 1.3317,
-      "ridge_def": -0.7364,
-      "ridge_net": 2.068,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 177
     },
     {
@@ -6531,6 +6531,34 @@
       "rank": 222
     },
     {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "Opole W",
+      "team_name": "Opole W",
+      "matches_played": 66,
+      "season_matches": 13,
+      "elo": 1515.7,
+      "vb_index": 1513.6,
+      "win_pct": 46.2,
+      "set_win_pct": 49.0,
+      "set_win_pct_recent": 44.2,
+      "pt_share": 50.23,
+      "pt_share_recent": 49.5,
+      "pt_diff_per_set": 0.202,
+      "pt_diff_recent": -0.444,
+      "pts_per_set_env": 45.62,
+      "s1_win_pct": 49.4,
+      "deuce_rate": 13.6,
+      "sweep_30_rate": 15.9,
+      "ridge_off": 0.8457,
+      "ridge_def": 0.4399,
+      "ridge_net": 0.4058,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 223
+    },
+    {
       "league": "BRAZIL_SUPERLIGA_W",
       "gender": "WOMEN",
       "country": "Brazil",
@@ -6556,7 +6584,7 @@
       "ridge_def": -0.3192,
       "ridge_net": 0.0631,
       "domestic_league": "BRAZIL_SUPERLIGA_W",
-      "rank": 223
+      "rank": 224
     },
     {
       "league": "GREECE_A1",
@@ -6584,7 +6612,7 @@
       "ridge_def": -0.4737,
       "ridge_net": 0.5545,
       "domestic_league": "GREECE_A1",
-      "rank": 224
+      "rank": 225
     },
     {
       "league": "CEV_CUP_W",
@@ -6612,7 +6640,7 @@
       "ridge_def": 0.2372,
       "ridge_net": 0.5758,
       "domestic_league": null,
-      "rank": 225
+      "rank": 226
     },
     {
       "league": "USA_LOVB_W",
@@ -6640,7 +6668,7 @@
       "ridge_def": -0.3687,
       "ridge_net": 0.8795,
       "domestic_league": "USA_LOVB_W",
-      "rank": 226
+      "rank": 227
     },
     {
       "league": "CEV_CL",
@@ -6668,7 +6696,7 @@
       "ridge_def": -1.0871,
       "ridge_net": 0.871,
       "domestic_league": null,
-      "rank": 227
+      "rank": 228
     },
     {
       "league": "CEV_CUP",
@@ -6696,34 +6724,6 @@
       "ridge_def": 0.0985,
       "ridge_net": -0.255,
       "domestic_league": "GREECE_A1",
-      "rank": 228
-    },
-    {
-      "league": "POLAND_TAURON_W",
-      "gender": "WOMEN",
-      "country": "Poland",
-      "tier": "WOMEN",
-      "team": "Opole W",
-      "team_name": "Opole W",
-      "matches_played": 66,
-      "season_matches": 13,
-      "elo": 1515.7,
-      "vb_index": 1513.0,
-      "win_pct": 46.2,
-      "set_win_pct": 49.0,
-      "set_win_pct_recent": 44.1,
-      "pt_share": 50.23,
-      "pt_share_recent": 49.5,
-      "pt_diff_per_set": 0.203,
-      "pt_diff_recent": -0.444,
-      "pts_per_set_env": 45.62,
-      "s1_win_pct": 49.4,
-      "deuce_rate": 13.6,
-      "sweep_30_rate": 16.0,
-      "ridge_off": 0.8048,
-      "ridge_def": 0.4625,
-      "ridge_net": 0.3424,
-      "domestic_league": "POLAND_TAURON_W",
       "rank": 229
     },
     {
@@ -7343,6 +7343,34 @@
       "rank": 251
     },
     {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "Chemik Police W",
+      "team_name": "Chemik Police W",
+      "matches_played": 65,
+      "season_matches": 12,
+      "elo": 1527.0,
+      "vb_index": 1508.0,
+      "win_pct": 66.7,
+      "set_win_pct": 51.8,
+      "set_win_pct_recent": 55.3,
+      "pt_share": 49.78,
+      "pt_share_recent": 50.06,
+      "pt_diff_per_set": -0.195,
+      "pt_diff_recent": 0.054,
+      "pts_per_set_env": 44.97,
+      "s1_win_pct": 54.8,
+      "deuce_rate": 10.8,
+      "sweep_30_rate": 21.2,
+      "ridge_off": -0.1078,
+      "ridge_def": 0.5463,
+      "ridge_net": -0.6541,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 252
+    },
+    {
       "league": "ITALY_A2_W",
       "gender": "WOMEN",
       "country": "Italy",
@@ -7368,34 +7396,6 @@
       "ridge_def": null,
       "ridge_net": null,
       "domestic_league": "ITALY_A2_W",
-      "rank": 252
-    },
-    {
-      "league": "POLAND_TAURON_W",
-      "gender": "WOMEN",
-      "country": "Poland",
-      "tier": "WOMEN",
-      "team": "Chemik Police W",
-      "team_name": "Chemik Police W",
-      "matches_played": 65,
-      "season_matches": 12,
-      "elo": 1527.0,
-      "vb_index": 1507.4,
-      "win_pct": 66.7,
-      "set_win_pct": 51.8,
-      "set_win_pct_recent": 55.3,
-      "pt_share": 49.78,
-      "pt_share_recent": 50.06,
-      "pt_diff_per_set": -0.195,
-      "pt_diff_recent": 0.054,
-      "pts_per_set_env": 44.97,
-      "s1_win_pct": 54.8,
-      "deuce_rate": 10.8,
-      "sweep_30_rate": 21.2,
-      "ridge_off": -0.1541,
-      "ridge_def": 0.5704,
-      "ridge_net": -0.7244,
-      "domestic_league": "POLAND_TAURON_W",
       "rank": 253
     },
     {
@@ -8071,6 +8071,34 @@
       "rank": 277
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Nilufer Bld. W",
+      "team_name": "Nilufer Bld. W",
+      "matches_played": 61,
+      "season_matches": 14,
+      "elo": 1500.7,
+      "vb_index": 1500.6,
+      "win_pct": 42.9,
+      "set_win_pct": 51.1,
+      "set_win_pct_recent": 54.5,
+      "pt_share": 50.02,
+      "pt_share_recent": 50.39,
+      "pt_diff_per_set": 0.021,
+      "pt_diff_recent": 0.348,
+      "pts_per_set_env": 44.69,
+      "s1_win_pct": 52.8,
+      "deuce_rate": 7.8,
+      "sweep_30_rate": 21.6,
+      "ridge_off": 0.0064,
+      "ridge_def": 0.0014,
+      "ridge_net": 0.0051,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 278
+    },
+    {
       "league": "ITALY_A2_W",
       "gender": "WOMEN",
       "country": "Italy",
@@ -8096,34 +8124,6 @@
       "ridge_def": null,
       "ridge_net": null,
       "domestic_league": "ITALY_A2_W",
-      "rank": 278
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Nilufer Bld. W",
-      "team_name": "Nilufer Bld. W",
-      "matches_played": 61,
-      "season_matches": 14,
-      "elo": 1500.7,
-      "vb_index": 1499.9,
-      "win_pct": 42.9,
-      "set_win_pct": 51.1,
-      "set_win_pct_recent": 54.4,
-      "pt_share": 50.02,
-      "pt_share_recent": 50.38,
-      "pt_diff_per_set": 0.016,
-      "pt_diff_recent": 0.339,
-      "pts_per_set_env": 44.7,
-      "s1_win_pct": 52.8,
-      "deuce_rate": 7.8,
-      "sweep_30_rate": 21.5,
-      "ridge_off": -0.0662,
-      "ridge_def": 0.0065,
-      "ridge_net": -0.0727,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 279
     },
     {
@@ -8295,6 +8295,34 @@
       "rank": 285
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Aras Kargo W",
+      "team_name": "Aras Kargo W",
+      "matches_played": 43,
+      "season_matches": 13,
+      "elo": 1502.2,
+      "vb_index": 1498.7,
+      "win_pct": 53.8,
+      "set_win_pct": 49.5,
+      "set_win_pct_recent": 48.6,
+      "pt_share": 49.74,
+      "pt_share_recent": 49.69,
+      "pt_diff_per_set": -0.235,
+      "pt_diff_recent": -0.281,
+      "pts_per_set_env": 44.76,
+      "s1_win_pct": 46.2,
+      "deuce_rate": 9.2,
+      "sweep_30_rate": 23.8,
+      "ridge_off": -0.1431,
+      "ridge_def": -0.0663,
+      "ridge_net": -0.0769,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 286
+    },
+    {
       "league": "TURKEY_EFELER",
       "gender": "MEN",
       "country": "Turkey",
@@ -8320,7 +8348,7 @@
       "ridge_def": null,
       "ridge_net": null,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 286
+      "rank": 287
     },
     {
       "league": "CEV_CL",
@@ -8348,7 +8376,7 @@
       "ridge_def": -0.1265,
       "ridge_net": -0.4749,
       "domestic_league": null,
-      "rank": 287
+      "rank": 288
     },
     {
       "league": "CEV_CL",
@@ -8376,34 +8404,6 @@
       "ridge_def": null,
       "ridge_net": null,
       "domestic_league": null,
-      "rank": 288
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Aras Kargo W",
-      "team_name": "Aras Kargo W",
-      "matches_played": 43,
-      "season_matches": 13,
-      "elo": 1502.2,
-      "vb_index": 1498.2,
-      "win_pct": 53.8,
-      "set_win_pct": 49.5,
-      "set_win_pct_recent": 48.6,
-      "pt_share": 49.73,
-      "pt_share_recent": 49.69,
-      "pt_diff_per_set": -0.237,
-      "pt_diff_recent": -0.281,
-      "pts_per_set_env": 44.77,
-      "s1_win_pct": 46.2,
-      "deuce_rate": 9.2,
-      "sweep_30_rate": 23.7,
-      "ridge_off": -0.1994,
-      "ridge_def": -0.0643,
-      "ridge_net": -0.1352,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 289
     },
     {
@@ -8872,10 +8872,10 @@
       "pt_share_recent": 48.81,
       "pt_diff_per_set": -0.0,
       "pt_diff_recent": -1.062,
-      "pts_per_set_env": 44.71,
+      "pts_per_set_env": 44.69,
       "s1_win_pct": 50.0,
       "deuce_rate": 10.6,
-      "sweep_30_rate": 23.6,
+      "sweep_30_rate": 23.7,
       "ridge_off": null,
       "ridge_def": null,
       "ridge_net": null,
@@ -10155,15 +10155,15 @@
       "vb_index": 1485.0,
       "win_pct": 15.4,
       "set_win_pct": 50.0,
-      "set_win_pct_recent": 35.7,
+      "set_win_pct_recent": 35.6,
       "pt_share": 50.0,
-      "pt_share_recent": 47.27,
+      "pt_share_recent": 47.26,
       "pt_diff_per_set": -0.0,
-      "pt_diff_recent": -2.439,
-      "pts_per_set_env": 44.71,
+      "pt_diff_recent": -2.446,
+      "pts_per_set_env": 44.69,
       "s1_win_pct": 50.0,
       "deuce_rate": 10.6,
-      "sweep_30_rate": 23.6,
+      "sweep_30_rate": 23.7,
       "ridge_off": null,
       "ridge_def": null,
       "ridge_net": null,
@@ -10523,11 +10523,11 @@
       "pt_share": 50.0,
       "pt_share_recent": 46.61,
       "pt_diff_per_set": -0.0,
-      "pt_diff_recent": -3.033,
-      "pts_per_set_env": 44.71,
+      "pt_diff_recent": -3.031,
+      "pts_per_set_env": 44.69,
       "s1_win_pct": 50.0,
       "deuce_rate": 10.6,
-      "sweep_30_rate": 23.6,
+      "sweep_30_rate": 23.7,
       "ridge_off": null,
       "ridge_def": null,
       "ridge_net": null,
@@ -11027,11 +11027,11 @@
       "pt_share": 50.0,
       "pt_share_recent": 46.3,
       "pt_diff_per_set": -0.0,
-      "pt_diff_recent": -3.306,
-      "pts_per_set_env": 44.71,
+      "pt_diff_recent": -3.308,
+      "pts_per_set_env": 44.69,
       "s1_win_pct": 50.0,
       "deuce_rate": 10.6,
-      "sweep_30_rate": 23.6,
+      "sweep_30_rate": 23.7,
       "ridge_off": null,
       "ridge_def": null,
       "ridge_net": null,
@@ -11275,15 +11275,15 @@
       "vb_index": 1479.2,
       "win_pct": 0.0,
       "set_win_pct": 50.0,
-      "set_win_pct_recent": 31.1,
+      "set_win_pct_recent": 31.2,
       "pt_share": 50.0,
-      "pt_share_recent": 46.68,
+      "pt_share_recent": 46.69,
       "pt_diff_per_set": -0.0,
-      "pt_diff_recent": -2.967,
-      "pts_per_set_env": 44.71,
+      "pt_diff_recent": -2.959,
+      "pts_per_set_env": 44.69,
       "s1_win_pct": 50.0,
       "deuce_rate": 10.6,
-      "sweep_30_rate": 23.6,
+      "sweep_30_rate": 23.7,
       "ridge_off": null,
       "ridge_def": null,
       "ridge_net": null,
@@ -11700,7 +11700,7 @@
       "pt_share_recent": 46.69,
       "pt_diff_per_set": -0.0,
       "pt_diff_recent": -2.964,
-      "pts_per_set_env": 44.73,
+      "pts_per_set_env": 44.72,
       "s1_win_pct": 50.0,
       "deuce_rate": 10.6,
       "sweep_30_rate": 21.1,
@@ -11963,34 +11963,6 @@
       "rank": 416
     },
     {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Goztepe W",
-      "team_name": "Goztepe W",
-      "matches_played": 27,
-      "season_matches": 14,
-      "elo": 1478.0,
-      "vb_index": 1474.6,
-      "win_pct": 42.9,
-      "set_win_pct": 46.0,
-      "set_win_pct_recent": 40.5,
-      "pt_share": 49.27,
-      "pt_share_recent": 48.69,
-      "pt_diff_per_set": -0.654,
-      "pt_diff_recent": -1.172,
-      "pts_per_set_env": 45.03,
-      "s1_win_pct": 43.9,
-      "deuce_rate": 9.7,
-      "sweep_30_rate": 14.7,
-      "ridge_off": -0.4069,
-      "ridge_def": 0.5828,
-      "ridge_net": -0.9898,
-      "domestic_league": "TURKEY_SULTANLAR_W",
-      "rank": 417
-    },
-    {
       "league": "POLAND_TAURON_W",
       "gender": "WOMEN",
       "country": "Poland",
@@ -12000,7 +11972,7 @@
       "matches_played": 59,
       "season_matches": 12,
       "elo": 1481.9,
-      "vb_index": 1474.4,
+      "vb_index": 1474.8,
       "win_pct": 50.0,
       "set_win_pct": 48.9,
       "set_win_pct_recent": 42.6,
@@ -12012,9 +11984,37 @@
       "s1_win_pct": 52.6,
       "deuce_rate": 8.9,
       "sweep_30_rate": 21.8,
-      "ridge_off": -0.5562,
-      "ridge_def": 0.8734,
-      "ridge_net": -1.4296,
+      "ridge_off": -0.5222,
+      "ridge_def": 0.851,
+      "ridge_net": -1.3732,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 417
+    },
+    {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "Bielsko-Biala W",
+      "team_name": "Bielsko-Biala W",
+      "matches_played": 78,
+      "season_matches": 13,
+      "elo": 1471.6,
+      "vb_index": 1474.2,
+      "win_pct": 30.8,
+      "set_win_pct": 43.6,
+      "set_win_pct_recent": 38.4,
+      "pt_share": 49.54,
+      "pt_share_recent": 49.39,
+      "pt_diff_per_set": -0.408,
+      "pt_diff_recent": -0.543,
+      "pts_per_set_env": 45.27,
+      "s1_win_pct": 36.3,
+      "deuce_rate": 14.6,
+      "sweep_30_rate": 13.6,
+      "ridge_off": 0.0059,
+      "ridge_def": 0.8494,
+      "ridge_net": -0.8435,
       "domestic_league": "POLAND_TAURON_W",
       "rank": 418
     },
@@ -12103,31 +12103,31 @@
       "rank": 421
     },
     {
-      "league": "POLAND_TAURON_W",
+      "league": "TURKEY_SULTANLAR_W",
       "gender": "WOMEN",
-      "country": "Poland",
+      "country": "Turkey",
       "tier": "WOMEN",
-      "team": "Bielsko-Biala W",
-      "team_name": "Bielsko-Biala W",
-      "matches_played": 78,
-      "season_matches": 13,
-      "elo": 1471.6,
-      "vb_index": 1473.7,
-      "win_pct": 30.8,
-      "set_win_pct": 43.6,
-      "set_win_pct_recent": 38.4,
-      "pt_share": 49.54,
-      "pt_share_recent": 49.39,
-      "pt_diff_per_set": -0.408,
-      "pt_diff_recent": -0.543,
-      "pts_per_set_env": 45.27,
-      "s1_win_pct": 36.3,
-      "deuce_rate": 14.6,
-      "sweep_30_rate": 13.6,
-      "ridge_off": -0.0338,
-      "ridge_def": 0.8786,
-      "ridge_net": -0.9123,
-      "domestic_league": "POLAND_TAURON_W",
+      "team": "Besiktas W",
+      "team_name": "Besiktas W",
+      "matches_played": 53,
+      "season_matches": 14,
+      "elo": 1467.0,
+      "vb_index": 1473.6,
+      "win_pct": 35.7,
+      "set_win_pct": 48.2,
+      "set_win_pct_recent": 51.9,
+      "pt_share": 49.66,
+      "pt_share_recent": 50.38,
+      "pt_diff_per_set": -0.302,
+      "pt_diff_recent": 0.338,
+      "pts_per_set_env": 44.7,
+      "s1_win_pct": 45.1,
+      "deuce_rate": 10.9,
+      "sweep_30_rate": 16.1,
+      "ridge_off": -0.4658,
+      "ridge_def": 0.2589,
+      "ridge_net": -0.7247,
+      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 422
     },
     {
@@ -12187,34 +12187,6 @@
       "rank": 424
     },
     {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Besiktas W",
-      "team_name": "Besiktas W",
-      "matches_played": 53,
-      "season_matches": 14,
-      "elo": 1467.0,
-      "vb_index": 1473.1,
-      "win_pct": 35.7,
-      "set_win_pct": 48.2,
-      "set_win_pct_recent": 51.9,
-      "pt_share": 49.67,
-      "pt_share_recent": 50.39,
-      "pt_diff_per_set": -0.297,
-      "pt_diff_recent": 0.348,
-      "pts_per_set_env": 44.71,
-      "s1_win_pct": 45.1,
-      "deuce_rate": 10.9,
-      "sweep_30_rate": 16.1,
-      "ridge_off": -0.5329,
-      "ridge_def": 0.2481,
-      "ridge_net": -0.781,
-      "domestic_league": "TURKEY_SULTANLAR_W",
-      "rank": 425
-    },
-    {
       "league": "GREECE_A1_W",
       "gender": "WOMEN",
       "country": "Greece",
@@ -12240,7 +12212,7 @@
       "ridge_def": null,
       "ridge_net": null,
       "domestic_league": "GREECE_A1_W",
-      "rank": 426
+      "rank": 425
     },
     {
       "league": "BRAZIL_SUPERLIGA",
@@ -12268,7 +12240,7 @@
       "ridge_def": 0.6497,
       "ridge_net": -1.0197,
       "domestic_league": "BRAZIL_SUPERLIGA",
-      "rank": 427
+      "rank": 426
     },
     {
       "league": "ITALY_A2",
@@ -12296,7 +12268,7 @@
       "ridge_def": null,
       "ridge_net": null,
       "domestic_league": "ITALY_A2",
-      "rank": 428
+      "rank": 427
     },
     {
       "league": "JAPAN_SV_W",
@@ -12324,6 +12296,34 @@
       "ridge_def": 0.0657,
       "ridge_net": -0.4071,
       "domestic_league": "JAPAN_SV_W",
+      "rank": 428
+    },
+    {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Kuzey Boru Genclik W",
+      "team_name": "Kuzey Boru Genclik W",
+      "matches_played": 63,
+      "season_matches": 15,
+      "elo": 1480.8,
+      "vb_index": 1472.2,
+      "win_pct": 40.0,
+      "set_win_pct": 44.4,
+      "set_win_pct_recent": 32.2,
+      "pt_share": 48.95,
+      "pt_share_recent": 46.71,
+      "pt_diff_per_set": -0.941,
+      "pt_diff_recent": -2.94,
+      "pts_per_set_env": 44.84,
+      "s1_win_pct": 38.9,
+      "deuce_rate": 13.8,
+      "sweep_30_rate": 14.9,
+      "ridge_off": -0.4432,
+      "ridge_def": 0.7467,
+      "ridge_net": -1.1899,
+      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 429
     },
     {
@@ -12455,11 +12455,11 @@
       "pt_share": 50.0,
       "pt_share_recent": 47.6,
       "pt_diff_per_set": -0.001,
-      "pt_diff_recent": -2.149,
-      "pts_per_set_env": 44.71,
+      "pt_diff_recent": -2.142,
+      "pts_per_set_env": 44.69,
       "s1_win_pct": 50.0,
       "deuce_rate": 10.6,
-      "sweep_30_rate": 23.6,
+      "sweep_30_rate": 23.7,
       "ridge_off": null,
       "ridge_def": null,
       "ridge_net": null,
@@ -12999,6 +12999,34 @@
       "rank": 453
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Goztepe W",
+      "team_name": "Goztepe W",
+      "matches_played": 28,
+      "season_matches": 15,
+      "elo": 1473.0,
+      "vb_index": 1467.6,
+      "win_pct": 40.0,
+      "set_win_pct": 43.9,
+      "set_win_pct_recent": 40.5,
+      "pt_share": 48.82,
+      "pt_share_recent": 48.32,
+      "pt_diff_per_set": -1.056,
+      "pt_diff_recent": -1.505,
+      "pts_per_set_env": 44.82,
+      "s1_win_pct": 41.3,
+      "deuce_rate": 9.2,
+      "sweep_30_rate": 13.9,
+      "ridge_off": -0.5849,
+      "ridge_def": 0.5277,
+      "ridge_net": -1.1126,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 454
+    },
+    {
       "league": "GREECE_A1",
       "gender": "MEN",
       "country": "Greece",
@@ -13024,7 +13052,7 @@
       "ridge_def": 0.6265,
       "ridge_net": -1.5669,
       "domestic_league": "GREECE_A1",
-      "rank": 454
+      "rank": 455
     },
     {
       "league": "FRANCE_LIGUE_A_W",
@@ -13052,7 +13080,7 @@
       "ridge_def": 0.8784,
       "ridge_net": -1.2482,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 455
+      "rank": 456
     },
     {
       "league": "CEV_CL",
@@ -13080,7 +13108,7 @@
       "ridge_def": 0.9764,
       "ridge_net": -1.6763,
       "domestic_league": null,
-      "rank": 456
+      "rank": 457
     },
     {
       "league": "CEV_CL_W",
@@ -13108,7 +13136,7 @@
       "ridge_def": 1.1594,
       "ridge_net": -2.0471,
       "domestic_league": null,
-      "rank": 457
+      "rank": 458
     },
     {
       "league": "CEV_CUP",
@@ -13136,7 +13164,7 @@
       "ridge_def": 0.7509,
       "ridge_net": -1.8,
       "domestic_league": null,
-      "rank": 458
+      "rank": 459
     },
     {
       "league": "TURKEY_EFELER",
@@ -13164,34 +13192,6 @@
       "ridge_def": null,
       "ridge_net": null,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 459
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Kuzey Boru Genclik W",
-      "team_name": "Kuzey Boru Genclik W",
-      "matches_played": 62,
-      "season_matches": 14,
-      "elo": 1474.2,
-      "vb_index": 1465.7,
-      "win_pct": 35.7,
-      "set_win_pct": 42.4,
-      "set_win_pct_recent": 28.3,
-      "pt_share": 48.67,
-      "pt_share_recent": 46.54,
-      "pt_diff_per_set": -1.193,
-      "pt_diff_recent": -3.097,
-      "pts_per_set_env": 44.79,
-      "s1_win_pct": 34.6,
-      "deuce_rate": 12.8,
-      "sweep_30_rate": 15.9,
-      "ridge_off": -0.5629,
-      "ridge_def": 0.7274,
-      "ridge_net": -1.2903,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 460
     },
     {
@@ -13279,6 +13279,34 @@
       "rank": 463
     },
     {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "MKS Kalisz W",
+      "team_name": "MKS Kalisz W",
+      "matches_played": 41,
+      "season_matches": 12,
+      "elo": 1467.1,
+      "vb_index": 1464.5,
+      "win_pct": 41.7,
+      "set_win_pct": 48.9,
+      "set_win_pct_recent": 48.6,
+      "pt_share": 49.13,
+      "pt_share_recent": 48.74,
+      "pt_diff_per_set": -0.78,
+      "pt_diff_recent": -1.123,
+      "pts_per_set_env": 44.45,
+      "s1_win_pct": 54.0,
+      "deuce_rate": 8.3,
+      "sweep_30_rate": 22.6,
+      "ridge_off": -0.9633,
+      "ridge_def": 0.4011,
+      "ridge_net": -1.3644,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 464
+    },
+    {
       "league": "GREECE_A1",
       "gender": "MEN",
       "country": "Greece",
@@ -13304,34 +13332,6 @@
       "ridge_def": 0.4167,
       "ridge_net": -0.8784,
       "domestic_league": "GREECE_A1",
-      "rank": 464
-    },
-    {
-      "league": "POLAND_TAURON_W",
-      "gender": "WOMEN",
-      "country": "Poland",
-      "tier": "WOMEN",
-      "team": "MKS Kalisz W",
-      "team_name": "MKS Kalisz W",
-      "matches_played": 41,
-      "season_matches": 12,
-      "elo": 1467.1,
-      "vb_index": 1464.1,
-      "win_pct": 41.7,
-      "set_win_pct": 48.9,
-      "set_win_pct_recent": 48.6,
-      "pt_share": 49.13,
-      "pt_share_recent": 48.74,
-      "pt_diff_per_set": -0.78,
-      "pt_diff_recent": -1.124,
-      "pts_per_set_env": 44.45,
-      "s1_win_pct": 54.0,
-      "deuce_rate": 8.3,
-      "sweep_30_rate": 22.6,
-      "ridge_off": -0.9959,
-      "ridge_def": 0.4213,
-      "ridge_net": -1.4172,
-      "domestic_league": "POLAND_TAURON_W",
       "rank": 465
     },
     {
@@ -13643,6 +13643,34 @@
       "rank": 476
     },
     {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "Bydgoszcz W",
+      "team_name": "Bydgoszcz W",
+      "matches_played": 59,
+      "season_matches": 13,
+      "elo": 1467.4,
+      "vb_index": 1461.7,
+      "win_pct": 46.2,
+      "set_win_pct": 48.0,
+      "set_win_pct_recent": 40.6,
+      "pt_share": 49.22,
+      "pt_share_recent": 47.72,
+      "pt_diff_per_set": -0.693,
+      "pt_diff_recent": -2.039,
+      "pts_per_set_env": 44.26,
+      "s1_win_pct": 49.1,
+      "deuce_rate": 6.5,
+      "sweep_30_rate": 18.8,
+      "ridge_off": -1.3594,
+      "ridge_def": 0.4657,
+      "ridge_net": -1.8251,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 477
+    },
+    {
       "league": "CEV_CUP_W",
       "gender": "WOMEN",
       "country": "Europe",
@@ -13668,7 +13696,7 @@
       "ridge_def": 0.7718,
       "ridge_net": -2.3583,
       "domestic_league": null,
-      "rank": 477
+      "rank": 478
     },
     {
       "league": "ITALY_A2",
@@ -13696,7 +13724,7 @@
       "ridge_def": 1.2084,
       "ridge_net": -2.2783,
       "domestic_league": "ITALY_A2",
-      "rank": 478
+      "rank": 479
     },
     {
       "league": "TURKEY_EFELER",
@@ -13724,7 +13752,7 @@
       "ridge_def": 0.8861,
       "ridge_net": -1.0229,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 479
+      "rank": 480
     },
     {
       "league": "ITALY_A1_W",
@@ -13752,7 +13780,7 @@
       "ridge_def": 0.5948,
       "ridge_net": -1.7667,
       "domestic_league": "ITALY_A2_W",
-      "rank": 480
+      "rank": 481
     },
     {
       "league": "GREECE_A1",
@@ -13780,7 +13808,7 @@
       "ridge_def": 1.0463,
       "ridge_net": -1.5003,
       "domestic_league": "GREECE_A1",
-      "rank": 481
+      "rank": 482
     },
     {
       "league": "CEV_CL_W",
@@ -13808,7 +13836,7 @@
       "ridge_def": 1.3565,
       "ridge_net": -2.5147,
       "domestic_league": null,
-      "rank": 482
+      "rank": 483
     },
     {
       "league": "CEV_CL_W",
@@ -13836,7 +13864,7 @@
       "ridge_def": 0.8567,
       "ridge_net": -1.9077,
       "domestic_league": null,
-      "rank": 483
+      "rank": 484
     },
     {
       "league": "CEV_CL",
@@ -13864,7 +13892,7 @@
       "ridge_def": 1.0181,
       "ridge_net": -1.7441,
       "domestic_league": null,
-      "rank": 484
+      "rank": 485
     },
     {
       "league": "CEV_CUP",
@@ -13892,7 +13920,7 @@
       "ridge_def": 0.8392,
       "ridge_net": -3.5631,
       "domestic_league": null,
-      "rank": 485
+      "rank": 486
     },
     {
       "league": "SPAIN_SUPERLIGA_W",
@@ -13920,7 +13948,7 @@
       "ridge_def": -0.0842,
       "ridge_net": -0.4841,
       "domestic_league": "SPAIN_SUPERLIGA_W",
-      "rank": 486
+      "rank": 487
     },
     {
       "league": "CEV_CL_W",
@@ -13948,7 +13976,7 @@
       "ridge_def": 1.0863,
       "ridge_net": -3.5468,
       "domestic_league": null,
-      "rank": 487
+      "rank": 488
     },
     {
       "league": "TURKEY_EFELER",
@@ -13976,34 +14004,6 @@
       "ridge_def": 0.6367,
       "ridge_net": -0.8769,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 488
-    },
-    {
-      "league": "POLAND_TAURON_W",
-      "gender": "WOMEN",
-      "country": "Poland",
-      "tier": "WOMEN",
-      "team": "Bydgoszcz W",
-      "team_name": "Bydgoszcz W",
-      "matches_played": 58,
-      "season_matches": 12,
-      "elo": 1464.4,
-      "vb_index": 1458.4,
-      "win_pct": 41.7,
-      "set_win_pct": 47.0,
-      "set_win_pct_recent": 43.2,
-      "pt_share": 49.2,
-      "pt_share_recent": 48.34,
-      "pt_diff_per_set": -0.718,
-      "pt_diff_recent": -1.481,
-      "pts_per_set_env": 44.47,
-      "s1_win_pct": 45.4,
-      "deuce_rate": 7.3,
-      "sweep_30_rate": 20.1,
-      "ridge_off": -1.3984,
-      "ridge_def": 0.6036,
-      "ridge_net": -2.002,
-      "domestic_league": "POLAND_TAURON_W",
       "rank": 489
     },
     {
@@ -14203,6 +14203,34 @@
       "rank": 496
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Zeren Spor W",
+      "team_name": "Zeren Spor W",
+      "matches_played": 49,
+      "season_matches": 14,
+      "elo": 1457.5,
+      "vb_index": 1455.5,
+      "win_pct": 21.4,
+      "set_win_pct": 41.2,
+      "set_win_pct_recent": 37.1,
+      "pt_share": 48.6,
+      "pt_share_recent": 47.92,
+      "pt_diff_per_set": -1.25,
+      "pt_diff_recent": -1.862,
+      "pts_per_set_env": 45.35,
+      "s1_win_pct": 37.0,
+      "deuce_rate": 15.8,
+      "sweep_30_rate": 12.8,
+      "ridge_off": -0.0303,
+      "ridge_def": 1.331,
+      "ridge_net": -1.3613,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 497
+    },
+    {
       "league": "TURKEY_EFELER",
       "gender": "MEN",
       "country": "Turkey",
@@ -14228,34 +14256,6 @@
       "ridge_def": 1.0889,
       "ridge_net": -1.6727,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 497
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Zeren Spor W",
-      "team_name": "Zeren Spor W",
-      "matches_played": 49,
-      "season_matches": 14,
-      "elo": 1457.5,
-      "vb_index": 1455.2,
-      "win_pct": 21.4,
-      "set_win_pct": 41.2,
-      "set_win_pct_recent": 37.2,
-      "pt_share": 48.61,
-      "pt_share_recent": 47.93,
-      "pt_diff_per_set": -1.245,
-      "pt_diff_recent": -1.852,
-      "pts_per_set_env": 45.35,
-      "s1_win_pct": 37.0,
-      "deuce_rate": 15.8,
-      "sweep_30_rate": 12.8,
-      "ridge_off": -0.0824,
-      "ridge_def": 1.3233,
-      "ridge_net": -1.4057,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 498
     },
     {
@@ -14511,34 +14511,6 @@
       "rank": 507
     },
     {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Afyon Bld. Yuntas W",
-      "team_name": "Afyon Bld. Yuntas W",
-      "matches_played": 13,
-      "season_matches": 13,
-      "elo": 1454.7,
-      "vb_index": 1451.2,
-      "win_pct": 30.8,
-      "set_win_pct": 44.9,
-      "set_win_pct_recent": 48.5,
-      "pt_share": 48.96,
-      "pt_share_recent": 49.44,
-      "pt_diff_per_set": -0.93,
-      "pt_diff_recent": -0.499,
-      "pts_per_set_env": 44.98,
-      "s1_win_pct": 52.2,
-      "deuce_rate": 9.5,
-      "sweep_30_rate": 23.0,
-      "ridge_off": -0.9079,
-      "ridge_def": 1.1173,
-      "ridge_net": -2.0252,
-      "domestic_league": "TURKEY_SULTANLAR_W",
-      "rank": 508
-    },
-    {
       "league": "CEV_CL",
       "gender": "MEN",
       "country": "Europe",
@@ -14564,7 +14536,7 @@
       "ridge_def": 0.8353,
       "ridge_net": -3.2131,
       "domestic_league": null,
-      "rank": 509
+      "rank": 508
     },
     {
       "league": "ITALY_A2_W",
@@ -14592,7 +14564,7 @@
       "ridge_def": 0.4634,
       "ridge_net": -1.5499,
       "domestic_league": "ITALY_A2_W",
-      "rank": 510
+      "rank": 509
     },
     {
       "league": "CEV_CL",
@@ -14620,7 +14592,7 @@
       "ridge_def": 1.1785,
       "ridge_net": -2.2885,
       "domestic_league": null,
-      "rank": 511
+      "rank": 510
     },
     {
       "league": "FRANCE_LIGUE_A_W",
@@ -14648,7 +14620,7 @@
       "ridge_def": 0.6267,
       "ridge_net": -1.505,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 512
+      "rank": 511
     },
     {
       "league": "CEV_CL_W",
@@ -14676,35 +14648,7 @@
       "ridge_def": 1.2173,
       "ridge_net": -3.1428,
       "domestic_league": null,
-      "rank": 513
-    },
-    {
-      "league": "POLAND_TAURON_W",
-      "gender": "WOMEN",
-      "country": "Poland",
-      "tier": "WOMEN",
-      "team": "Mielec W",
-      "team_name": "Mielec W",
-      "matches_played": 63,
-      "season_matches": 12,
-      "elo": 1438.9,
-      "vb_index": 1449.8,
-      "win_pct": 25.0,
-      "set_win_pct": 44.7,
-      "set_win_pct_recent": 45.0,
-      "pt_share": 49.25,
-      "pt_share_recent": 49.13,
-      "pt_diff_per_set": -0.675,
-      "pt_diff_recent": -0.783,
-      "pts_per_set_env": 44.81,
-      "s1_win_pct": 51.1,
-      "deuce_rate": 9.8,
-      "sweep_30_rate": 12.0,
-      "ridge_off": -0.6788,
-      "ridge_def": 0.687,
-      "ridge_net": -1.3658,
-      "domestic_league": "POLAND_TAURON_W",
-      "rank": 514
+      "rank": 512
     },
     {
       "league": "SPAIN_SUPERLIGA",
@@ -14732,7 +14676,7 @@
       "ridge_def": 0.7914,
       "ridge_net": -1.7951,
       "domestic_league": "SPAIN_SUPERLIGA",
-      "rank": 515
+      "rank": 513
     },
     {
       "league": "TURKEY_EFELER",
@@ -14760,7 +14704,35 @@
       "ridge_def": 0.7986,
       "ridge_net": -1.5403,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 516
+      "rank": 514
+    },
+    {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "Mielec W",
+      "team_name": "Mielec W",
+      "matches_played": 64,
+      "season_matches": 13,
+      "elo": 1435.8,
+      "vb_index": 1449.4,
+      "win_pct": 23.1,
+      "set_win_pct": 44.4,
+      "set_win_pct_recent": 46.6,
+      "pt_share": 49.34,
+      "pt_share_recent": 49.7,
+      "pt_diff_per_set": -0.59,
+      "pt_diff_recent": -0.265,
+      "pts_per_set_env": 44.58,
+      "s1_win_pct": 47.6,
+      "deuce_rate": 8.9,
+      "sweep_30_rate": 11.2,
+      "ridge_off": -0.7006,
+      "ridge_def": 0.5939,
+      "ridge_net": -1.2945,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 515
     },
     {
       "league": "GERMANY_BUNDESLIGA",
@@ -14788,7 +14760,7 @@
       "ridge_def": 0.7839,
       "ridge_net": -1.3939,
       "domestic_league": "GERMANY_BUNDESLIGA",
-      "rank": 517
+      "rank": 516
     },
     {
       "league": "SPAIN_SUPERLIGA",
@@ -14816,7 +14788,7 @@
       "ridge_def": 0.4764,
       "ridge_net": -1.6706,
       "domestic_league": "SPAIN_SUPERLIGA",
-      "rank": 518
+      "rank": 517
     },
     {
       "league": "GREECE_A1_W",
@@ -14844,7 +14816,7 @@
       "ridge_def": 0.9302,
       "ridge_net": -1.3748,
       "domestic_league": "GREECE_A1_W",
-      "rank": 519
+      "rank": 518
     },
     {
       "league": "FRANCE_LIGUE_A_W",
@@ -14872,7 +14844,7 @@
       "ridge_def": 1.2303,
       "ridge_net": -1.6556,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 520
+      "rank": 519
     },
     {
       "league": "FRANCE_LIGUE_A",
@@ -14900,7 +14872,7 @@
       "ridge_def": 0.915,
       "ridge_net": -3.1397,
       "domestic_league": "FRANCE_LIGUE_A",
-      "rank": 521
+      "rank": 520
     },
     {
       "league": "GERMANY_BUNDESLIGA_W",
@@ -14928,7 +14900,7 @@
       "ridge_def": 0.8109,
       "ridge_net": -1.8798,
       "domestic_league": "GERMANY_BUNDESLIGA_W",
-      "rank": 522
+      "rank": 521
     },
     {
       "league": "CEV_CUP_W",
@@ -14956,7 +14928,7 @@
       "ridge_def": 0.645,
       "ridge_net": -4.0177,
       "domestic_league": null,
-      "rank": 523
+      "rank": 522
     },
     {
       "league": "BRAZIL_SUPERLIGA",
@@ -14984,7 +14956,7 @@
       "ridge_def": 0.3066,
       "ridge_net": -1.0463,
       "domestic_league": "BRAZIL_SUPERLIGA",
-      "rank": 524
+      "rank": 523
     },
     {
       "league": "BRAZIL_SUPERLIGA",
@@ -15012,7 +14984,7 @@
       "ridge_def": 0.539,
       "ridge_net": -1.7419,
       "domestic_league": "BRAZIL_SUPERLIGA",
-      "rank": 525
+      "rank": 524
     },
     {
       "league": "CEV_CUP_W",
@@ -15040,7 +15012,7 @@
       "ridge_def": 0.824,
       "ridge_net": -2.6057,
       "domestic_league": null,
-      "rank": 526
+      "rank": 525
     },
     {
       "league": "CEV_CL_W",
@@ -15068,7 +15040,7 @@
       "ridge_def": 1.0098,
       "ridge_net": -2.5811,
       "domestic_league": null,
-      "rank": 527
+      "rank": 526
     },
     {
       "league": "BRAZIL_SUPERLIGA",
@@ -15096,7 +15068,7 @@
       "ridge_def": 0.9817,
       "ridge_net": -1.0934,
       "domestic_league": "BRAZIL_SUPERLIGA",
-      "rank": 528
+      "rank": 527
     },
     {
       "league": "BRAZIL_SUPERLIGA_W",
@@ -15124,7 +15096,7 @@
       "ridge_def": 0.7195,
       "ridge_net": -1.0571,
       "domestic_league": "BRAZIL_SUPERLIGA_W",
-      "rank": 529
+      "rank": 528
     },
     {
       "league": "JAPAN_SV",
@@ -15152,7 +15124,7 @@
       "ridge_def": 0.7386,
       "ridge_net": -1.7283,
       "domestic_league": "JAPAN_SV",
-      "rank": 530
+      "rank": 529
     },
     {
       "league": "USA_PVF_W",
@@ -15180,7 +15152,7 @@
       "ridge_def": 0.972,
       "ridge_net": -2.2144,
       "domestic_league": "USA_PVF_W",
-      "rank": 531
+      "rank": 530
     },
     {
       "league": "CEV_CL_W",
@@ -15208,7 +15180,7 @@
       "ridge_def": 1.1559,
       "ridge_net": -3.8596,
       "domestic_league": null,
-      "rank": 532
+      "rank": 531
     },
     {
       "league": "BRAZIL_SUPERLIGA",
@@ -15236,7 +15208,7 @@
       "ridge_def": 0.907,
       "ridge_net": -1.8384,
       "domestic_league": "BRAZIL_SUPERLIGA",
-      "rank": 533
+      "rank": 532
     },
     {
       "league": "TURKEY_EFELER",
@@ -15264,7 +15236,7 @@
       "ridge_def": 0.9929,
       "ridge_net": -1.9959,
       "domestic_league": "TURKEY_EFELER",
-      "rank": 534
+      "rank": 533
     },
     {
       "league": "GREECE_A1_W",
@@ -15292,7 +15264,7 @@
       "ridge_def": 1.488,
       "ridge_net": -2.6741,
       "domestic_league": "GREECE_A1_W",
-      "rank": 535
+      "rank": 534
     },
     {
       "league": "BRAZIL_SUPERLIGA_W",
@@ -15320,7 +15292,7 @@
       "ridge_def": 1.2631,
       "ridge_net": -2.4811,
       "domestic_league": "BRAZIL_SUPERLIGA_W",
-      "rank": 536
+      "rank": 535
     },
     {
       "league": "FRANCE_LIGUE_A",
@@ -15348,7 +15320,7 @@
       "ridge_def": 0.7939,
       "ridge_net": -1.2605,
       "domestic_league": "FRANCE_LIGUE_A",
-      "rank": 537
+      "rank": 536
     },
     {
       "league": "CEV_CL_W",
@@ -15376,7 +15348,7 @@
       "ridge_def": 1.2184,
       "ridge_net": -2.1027,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 538
+      "rank": 537
     },
     {
       "league": "BRAZIL_SUPERLIGA_W",
@@ -15404,7 +15376,7 @@
       "ridge_def": 0.8778,
       "ridge_net": -1.5946,
       "domestic_league": "BRAZIL_SUPERLIGA_W",
-      "rank": 539
+      "rank": 538
     },
     {
       "league": "CEV_CUP_W",
@@ -15432,7 +15404,7 @@
       "ridge_def": 1.4008,
       "ridge_net": -4.2539,
       "domestic_league": null,
-      "rank": 540
+      "rank": 539
     },
     {
       "league": "ITALY_SUPERLEGA",
@@ -15460,7 +15432,7 @@
       "ridge_def": 0.5654,
       "ridge_net": -1.3891,
       "domestic_league": "ITALY_SUPERLEGA",
-      "rank": 541
+      "rank": 540
     },
     {
       "league": "ITALY_A2",
@@ -15488,6 +15460,34 @@
       "ridge_def": 0.2023,
       "ridge_net": -1.3909,
       "domestic_league": "ITALY_A2",
+      "rank": 541
+    },
+    {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Afyon Bld. Yuntas W",
+      "team_name": "Afyon Bld. Yuntas W",
+      "matches_played": 14,
+      "season_matches": 14,
+      "elo": 1445.9,
+      "vb_index": 1440.2,
+      "win_pct": 28.6,
+      "set_win_pct": 42.6,
+      "set_win_pct_recent": 43.0,
+      "pt_share": 48.48,
+      "pt_share_recent": 48.62,
+      "pt_diff_per_set": -1.354,
+      "pt_diff_recent": -1.231,
+      "pts_per_set_env": 44.75,
+      "s1_win_pct": 48.6,
+      "deuce_rate": 8.8,
+      "sweep_30_rate": 21.6,
+      "ridge_off": -1.2235,
+      "ridge_def": 1.1303,
+      "ridge_net": -2.3538,
+      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 542
     },
     {
@@ -15808,7 +15808,7 @@
       "matches_played": 12,
       "season_matches": 12,
       "elo": 1440.4,
-      "vb_index": 1437.9,
+      "vb_index": 1438.4,
       "win_pct": 8.3,
       "set_win_pct": 49.6,
       "set_win_pct_recent": 35.3,
@@ -15816,13 +15816,13 @@
       "pt_share_recent": 47.27,
       "pt_diff_per_set": -0.073,
       "pt_diff_recent": -2.441,
-      "pts_per_set_env": 44.71,
+      "pts_per_set_env": 44.7,
       "s1_win_pct": 49.7,
       "deuce_rate": 10.4,
       "sweep_30_rate": 20.9,
-      "ridge_off": -2.2388,
-      "ridge_def": 1.3059,
-      "ridge_net": -3.5447,
+      "ridge_off": -2.1989,
+      "ridge_def": 1.2864,
+      "ridge_net": -3.4852,
       "domestic_league": "POLAND_TAURON_W",
       "rank": 554
     },
@@ -15911,6 +15911,34 @@
       "rank": 557
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Ilbank W",
+      "team_name": "Ilbank W",
+      "matches_played": 27,
+      "season_matches": 14,
+      "elo": 1420.2,
+      "vb_index": 1435.2,
+      "win_pct": 28.6,
+      "set_win_pct": 43.3,
+      "set_win_pct_recent": 45.3,
+      "pt_share": 49.18,
+      "pt_share_recent": 49.48,
+      "pt_diff_per_set": -0.737,
+      "pt_diff_recent": -0.461,
+      "pts_per_set_env": 44.71,
+      "s1_win_pct": 48.6,
+      "deuce_rate": 10.2,
+      "sweep_30_rate": 17.2,
+      "ridge_off": -0.9608,
+      "ridge_def": 0.8832,
+      "ridge_net": -1.8441,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 558
+    },
+    {
       "league": "SPAIN_SUPERLIGA_W",
       "gender": "WOMEN",
       "country": "Spain",
@@ -15936,34 +15964,6 @@
       "ridge_def": 0.8726,
       "ridge_net": -2.4459,
       "domestic_league": "SPAIN_SUPERLIGA_W",
-      "rank": 558
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Ilbank W",
-      "team_name": "Ilbank W",
-      "matches_played": 27,
-      "season_matches": 14,
-      "elo": 1420.2,
-      "vb_index": 1434.7,
-      "win_pct": 28.6,
-      "set_win_pct": 43.3,
-      "set_win_pct_recent": 45.3,
-      "pt_share": 49.17,
-      "pt_share_recent": 49.47,
-      "pt_diff_per_set": -0.741,
-      "pt_diff_recent": -0.47,
-      "pts_per_set_env": 44.71,
-      "s1_win_pct": 48.6,
-      "deuce_rate": 10.2,
-      "sweep_30_rate": 17.2,
-      "ridge_off": -1.032,
-      "ridge_def": 0.8748,
-      "ridge_net": -1.9068,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 559
     },
     {
@@ -16163,6 +16163,34 @@
       "rank": 566
     },
     {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Aydin B.Sehir Bld. W",
+      "team_name": "Aydin B.Sehir Bld. W",
+      "matches_played": 43,
+      "season_matches": 13,
+      "elo": 1415.5,
+      "vb_index": 1427.1,
+      "win_pct": 7.7,
+      "set_win_pct": 49.6,
+      "set_win_pct_recent": 37.4,
+      "pt_share": 49.91,
+      "pt_share_recent": 47.09,
+      "pt_diff_per_set": -0.078,
+      "pt_diff_recent": -2.597,
+      "pts_per_set_env": 44.68,
+      "s1_win_pct": 49.6,
+      "deuce_rate": 10.5,
+      "sweep_30_rate": 23.3,
+      "ridge_off": -1.8376,
+      "ridge_def": 1.3459,
+      "ridge_net": -3.1835,
+      "domestic_league": "TURKEY_SULTANLAR_W",
+      "rank": 567
+    },
+    {
       "league": "GREECE_A1_W",
       "gender": "WOMEN",
       "country": "Greece",
@@ -16188,7 +16216,7 @@
       "ridge_def": 1.5336,
       "ridge_net": -3.7815,
       "domestic_league": "GREECE_A1_W",
-      "rank": 567
+      "rank": 568
     },
     {
       "league": "FRANCE_LIGUE_A_W",
@@ -16216,34 +16244,6 @@
       "ridge_def": 1.5257,
       "ridge_net": -3.3196,
       "domestic_league": "FRANCE_LIGUE_A_W",
-      "rank": 568
-    },
-    {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Aydin B.Sehir Bld. W",
-      "team_name": "Aydin B.Sehir Bld. W",
-      "matches_played": 43,
-      "season_matches": 13,
-      "elo": 1415.5,
-      "vb_index": 1426.5,
-      "win_pct": 7.7,
-      "set_win_pct": 49.6,
-      "set_win_pct_recent": 37.4,
-      "pt_share": 49.91,
-      "pt_share_recent": 47.1,
-      "pt_diff_per_set": -0.078,
-      "pt_diff_recent": -2.595,
-      "pts_per_set_env": 44.69,
-      "s1_win_pct": 49.6,
-      "deuce_rate": 10.5,
-      "sweep_30_rate": 23.2,
-      "ridge_off": -1.9014,
-      "ridge_def": 1.3611,
-      "ridge_net": -3.2624,
-      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 569
     },
     {
@@ -16555,6 +16555,34 @@
       "rank": 580
     },
     {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "Mogilno W",
+      "team_name": "Mogilno W",
+      "matches_played": 40,
+      "season_matches": 12,
+      "elo": 1397.7,
+      "vb_index": 1419.8,
+      "win_pct": 25.0,
+      "set_win_pct": 43.9,
+      "set_win_pct_recent": 43.4,
+      "pt_share": 49.1,
+      "pt_share_recent": 49.28,
+      "pt_diff_per_set": -0.803,
+      "pt_diff_recent": -0.64,
+      "pts_per_set_env": 44.85,
+      "s1_win_pct": 31.4,
+      "deuce_rate": 8.7,
+      "sweep_30_rate": 11.9,
+      "ridge_off": -0.773,
+      "ridge_def": 1.3834,
+      "ridge_net": -2.1564,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 581
+    },
+    {
       "league": "GREECE_A1_W",
       "gender": "WOMEN",
       "country": "Greece",
@@ -16580,34 +16608,6 @@
       "ridge_def": 1.1225,
       "ridge_net": -2.4303,
       "domestic_league": "GREECE_A1_W",
-      "rank": 581
-    },
-    {
-      "league": "POLAND_TAURON_W",
-      "gender": "WOMEN",
-      "country": "Poland",
-      "tier": "WOMEN",
-      "team": "Mogilno W",
-      "team_name": "Mogilno W",
-      "matches_played": 40,
-      "season_matches": 12,
-      "elo": 1397.7,
-      "vb_index": 1419.3,
-      "win_pct": 25.0,
-      "set_win_pct": 43.9,
-      "set_win_pct_recent": 43.4,
-      "pt_share": 49.1,
-      "pt_share_recent": 49.29,
-      "pt_diff_per_set": -0.802,
-      "pt_diff_recent": -0.639,
-      "pts_per_set_env": 44.86,
-      "s1_win_pct": 31.4,
-      "deuce_rate": 8.7,
-      "sweep_30_rate": 12.0,
-      "ridge_off": -0.8088,
-      "ridge_def": 1.4053,
-      "ridge_net": -2.2141,
-      "domestic_league": "POLAND_TAURON_W",
       "rank": 582
     },
     {
@@ -17143,34 +17143,6 @@
       "rank": 601
     },
     {
-      "league": "TURKEY_SULTANLAR_W",
-      "gender": "WOMEN",
-      "country": "Turkey",
-      "tier": "WOMEN",
-      "team": "Manisa BB W",
-      "team_name": "Manisa BB W",
-      "matches_played": 12,
-      "season_matches": 12,
-      "elo": 1406.8,
-      "vb_index": 1407.3,
-      "win_pct": 8.3,
-      "set_win_pct": 38.3,
-      "set_win_pct_recent": 30.6,
-      "pt_share": 47.91,
-      "pt_share_recent": 46.88,
-      "pt_diff_per_set": -1.869,
-      "pt_diff_recent": -2.786,
-      "pts_per_set_env": 44.64,
-      "s1_win_pct": 33.4,
-      "deuce_rate": 11.2,
-      "sweep_30_rate": 14.0,
-      "ridge_off": -1.6273,
-      "ridge_def": 1.6243,
-      "ridge_net": -3.2516,
-      "domestic_league": "TURKEY_SULTANLAR_W",
-      "rank": 602
-    },
-    {
       "league": "ITALY_A1_W",
       "gender": "WOMEN",
       "country": "Italy",
@@ -17196,7 +17168,7 @@
       "ridge_def": 1.137,
       "ridge_net": -2.7153,
       "domestic_league": "ITALY_A1_W",
-      "rank": 603
+      "rank": 602
     },
     {
       "league": "SPAIN_SUPERLIGA_W",
@@ -17224,7 +17196,7 @@
       "ridge_def": 1.651,
       "ridge_net": -2.1783,
       "domestic_league": "SPAIN_SUPERLIGA_W",
-      "rank": 604
+      "rank": 603
     },
     {
       "league": "GERMANY_BUNDESLIGA",
@@ -17252,7 +17224,7 @@
       "ridge_def": 1.1251,
       "ridge_net": -2.7634,
       "domestic_league": "GERMANY_BUNDESLIGA",
-      "rank": 605
+      "rank": 604
     },
     {
       "league": "USA_PVF_W",
@@ -17280,6 +17252,34 @@
       "ridge_def": 0.9196,
       "ridge_net": -1.9606,
       "domestic_league": "USA_PVF_W",
+      "rank": 605
+    },
+    {
+      "league": "TURKEY_SULTANLAR_W",
+      "gender": "WOMEN",
+      "country": "Turkey",
+      "tier": "WOMEN",
+      "team": "Manisa BB W",
+      "team_name": "Manisa BB W",
+      "matches_played": 13,
+      "season_matches": 13,
+      "elo": 1400.2,
+      "vb_index": 1403.5,
+      "win_pct": 7.7,
+      "set_win_pct": 37.5,
+      "set_win_pct_recent": 33.0,
+      "pt_share": 47.85,
+      "pt_share_recent": 46.92,
+      "pt_diff_per_set": -1.92,
+      "pt_diff_recent": -2.755,
+      "pts_per_set_env": 44.69,
+      "s1_win_pct": 31.2,
+      "deuce_rate": 12.4,
+      "sweep_30_rate": 13.1,
+      "ridge_off": -1.5657,
+      "ridge_def": 1.657,
+      "ridge_net": -3.2227,
+      "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 606
     },
     {
@@ -17292,23 +17292,51 @@
       "matches_played": 26,
       "season_matches": 13,
       "elo": 1396.1,
-      "vb_index": 1401.4,
+      "vb_index": 1401.8,
       "win_pct": 7.7,
       "set_win_pct": 49.4,
-      "set_win_pct_recent": 24.8,
+      "set_win_pct_recent": 24.9,
       "pt_share": 49.88,
-      "pt_share_recent": 45.7,
+      "pt_share_recent": 45.71,
       "pt_diff_per_set": -0.105,
-      "pt_diff_recent": -3.846,
-      "pts_per_set_env": 44.67,
+      "pt_diff_recent": -3.837,
+      "pts_per_set_env": 44.66,
       "s1_win_pct": 49.2,
       "deuce_rate": 10.4,
-      "sweep_30_rate": 23.2,
-      "ridge_off": -3.3285,
-      "ridge_def": 1.6829,
-      "ridge_net": -5.0114,
+      "sweep_30_rate": 23.3,
+      "ridge_off": -3.2843,
+      "ridge_def": 1.6724,
+      "ridge_net": -4.9567,
       "domestic_league": "TURKEY_SULTANLAR_W",
       "rank": 607
+    },
+    {
+      "league": "POLAND_TAURON_W",
+      "gender": "WOMEN",
+      "country": "Poland",
+      "tier": "WOMEN",
+      "team": "Wroclaw W",
+      "team_name": "Wroclaw W",
+      "matches_played": 52,
+      "season_matches": 11,
+      "elo": 1382.3,
+      "vb_index": 1401.1,
+      "win_pct": 18.2,
+      "set_win_pct": 44.7,
+      "set_win_pct_recent": 43.6,
+      "pt_share": 48.56,
+      "pt_share_recent": 47.86,
+      "pt_diff_per_set": -1.287,
+      "pt_diff_recent": -1.914,
+      "pts_per_set_env": 44.67,
+      "s1_win_pct": 39.0,
+      "deuce_rate": 9.5,
+      "sweep_30_rate": 12.5,
+      "ridge_off": -1.6289,
+      "ridge_def": 1.3028,
+      "ridge_net": -2.9318,
+      "domestic_league": "POLAND_TAURON_W",
+      "rank": 608
     },
     {
       "league": "BRAZIL_SUPERLIGA_W",
@@ -17336,34 +17364,6 @@
       "ridge_def": 1.2704,
       "ridge_net": -2.4423,
       "domestic_league": "BRAZIL_SUPERLIGA_W",
-      "rank": 608
-    },
-    {
-      "league": "POLAND_TAURON_W",
-      "gender": "WOMEN",
-      "country": "Poland",
-      "tier": "WOMEN",
-      "team": "Wroclaw W",
-      "team_name": "Wroclaw W",
-      "matches_played": 52,
-      "season_matches": 11,
-      "elo": 1382.3,
-      "vb_index": 1400.6,
-      "win_pct": 18.2,
-      "set_win_pct": 44.7,
-      "set_win_pct_recent": 43.7,
-      "pt_share": 48.56,
-      "pt_share_recent": 47.86,
-      "pt_diff_per_set": -1.287,
-      "pt_diff_recent": -1.914,
-      "pts_per_set_env": 44.67,
-      "s1_win_pct": 39.0,
-      "deuce_rate": 9.5,
-      "sweep_30_rate": 12.5,
-      "ridge_off": -1.6685,
-      "ridge_def": 1.3223,
-      "ridge_net": -2.9908,
-      "domestic_league": "POLAND_TAURON_W",
       "rank": 609
     },
     {
