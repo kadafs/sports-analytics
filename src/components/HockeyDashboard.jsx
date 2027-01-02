@@ -11,10 +11,10 @@ import {
 } from '../hockeyEngine'
 
 const DEFAULT_ASC_COLS = new Set(['overall_rank', 'def_reg', 'xga_rate', 'p1_ga'])
-const NA_LEAGUES = new Set(['NHL', 'AHL', 'PWHL'])
+const NA_LEAGUES = new Set(['NHL', 'AHL', 'PWHL', 'NCAA_MEN'])
 const EURO_TIER_A = new Set(['LIIGA', 'SHL', 'ALLSVENSKAN', 'MESTIS'])
 const LEAGUE_ORDER = [
-  'NHL', 'AHL', 'PWHL',
+  'NHL', 'AHL', 'PWHL', 'NCAA_MEN',
   'LIIGA', 'SHL', 'ALLSVENSKAN', 'MESTIS',
   'DEL', 'DEL2', 'SWISS_NL', 'CZECH_EXTRALIGA', 'ICEHL', 'KHL', 'DENMARK', 'NORWAY',
 ]
@@ -22,6 +22,7 @@ const LEAGUE_LABELS = {
   NHL: 'NHL',
   AHL: 'AHL',
   PWHL: 'PWHL',
+  NCAA_MEN: 'NCAA D1 Men',
   LIIGA: 'Finland Liiga',
   SHL: 'Sweden SHL',
   ALLSVENSKAN: 'HockeyAllsvenskan',
